@@ -41,6 +41,7 @@ GoogleService-Info.plist
 
 # ── Build artifacts ───────────────────────────────────────────────────────────
 backend-deploy.zip
+*.tsbuildinfo
   
 # ===== SECTION 2 FIX: Android Keystore - NEVER commit these files =====  
 *.keystore  
