@@ -84,6 +84,17 @@ export default function LiveSetupPage() {
   const [viewerCount,      setViewerCount]      = useState(0);
   const [muxInfo,          setMuxInfo]          = useState(null); // { muxStreamId, rtmpUrl, streamKey, playbackUrl }
   const [showStreamKey,    setShowStreamKey]    = useState(false);
+  const [videoPreset,      setVideoPreset]      = useState('720p'); // '1080p' | '720p' | '480p'
+
+  const applyVideoPreset = useCallback(async (preset) => {
+    setVideoPreset(preset);
+    const dims = preset === '1080p' ? { width: 1920, height: 1080 } : preset === '480p' ? { width: 854, height: 480 } : { width: 1280, height: 720 };
+    const track = videoPreviewRef.current?.srcObject?.getVideoTracks?.()?.[0];
+    if (track?.applyConstraints) {
+      try { await track.applyConstraints({ width: { ideal: dims.width }, height: { ideal: dims.height }, frameRate: { ideal: 30 } }); }
+      catch { /* device does not support exact constraint */ }
+    }
+  }, []);
   // REC-5.7: Category emoji picker
   const [showCatPicker,    setShowCatPicker]    = useState(false);
   // REC-5.4: Guest invite
@@ -570,13 +581,22 @@ export default function LiveSetupPage() {
             </select>
           </div>
           <div>
-            <label style={{ color:'#94a3b8', fontSize:'12px', display:'block', marginBottom:'4px' }}>Tags (comma separated)</label>
-            {/* BUG-S04: Tags deduped on submit */}
-            <input value={tagsInput} onChange={e => setTagsInput(e.target.value)} placeholder="gaming, fps, valorant"
-              disabled={isStreaming}
+            <label style={{ color:'#94a3b8', fontSize:'12px', display:'block', marginBottom:'4px' }}>Broadcast Quality</label>
+            <select value={videoPreset} onChange={e => applyVideoPreset(e.target.value)} disabled={isStreaming}
               style={{ width:'100%', background:'#1e293b', border:'1px solid #334155', borderRadius:'8px',
-                padding:'10px 12px', color:'#f1f5f9', fontSize:'13px', outline:'none', boxSizing:'border-box' }} />
+                padding:'10px 12px', color:'#f1f5f9', fontSize:'13px', outline:'none' }}>
+              <option value="1080p">1080p Full HD</option>
+              <option value="720p">720p Standard (Recommended)</option>
+              <option value="480p">480p Data Saver</option>
+            </select>
           </div>
+        </div>
+        <div>
+          <label style={{ color:'#94a3b8', fontSize:'12px', display:'block', marginBottom:'4px' }}>Tags (comma separated)</label>
+          <input value={tagsInput} onChange={e => setTagsInput(e.target.value)} placeholder="gaming, fps, music"
+            disabled={isStreaming}
+            style={{ width:'100%', background:'#1e293b', border:'1px solid #334155', borderRadius:'8px',
+              padding:'10px 12px', color:'#f1f5f9', fontSize:'13px', outline:'none', boxSizing:'border-box' }} />
         </div>
 
         {!isStreaming ? (

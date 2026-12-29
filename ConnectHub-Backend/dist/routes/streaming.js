@@ -5,16 +5,21 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const crypto_1 = __importDefault(require("crypto"));
+const child_process_1 = require("child_process");
+const util_1 = require("util");
 const aws_sdk_1 = __importDefault(require("aws-sdk"));
 const app_1 = require("firebase-admin/app");
 const firestore_1 = require("firebase-admin/firestore");
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const auth_middleware_1 = require("../middleware/auth.middleware");
+const execFileAsync = (0, util_1.promisify)(child_process_1.execFile);
 const router = (0, express_1.Router)();
 const MEDIAMTX_API = process.env.MEDIAMTX_API_URL || 'http://127.0.0.1:9997';
 const PUBLIC_HOST = process.env.STREAM_PUBLIC_HOST || 'api.lynkapp.net';
+const getHlsHost = () => process.env.HLS_CDN_HOST || PUBLIC_HOST;
 const S3_BUCKET = process.env.S3_BUCKET || 'connecthub-uploads-prod-1957818057';
+const RECORDINGS_ROOT = '/tmp/lynkapp-recordings';
 const s3 = new aws_sdk_1.default.S3({ region: process.env.AWS_REGION || 'us-east-1', signatureVersion: 'v4' });
 const activeKeys = new Map();
 function getFirestore() {
@@ -64,7 +69,8 @@ router.post('/create', auth_middleware_1.authMiddleware, async (req, res) => {
             whipUrl: `https://${PUBLIC_HOST}/live-rtc/${streamPath}/whip?key=${streamKey}`,
             whepUrl: `https://${PUBLIC_HOST}/live-rtc/${streamPath}/whep`,
             playbackId: streamId,
-            playbackUrl: `https://${PUBLIC_HOST}/hls/${streamPath}/index.m3u8`,
+            playbackUrl: `https://${getHlsHost()}/hls/${streamPath}/index.m3u8`,
+            originPlaybackUrl: `https://${PUBLIC_HOST}/hls/${streamPath}/index.m3u8`,
             status: 'idle',
         });
     }
@@ -195,6 +201,84 @@ router.get('/vod/:streamId/:fileName', async (req, res) => {
         return res.status(404).json({ error: 'VOD not found' });
     }
 });
+router.post('/clip', auth_middleware_1.authMiddleware, async (req, res) => {
+    const { clipDocId, muxStreamId, durationSeconds = 30 } = req.body || {};
+    const cleanId = String(muxStreamId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const cleanClipId = String(clipDocId || `clip_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '');
+    const dur = Math.min(60, Math.max(5, Math.floor(Number(durationSeconds) || 30)));
+    if (!cleanId)
+        return res.status(400).json({ error: 'muxStreamId is required' });
+    const db = getFirestore();
+    let inputFile = '';
+    let downloadedTemp = '';
+    const outputFile = `/tmp/clip_${cleanClipId}.mp4`;
+    try {
+        const localDir = path_1.default.join(RECORDINGS_ROOT, 'live', cleanId);
+        if (fs_1.default.existsSync(localDir)) {
+            const files = fs_1.default.readdirSync(localDir)
+                .filter((f) => f.endsWith('.mp4'))
+                .map((f) => ({ full: path_1.default.join(localDir, f), mtime: fs_1.default.statSync(path_1.default.join(localDir, f)).mtimeMs }))
+                .sort((a, b) => b.mtime - a.mtime);
+            if (files.length)
+                inputFile = files[0].full;
+        }
+        if (!inputFile) {
+            const listed = await s3.listObjectsV2({ Bucket: S3_BUCKET, Prefix: `vods/${cleanId}/` }).promise();
+            const latest = (listed.Contents || []).sort((a, b) => (b.LastModified?.getTime() || 0) - (a.LastModified?.getTime() || 0))[0];
+            if (latest?.Key) {
+                downloadedTemp = `/tmp/src_${cleanClipId}.mp4`;
+                const obj = await s3.getObject({ Bucket: S3_BUCKET, Key: latest.Key }).promise();
+                fs_1.default.writeFileSync(downloadedTemp, obj.Body);
+                inputFile = downloadedTemp;
+            }
+        }
+        if (!inputFile) {
+            if (db && clipDocId) {
+                await db.collection('clips').doc(clipDocId).set({ status: 'failed', error: 'No stream recording available yet' }, { merge: true }).catch(() => { });
+            }
+            return res.status(404).json({ error: 'No stream recording available to clip yet' });
+        }
+        const ffmpegBin = fs_1.default.existsSync('/usr/local/bin/ffmpeg') ? '/usr/local/bin/ffmpeg' : 'ffmpeg';
+        try {
+            await execFileAsync(ffmpegBin, ['-y', '-sseof', `-${dur}`, '-i', inputFile, '-t', String(dur), '-c', 'copy', '-movflags', '+faststart', outputFile], { timeout: 25000 });
+        }
+        catch {
+            await execFileAsync(ffmpegBin, ['-y', '-sseof', `-${dur}`, '-i', inputFile, '-t', String(dur), '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-movflags', '+faststart', outputFile], { timeout: 45000 });
+        }
+        const s3Key = `clips/${cleanClipId}.mp4`;
+        await s3.putObject({ Bucket: S3_BUCKET, Key: s3Key, Body: fs_1.default.readFileSync(outputFile), ContentType: 'video/mp4' }).promise();
+        const clipUrl = `https://${PUBLIC_HOST}/api/v1/streaming/clip-video/${cleanClipId}.mp4`;
+        if (db && clipDocId) {
+            await db.collection('clips').doc(clipDocId).set({
+                status: 'ready', clipUrl, s3Key, duration: dur, processedAt: firestore_1.FieldValue.serverTimestamp(),
+            }, { merge: true });
+        }
+        return res.json({ success: true, clipId: cleanClipId, clipUrl, duration: dur });
+    }
+    catch (err) {
+        console.error('[streaming/clip]', err.message);
+        if (db && clipDocId) {
+            await db.collection('clips').doc(clipDocId).set({ status: 'failed', error: err.message }, { merge: true }).catch(() => { });
+        }
+        return res.status(500).json({ error: 'Clip extraction failed', detail: err.message });
+    }
+    finally {
+        if (fs_1.default.existsSync(outputFile))
+            fs_1.default.unlinkSync(outputFile);
+        if (downloadedTemp && fs_1.default.existsSync(downloadedTemp))
+            fs_1.default.unlinkSync(downloadedTemp);
+    }
+});
+router.get('/clip-video/:fileName', async (req, res) => {
+    try {
+        const fileName = req.params.fileName.replace(/[^a-zA-Z0-9._-]/g, '');
+        const signedUrl = await s3.getSignedUrlPromise('getObject', { Bucket: S3_BUCKET, Key: `clips/${fileName}`, Expires: 3600 });
+        return res.redirect(302, signedUrl);
+    }
+    catch {
+        return res.status(404).json({ error: 'Clip not found' });
+    }
+});
 router.get('/active', async (_req, res) => {
     try {
         const r = await fetch(`${MEDIAMTX_API}/v3/paths/list`);
@@ -226,7 +310,8 @@ router.get('/status', async (_req, res) => {
     return res.json({
         engine: 'lynkapp-mediamtx', configured: true, mediamtxOnline, muxConfigured: mediamtxOnline,
         whipEnabled: mediamtxOnline, whepEnabled: mediamtxOnline, hlsEnabled: mediamtxOnline,
-        rtmpEnabled: mediamtxOnline, vodEnabled: true, environment: process.env.NODE_ENV || 'production',
+        rtmpEnabled: mediamtxOnline, vodEnabled: true, clipsEnabled: fs_1.default.existsSync('/usr/local/bin/ffmpeg'),
+        hlsCdnHost: getHlsHost(), environment: process.env.NODE_ENV || 'production',
     });
 });
 exports.default = router;

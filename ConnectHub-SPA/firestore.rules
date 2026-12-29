@@ -252,6 +252,16 @@ service cloud.firestore {
         allow create, update, delete: if isAdmin(); // Written atomically by backend /api/v1/wallet/send-gift
       }
 
+      match /guests/{guestUid} {
+        allow read: if isAuth();
+        allow create, update, delete: if isAuth() && (
+          request.auth.uid == guestUid ||
+          get(/databases/$(database)/documents/streams/$(streamId)).data.get('uid', '') == request.auth.uid ||
+          get(/databases/$(database)/documents/streams/$(streamId)).data.get('hostId', '') == request.auth.uid ||
+          isAdmin()
+        );
+      }
+
       match /polls/{pollId} {
         allow read: if isAuth();
         allow create, update: if isAuth();

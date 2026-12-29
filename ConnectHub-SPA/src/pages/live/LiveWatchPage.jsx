@@ -17,13 +17,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  doc, getDoc, onSnapshot, addDoc, updateDoc, arrayUnion, arrayRemove,
+  doc, getDoc, setDoc, deleteDoc, onSnapshot, addDoc, updateDoc, arrayUnion, arrayRemove,
   collection, query, orderBy, serverTimestamp, increment,
   where, getDocs, limit,
 } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
 import apiClient from '@/services/api-client';
-import { playWhepStream } from '@/services/mediamtx-client';
+import { playWhepStream, publishWhipStream } from '@/services/mediamtx-client';
 import { joinViewerWebRTCBroadcast } from '@/services/live-webrtc-signaling';
 import useAppStore from '@store/useAppStore';
 
@@ -179,11 +179,16 @@ export default function LiveWatchPage() {
   const [clipCreating, setClipCreating] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
 
-  // C-4: Guest join mode
+  // C-4: Guest join mode (Live Split-Screen Co-Host via MediaMTX WHIP -> WHEP)
   const isGuestJoin = searchParams.get('guestJoin') === '1';
   const [guestReady, setGuestReady] = useState(false);
   const [guestStream, setGuestStream] = useState(null);
+  const [activeGuests, setActiveGuests] = useState([]);
+  const [subscribing, setSubscribing] = useState(false);
   const guestVideoRef = useRef(null);
+  const guestWhipRef = useRef(null);
+  const remoteGuestVideoRef = useRef(null);
+  const remoteGuestRtcRef = useRef(null);
 
   const isStreamer = stream?.uid === uid || stream?.hostId === uid;
   const fmt = n => n >= 1000 ? `${(n/1000).toFixed(1)}K` : String(n || 0);
@@ -461,29 +466,77 @@ export default function LiveWatchPage() {
 
   useEffect(() => () => { if (retryTimer.current) clearTimeout(retryTimer.current); }, []);
 
-  // C-4: Guest join — prompt camera/mic
+  // C-4: Co-Host Guest join — publish guest camera via MediaMTX WHIP & register in streams/{streamId}/guests/{uid}
   useEffect(() => {
-    if (!isGuestJoin || guestReady) return;
+    if (!isGuestJoin || guestReady || !uid || !streamId) return;
+    let cancelled = false;
     (async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
-        setGuestStream(stream);
+        const media = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        if (cancelled) { media.getTracks().forEach(t => t.stop()); return; }
+        setGuestStream(media);
         if (guestVideoRef.current) {
-          guestVideoRef.current.srcObject = stream;
+          guestVideoRef.current.srcObject = media;
           guestVideoRef.current.muted = true;
         }
+        let guestWhep = null;
+        let guestHls = null;
+        try {
+          const prov = await apiClient.post('/streaming/create', { title: `Co-Host ${streamId}`, category: 'cohost' });
+          if (prov?.whipUrl) {
+            guestWhipRef.current = await publishWhipStream(prov.whipUrl, media);
+            guestWhep = prov.whepUrl;
+            guestHls = prov.playbackUrl;
+          }
+        } catch (err) { console.warn('[CoHost] WHIP publish failed:', err?.message); }
+
+        await setDoc(doc(db, 'streams', streamId, 'guests', uid), {
+          uid,
+          userName: auth.currentUser?.displayName || 'Co-Host',
+          whepUrl: guestWhep,
+          streamUrl: guestHls,
+          status: 'live',
+          joinedAt: serverTimestamp(),
+        });
         setGuestReady(true);
-        showToast('🎤 Guest mode active — your camera is on');
-        // Signal streamer
-        if (uid && streamId) {
-          await addDoc(collection(db, 'streams', streamId, 'guestRequests'), {
-            uid, userName: auth.currentUser?.displayName || 'Guest',
-            status: 'joined', joinedAt: serverTimestamp(),
-          });
-        }
+        showToast('🎤 You are LIVE as Co-Host!');
       } catch { showToast('Camera permission denied — viewing as regular viewer'); }
     })();
+    return () => {
+      cancelled = true;
+      guestWhipRef.current?.stop?.();
+      guestWhipRef.current = null;
+      if (uid && streamId) deleteDoc(doc(db, 'streams', streamId, 'guests', uid)).catch(() => {});
+    };
   }, [isGuestJoin, guestReady, uid, streamId, showToast]);
+
+  // Listen for live Co-Host guests on this stream so all viewers see split-screen Co-Host video
+  useEffect(() => {
+    if (!streamId) return;
+    const unsub = onSnapshot(collection(db, 'streams', streamId, 'guests'), snap => {
+      setActiveGuests(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(g => g.status === 'live'));
+    }, () => {});
+    return () => unsub();
+  }, [streamId]);
+
+  // Play first remote Co-Host guest stream via MediaMTX WHEP
+  const remoteGuest = activeGuests.find(g => g.uid !== uid && g.whepUrl);
+  useEffect(() => {
+    if (!remoteGuest?.whepUrl) return;
+    let cancelled = false;
+    playWhepStream(remoteGuest.whepUrl, (ms) => {
+      if (!cancelled && remoteGuestVideoRef.current) {
+        remoteGuestVideoRef.current.srcObject = ms;
+        remoteGuestVideoRef.current.play().catch(() => {});
+      }
+    }).then(h => { if (cancelled) h.stop(); else remoteGuestRtcRef.current = h; }).catch(() => {});
+    return () => {
+      cancelled = true;
+      remoteGuestRtcRef.current?.stop?.();
+      remoteGuestRtcRef.current = null;
+      if (remoteGuestVideoRef.current) remoteGuestVideoRef.current.srcObject = null;
+    };
+  }, [remoteGuest?.whepUrl]);
 
   // Cleanup guest stream on unmount
   useEffect(() => () => { guestStream?.getTracks().forEach(t => t.stop()); }, [guestStream]);
@@ -577,25 +630,58 @@ export default function LiveWatchPage() {
     }
   };
 
-  // Clip creation — includes streamStartTime for chat replay sync
+  // Subscribe to creator channel ($4.99/mo Stripe Subscription -> 70% creator share + ⭐ badge)
+  const subscribeToCreator = async () => {
+    const creatorUid = stream?.hostId || stream?.uid || stream?.userId;
+    if (!uid || !creatorUid || subscribing) return;
+    setSubscribing(true);
+    try {
+      const res = await apiClient.post('/wallet/subscribe-creator', {
+        creatorUid,
+        creatorName: stream?.userName || 'Creator',
+        streamId,
+      });
+      if (res?.checkoutUrl) {
+        window.location.href = res.checkoutUrl;
+      } else {
+        showToast('Could not open subscription checkout');
+      }
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Subscription unavailable');
+    } finally {
+      setSubscribing(false);
+    }
+  };
+
+  // Clip creation — real FFmpeg 30s MP4 slice on EC2 uploaded to S3
   const createClip = async () => {
     if (!streamId || !uid) return;
     setClipCreating(true);
     try {
       const currentTimestamp = videoRef.current?.currentTime || 0;
-      await addDoc(collection(db, 'clips'), {
-        streamId, uid,
-        title: clipTitle.trim() || 'My Clip',
+      const clipRef = await addDoc(collection(db, 'clips'), {
+        streamId, uid, userId: uid,
+        muxStreamId: stream?.muxStreamId || null,
+        title: clipTitle.trim() || 'Live Clip',
         timestamp: currentTimestamp,
         streamTitle: stream?.title || '',
         streamerName: stream?.userName || '',
-        streamStartTime: stream?.startedAt || null, // FIX: needed for chat replay sync
+        streamStartTime: stream?.startedAt || null,
         status: 'processing',
         createdAt: serverTimestamp(),
       });
-      showToast('✂️ Clip queued for processing!');
       setShowClipModal(false);
       setClipTitle('');
+      showToast('✂️ Cutting 30s MP4 clip…');
+
+      if (stream?.muxStreamId) {
+        apiClient.post('/streaming/clip', {
+          clipDocId: clipRef.id,
+          muxStreamId: stream.muxStreamId,
+          durationSeconds: 30,
+        }).then(() => showToast('✅ 30s Clip ready in Live Clips!'))
+          .catch(() => showToast('Clip saved (processing queued)'));
+      }
     } catch { showToast('Clip creation failed'); }
     finally { setClipCreating(false); }
   };
@@ -887,6 +973,19 @@ export default function LiveWatchPage() {
           </button>
         </div>
 
+        {/* Split-Screen Remote Co-Host Picture-in-Picture overlay */}
+        {remoteGuest && (
+          <div style={{ position:'absolute', top:'8px', right:'8px', width:'38%', maxWidth:'150px', aspectRatio:'4/3',
+            borderRadius:'10px', overflow:'hidden', border:'2px solid #6366f1', background:'#000', zIndex:20,
+            boxShadow:'0 4px 16px rgba(0,0,0,0.6)' }}>
+            <video ref={remoteGuestVideoRef} autoPlay playsInline style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+            <div style={{ position:'absolute', bottom:'4px', left:'4px', background:'rgba(0,0,0,0.75)', borderRadius:'4px',
+              padding:'1px 6px', color:'#e2e8f0', fontSize:'9px', fontWeight:700 }}>
+              🎤 {remoteGuest.userName}
+            </div>
+          </div>
+        )}
+
         {/* Report button — MISS-NEW-02 FIX: aria-label */}
         <button onClick={reportStream}
           aria-label="Report this stream"
@@ -968,10 +1067,18 @@ export default function LiveWatchPage() {
           }} style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'10px', padding:'8px 12px', color:'#94a3b8', fontSize:'13px', cursor:'pointer' }}>🔗</button>
           <button onClick={toggleFollow}
             style={{ background: isFollowing ? '#1e293b' : 'linear-gradient(135deg,#ef4444,#f59e0b)',
-              border: isFollowing ? '1px solid #334155' : 'none', borderRadius:'10px', padding:'8px 14px',
+              border: isFollowing ? '1px solid #334155' : 'none', borderRadius:'10px', padding:'8px 12px',
               color: isFollowing ? '#94a3b8' : 'white', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
             {isFollowing ? '✓ Following' : '+ Follow'}
           </button>
+          {!isStreamer && (
+            <button onClick={subscribeToCreator} disabled={subscribing || followerIds.has(uid)}
+              style={{ background: followerIds.has(uid) ? 'rgba(245,158,11,0.18)' : 'linear-gradient(135deg,#6366f1,#ec4899)',
+                border: followerIds.has(uid) ? '1px solid #f59e0b' : 'none', borderRadius:'10px', padding:'8px 12px',
+                color: followerIds.has(uid) ? '#fbbf24' : 'white', fontSize:'12px', fontWeight:700, cursor: followerIds.has(uid) ? 'default' : 'pointer' }}>
+              {followerIds.has(uid) ? '⭐ Subscribed' : (subscribing ? '⏳' : '⭐ Sub $4.99')}
+            </button>
+          )}
         </div>
       </div>
 

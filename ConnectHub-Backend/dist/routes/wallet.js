@@ -199,6 +199,50 @@ router.post('/send-gift', auth_middleware_1.authMiddleware, async (req, res) => 
         return res.status(500).json({ error: 'Failed to process gift' });
     }
 });
+router.post('/subscribe-creator', auth_middleware_1.authMiddleware, async (req, res) => {
+    try {
+        if (!(0, stripe_connect_service_1.isStripeConfigured)())
+            return res.status(503).json({ error: 'Stripe not configured' });
+        const subscriberUid = req.user?.uid || req.user?.id;
+        const subscriberEmail = req.user?.email || undefined;
+        const { creatorUid, creatorName = 'Creator', streamId = '' } = req.body || {};
+        if (!creatorUid)
+            return res.status(400).json({ error: 'creatorUid is required' });
+        if (creatorUid === subscriberUid)
+            return res.status(400).json({ error: 'Cannot subscribe to your own channel' });
+        const Stripe = require('stripe');
+        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' });
+        const baseUrl = process.env.FRONTEND_URL || 'https://lynkapp.net';
+        const returnPath = streamId ? `/live/watch/${streamId}` : `/profile/${creatorUid}`;
+        const session = await stripe.checkout.sessions.create({
+            mode: 'subscription',
+            customer_email: subscriberEmail,
+            line_items: [{
+                    price_data: {
+                        currency: 'usd',
+                        unit_amount: 499,
+                        recurring: { interval: 'month' },
+                        product_data: {
+                            name: `${creatorName} — Channel Subscription`,
+                            description: 'Monthly supporter badge ⭐ + subscriber-only chat access on LynkApp',
+                        },
+                    },
+                    quantity: 1,
+                }],
+            metadata: { type: 'creator_subscription', subscriberUid, creatorUid, streamId },
+            subscription_data: {
+                metadata: { type: 'creator_subscription', subscriberUid, creatorUid },
+            },
+            success_url: `${baseUrl}${returnPath}?subscribed=1`,
+            cancel_url: `${baseUrl}${returnPath}`,
+        });
+        return res.json({ checkoutUrl: session.url, sessionId: session.id });
+    }
+    catch (err) {
+        console.error('[wallet/subscribe-creator]', err.message);
+        return res.status(500).json({ error: err.message || 'Subscription checkout failed' });
+    }
+});
 router.post('/webhook/stripe', async (req, res) => {
     try {
         const signature = req.headers['stripe-signature'];
@@ -273,6 +317,83 @@ router.post('/webhook/stripe', async (req, res) => {
                     });
                 });
                 await batch.commit();
+            }
+        }
+        else if (event.type === 'checkout.session.completed' && db) {
+            const session = event.data.object;
+            if (session.metadata?.type === 'creator_subscription') {
+                const { subscriberUid, creatorUid } = session.metadata;
+                const subId = String(session.subscription || session.id);
+                const grossUsd = Number(((session.amount_total || 499) / 100).toFixed(2));
+                const creatorUsd = Number((grossUsd * 0.70).toFixed(2));
+                const platformUsd = Number((grossUsd - creatorUsd).toFixed(2));
+                if (subscriberUid && creatorUid) {
+                    const txRef = db.collection('transactions').doc(`sub_${subId}_init`);
+                    await db.runTransaction(async (tx) => {
+                        if ((await tx.get(txRef)).exists)
+                            return;
+                        tx.set(db.collection('users').doc(creatorUid), {
+                            subscribers: firestore_1.FieldValue.arrayUnion(subscriberUid),
+                            subEarnings: firestore_1.FieldValue.increment(creatorUsd),
+                            monthlyEarnings: firestore_1.FieldValue.increment(creatorUsd),
+                            totalEarnings: firestore_1.FieldValue.increment(creatorUsd),
+                            availableEarningsUsd: firestore_1.FieldValue.increment(creatorUsd),
+                            updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                        }, { merge: true });
+                        tx.set(db.collection('subscriptions').doc(subId), {
+                            subscriptionId: subId, subscriberUid, creatorUid,
+                            amountUsd: grossUsd, creatorUsd, status: 'active',
+                            createdAt: firestore_1.FieldValue.serverTimestamp(),
+                        });
+                        tx.set(txRef, {
+                            uid: creatorUid, counterpartyUid: subscriberUid, type: 'subscription',
+                            amountUsd: creatorUsd, platformFeeUsd: platformUsd, status: 'completed',
+                            createdAt: firestore_1.FieldValue.serverTimestamp(),
+                        });
+                    });
+                    console.log(`[stripe-webhook] Creator sub active: ${subscriberUid} -> ${creatorUid} ($${creatorUsd})`);
+                }
+            }
+        }
+        else if (event.type === 'invoice.paid' && db) {
+            const inv = event.data.object;
+            if (inv.billing_reason === 'subscription_cycle' && inv.subscription_details?.metadata?.type === 'creator_subscription') {
+                const { subscriberUid, creatorUid } = inv.subscription_details.metadata;
+                const grossUsd = Number(((inv.amount_paid || 499) / 100).toFixed(2));
+                const creatorUsd = Number((grossUsd * 0.70).toFixed(2));
+                const txRef = db.collection('transactions').doc(`sub_inv_${inv.id}`);
+                if (subscriberUid && creatorUid) {
+                    await db.runTransaction(async (tx) => {
+                        if ((await tx.get(txRef)).exists)
+                            return;
+                        tx.set(db.collection('users').doc(creatorUid), {
+                            subscribers: firestore_1.FieldValue.arrayUnion(subscriberUid),
+                            subEarnings: firestore_1.FieldValue.increment(creatorUsd),
+                            monthlyEarnings: firestore_1.FieldValue.increment(creatorUsd),
+                            totalEarnings: firestore_1.FieldValue.increment(creatorUsd),
+                            availableEarningsUsd: firestore_1.FieldValue.increment(creatorUsd),
+                            updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                        }, { merge: true });
+                        tx.set(txRef, {
+                            uid: creatorUid, counterpartyUid: subscriberUid, type: 'subscription',
+                            amountUsd: creatorUsd, status: 'completed', createdAt: firestore_1.FieldValue.serverTimestamp(),
+                        });
+                    });
+                }
+            }
+        }
+        else if (event.type === 'customer.subscription.deleted' && db) {
+            const sub = event.data.object;
+            const { subscriberUid, creatorUid } = sub.metadata || {};
+            if (subscriberUid && creatorUid) {
+                await db.collection('users').doc(creatorUid).set({
+                    subscribers: firestore_1.FieldValue.arrayRemove(subscriberUid),
+                    updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                }, { merge: true });
+                await db.collection('subscriptions').doc(String(sub.id)).set({
+                    status: 'canceled', canceledAt: firestore_1.FieldValue.serverTimestamp(),
+                }, { merge: true });
+                console.log(`[stripe-webhook] Creator sub canceled: ${subscriberUid} -> ${creatorUid}`);
             }
         }
         else if (event.type === 'charge.refunded' && db) {
