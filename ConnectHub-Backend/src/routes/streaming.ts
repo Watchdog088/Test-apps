@@ -1,24 +1,22 @@
 /**
- * streaming.ts — Sprint 1: Streaming routes
- * Endpoints for creating/ending Mux live streams and handling webhooks.
- * All routes prefixed with /api/v1/streaming (registered in server.ts)
+ * streaming.ts — LynkApp Native Live Streaming Server (MediaMTX + S3 VOD)
  */
 
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
+import AWS from 'aws-sdk';
 import { getApps, initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore as getAdminFirestore, FieldValue, Firestore } from 'firebase-admin/firestore';
 import path from 'path';
 import fs from 'fs';
 import { authMiddleware } from '../middleware/auth.middleware';
-import {
-  createMuxStream,
-  endMuxStream,
-  deleteMuxStream,
-  getMuxVOD,
-  listActiveMuxStreams,
-  verifyMuxWebhook,
-  isMuxConfigured,
-} from '../services/mux-service';
+
+const router = Router();
+const MEDIAMTX_API = process.env.MEDIAMTX_API_URL || 'http://127.0.0.1:9997';
+const PUBLIC_HOST = process.env.STREAM_PUBLIC_HOST || 'api.lynkapp.net';
+const S3_BUCKET = process.env.S3_BUCKET || 'connecthub-uploads-prod-1957818057';
+const s3 = new AWS.S3({ region: process.env.AWS_REGION || 'us-east-1', signatureVersion: 'v4' });
+const activeKeys = new Map<string, { streamKey: string; hostUid: string; active: boolean }>();
 
 function getFirestore(): Firestore | null {
   try {
@@ -34,193 +32,177 @@ function getFirestore(): Firestore | null {
   }
 }
 
-const router = Router();
+const isLocalhost = (req: Request) => {
+  // Reject anything proxied from outside via Nginx (which always sets X-Forwarded-For / X-Real-IP)
+  if (req.headers['x-forwarded-for'] || req.headers['x-real-ip']) return false;
+  const ip = req.socket.remoteAddress || req.ip || '';
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+};
 
-// ── POST /api/v1/streaming/create ─────────────────────────────────
-// Creates a new Mux live stream and returns the stream key + playback URL.
-// Only the authenticated user who called this endpoint should see the streamKey.
 router.post('/create', authMiddleware, async (req: Request, res: Response) => {
   try {
-    if (!isMuxConfigured()) {
-      return res.status(503).json({
-        error: 'Mux not configured',
-        message: 'Set MUX_TOKEN_ID and MUX_TOKEN_SECRET in the backend .env file.',
+    const { title, category = 'other', tags = [] } = req.body || {};
+    if (!title?.trim()) return res.status(400).json({ error: 'title is required' });
+
+    const hostUid = (req as any).user?.uid || (req as any).user?.id || 'unknown';
+    const streamId = `lynk_${crypto.randomBytes(6).toString('hex')}`;
+    const streamKey = `sk_live_${crypto.randomBytes(12).toString('hex')}`;
+    const streamPath = `live/${streamId}`;
+    activeKeys.set(streamId, { streamKey, hostUid, active: true });
+
+    const db = getFirestore();
+    if (db) {
+      await db.collection('liveStreamKeys').doc(streamId).set({
+        streamId, streamPath, streamKey, hostUid, title: title.trim(), category, tags, active: true,
+        createdAt: FieldValue.serverTimestamp(),
       });
     }
 
-    const { title, category, tags, privacy } = req.body;
-    if (!title?.trim()) {
-      return res.status(400).json({ error: 'title is required' });
-    }
-
-    const stream = await createMuxStream(title.trim());
-
     return res.status(201).json({
-      muxStreamId:  stream.id,
-      streamKey:    stream.streamKey,           // SENSITIVE — only sent to creator
-      rtmpUrl:      stream.rtmpUrl,
-      playbackId:   stream.playbackId,
-      playbackUrl:  stream.playbackUrl,
-      status:       stream.status,
+      engine: 'lynkapp-mediamtx',
+      streamId, muxStreamId: streamId, streamPath, streamKey,
+      obsStreamKey: `${streamId}?key=${streamKey}`,
+      rtmpUrl: `rtmp://${PUBLIC_HOST}:1935/live`,
+      whipUrl: `https://${PUBLIC_HOST}/live-rtc/${streamPath}/whip?key=${streamKey}`,
+      whepUrl: `https://${PUBLIC_HOST}/live-rtc/${streamPath}/whep`,
+      playbackId: streamId,
+      playbackUrl: `https://${PUBLIC_HOST}/hls/${streamPath}/index.m3u8`,
+      status: 'idle',
     });
   } catch (err: any) {
     console.error('[streaming/create]', err.message);
-    if (String(err.message || '').includes('unavailable on the free plan')) {
-      return res.status(402).json({
-        error: 'Mux live streaming requires a Pay-As-You-Go Mux billing plan',
-        fallback: 'webrtc',
-      });
-    }
     return res.status(500).json({ error: 'Failed to create stream', detail: err.message });
   }
 });
 
-// ── PUT /api/v1/streaming/:muxStreamId/end ────────────────────────
-// Signals Mux to complete/end the stream.
-router.put('/:muxStreamId/end', authMiddleware, async (req: Request, res: Response) => {
+router.post('/auth', async (req: Request, res: Response) => {
+  if (!isLocalhost(req)) return res.status(403).json({ error: 'Forbidden' });
   try {
-    const { muxStreamId } = req.params;
-    await endMuxStream(muxStreamId);
-    return res.json({ success: true, message: 'Stream ended' });
-  } catch (err: any) {
-    console.error('[streaming/end]', err.message);
-    return res.status(500).json({ error: 'Failed to end stream', detail: err.message });
-  }
-});
-
-// ── DELETE /api/v1/streaming/:muxStreamId ─────────────────────────
-// Deletes a Mux stream resource (cleanup after stream ends).
-router.delete('/:muxStreamId', authMiddleware, async (req: Request, res: Response) => {
-  try {
-    const { muxStreamId } = req.params;
-    await deleteMuxStream(muxStreamId);
-    return res.json({ success: true });
-  } catch (err: any) {
-    console.error('[streaming/delete]', err.message);
-    return res.status(500).json({ error: 'Failed to delete stream', detail: err.message });
-  }
-});
-
-// ── GET /api/v1/streaming/:muxStreamId/vod ───────────────────────
-// Retrieves the VOD (replay) URL after a stream has ended.
-router.get('/:muxStreamId/vod', authMiddleware, async (req: Request, res: Response) => {
-  try {
-    const { muxStreamId } = req.params;
-    const vod = await getMuxVOD(muxStreamId);
-    if (!vod) {
-      return res.status(404).json({ error: 'VOD not available yet' });
+    const { action, path: streamPath = '', query: rawQuery = '', password = '' } = req.body || {};
+    if (action === 'read' || action === 'playback') {
+      return String(streamPath).startsWith('live/') ? res.sendStatus(200) : res.sendStatus(401);
     }
-    return res.json(vod);
-  } catch (err: any) {
-    console.error('[streaming/vod]', err.message);
-    return res.status(500).json({ error: 'Failed to retrieve VOD', detail: err.message });
-  }
-});
+    if (action === 'publish') {
+      if (!String(streamPath).startsWith('live/')) return res.sendStatus(401);
+      const streamId = String(streamPath).slice('live/'.length).split('/')[0];
+      const params = new URLSearchParams(String(rawQuery || '').replace(/^\?/, ''));
+      const providedKey = params.get('key') || password || '';
+      if (!streamId || !providedKey) return res.sendStatus(401);
 
-// ── POST /api/v1/streaming/webhook/mux ───────────────────────────
-// Receives Mux webhook events (stream.active, stream.idle, video.asset.ready, etc.)
-// This endpoint must be publicly accessible (no authMiddleware).
-router.post('/webhook/mux', async (req: Request, res: Response) => {
-  try {
-    const signature = req.headers['mux-signature'] as string || '';
-    const rawBody   = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body);
-
-    if (!verifyMuxWebhook(rawBody, signature)) {
-      return res.status(401).json({ error: 'Invalid webhook signature' });
-    }
-
-    const event = Buffer.isBuffer(req.body) ? JSON.parse(rawBody) : req.body;
-    console.log(`[mux-webhook] Event: ${event.type} | Stream: ${event.data?.id}`);
-
-    const db = getFirestore();
-    const muxStreamId = event.data?.live_stream_id || event.data?.id;
-
-    if (db && muxStreamId) {
-      const snap = await db.collection('streams').where('muxStreamId', '==', muxStreamId).limit(3).get();
-      if (!snap.empty) {
-        const batch = db.batch();
-        if (event.type === 'video.live_stream.active') {
-          const playbackId = event.data?.playback_ids?.[0]?.id;
-          snap.docs.forEach((docSnap) => {
-            batch.update(docSnap.ref, {
-              status: 'live',
-              isLive: true,
-              muxStatus: 'active',
-              ...(playbackId ? { playbackId, streamUrl: `https://stream.mux.com/${playbackId}.m3u8` } : {}),
-              updatedAt: FieldValue.serverTimestamp(),
-            });
-          });
-          await batch.commit();
-        } else if (event.type === 'video.live_stream.idle' || event.type === 'video.live_stream.disabled') {
-          snap.docs.forEach((docSnap) => {
-            batch.update(docSnap.ref, {
-              status: 'ended',
-              isLive: false,
-              muxStatus: 'idle',
-              endedAt: FieldValue.serverTimestamp(),
-              updatedAt: FieldValue.serverTimestamp(),
-            });
-          });
-          await batch.commit();
-        } else if (event.type === 'video.asset.ready') {
-          const vodPlaybackId = event.data?.playback_ids?.[0]?.id || '';
-          const vodUrl = vodPlaybackId ? `https://stream.mux.com/${vodPlaybackId}.m3u8` : '';
-          snap.docs.forEach((docSnap) => {
-            batch.update(docSnap.ref, {
-              vodAssetId: event.data?.id || null,
-              vodPlaybackId,
-              vodUrl,
-              durationSeconds: Math.round(event.data?.duration || 0),
-              updatedAt: FieldValue.serverTimestamp(),
-            });
-          });
-          await batch.commit();
-          console.log(`[mux-webhook] VOD saved for muxStreamId=${muxStreamId}: ${vodUrl}`);
+      let rec = activeKeys.get(streamId);
+      if (!rec) {
+        const db = getFirestore();
+        if (db) {
+          const snap = await db.collection('liveStreamKeys').doc(streamId).get();
+          if (snap.exists) {
+            const d = snap.data() as any;
+            rec = { streamKey: d.streamKey, hostUid: d.hostUid, active: Boolean(d.active) };
+            activeKeys.set(streamId, rec);
+          }
         }
       }
+      return rec && rec.active && rec.streamKey === providedKey ? res.sendStatus(200) : res.sendStatus(401);
     }
-
-    return res.json({ received: true });
-  } catch (err: any) {
-    console.error('[streaming/webhook]', err.message);
-    return res.status(500).json({ error: 'Webhook processing failed' });
-  }
+    return res.sendStatus(200);
+  } catch { return res.sendStatus(401); }
 });
 
-// ── GET /api/v1/streaming/active ─────────────────────────────────
+router.put('/:streamId/end', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const { streamId } = req.params;
+    const cached = activeKeys.get(streamId);
+    if (cached) cached.active = false;
+    const db = getFirestore();
+    if (db) await db.collection('liveStreamKeys').doc(streamId).set({ active: false, endedAt: FieldValue.serverTimestamp() }, { merge: true });
+    return res.json({ success: true, message: 'Stream ended' });
+  } catch { return res.status(500).json({ error: 'Failed to end stream' }); }
+});
+
+router.delete('/:streamId', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const { streamId } = req.params;
+    activeKeys.delete(streamId);
+    const db = getFirestore();
+    if (db) await db.collection('liveStreamKeys').doc(streamId).delete().catch(() => {});
+    return res.json({ success: true });
+  } catch { return res.status(500).json({ error: 'Failed to delete stream' }); }
+});
+
+router.post('/internal-event', async (req: Request, res: Response) => {
+  if (!isLocalhost(req)) return res.status(403).json({ error: 'Forbidden' });
+  try {
+    const { event, streamId } = req.body || {};
+    const db = getFirestore();
+    if (db && streamId) {
+      const snap = await db.collection('streams').where('muxStreamId', '==', streamId).limit(3).get();
+      if (!snap.empty) {
+        const batch = db.batch();
+        if (event === 'ready') {
+          snap.docs.forEach((d) => batch.update(d.ref, { status: 'live', isLive: true, mediaStatus: 'active', muxStatus: 'active', updatedAt: FieldValue.serverTimestamp() }));
+        } else if (event === 'not_ready') {
+          snap.docs.forEach((d) => batch.update(d.ref, { mediaStatus: 'idle', muxStatus: 'idle', updatedAt: FieldValue.serverTimestamp() }));
+        }
+        await batch.commit();
+      }
+    }
+    return res.json({ ok: true });
+  } catch (err: any) { return res.status(500).json({ error: err.message }); }
+});
+
+router.post('/internal-vod', async (req: Request, res: Response) => {
+  if (!isLocalhost(req)) return res.status(403).json({ error: 'Forbidden' });
+  try {
+    const { streamId, fileName, s3Key } = req.body || {};
+    const vodUrl = `https://${PUBLIC_HOST}/api/v1/streaming/vod/${encodeURIComponent(streamId)}/${encodeURIComponent(fileName)}`;
+    const db = getFirestore();
+    if (db && streamId) {
+      const snap = await db.collection('streams').where('muxStreamId', '==', streamId).limit(3).get();
+      if (!snap.empty) {
+        const batch = db.batch();
+        snap.docs.forEach((d) => batch.update(d.ref, { vodUrl, vodS3Key: s3Key, vodReady: true, updatedAt: FieldValue.serverTimestamp() }));
+        await batch.commit();
+      }
+    }
+    console.log(`[streaming/vod] Saved VOD for ${streamId} -> ${vodUrl}`);
+    return res.json({ ok: true, vodUrl });
+  } catch (err: any) { return res.status(500).json({ error: err.message }); }
+});
+
+router.get('/vod/:streamId/:fileName', async (req: Request, res: Response) => {
+  try {
+    const streamId = req.params.streamId.replace(/[^a-zA-Z0-9_-]/g, '');
+    const fileName = req.params.fileName.replace(/[^a-zA-Z0-9._-]/g, '');
+    const signedUrl = await s3.getSignedUrlPromise('getObject', { Bucket: S3_BUCKET, Key: `vods/${streamId}/${fileName}`, Expires: 3600 });
+    return res.redirect(302, signedUrl);
+  } catch { return res.status(404).json({ error: 'VOD not found' }); }
+});
+
 router.get('/active', async (_req: Request, res: Response) => {
   try {
-    if (!isMuxConfigured()) {
-      return res.json({
-        success: true,
-        data: { streams: [], total: 0, source: 'unconfigured' },
-      });
-    }
-
-    const liveStreams = await listActiveMuxStreams();
-    const streams = liveStreams.map((s: any) => ({
-      id: s.id,
-      playbackId: s.playback_ids?.[0]?.id || null,
-      playbackUrl: s.playback_ids?.[0]?.id ? `https://stream.mux.com/${s.playback_ids[0].id}.m3u8` : null,
-      thumbnailUrl: s.playback_ids?.[0]?.id ? `https://image.mux.com/${s.playback_ids[0].id}/thumbnail.jpg?time=0` : null,
-      status: s.status,
-      createdAt: s.created_at,
-    }));
-
-    return res.json({ success: true, data: { streams, total: streams.length, source: 'mux' } });
-  } catch (err: any) {
-    console.error('[streaming/active]', err.message);
-    return res.status(500).json({ success: false, error: 'Failed to fetch active streams' });
-  }
+    const r = await fetch(`${MEDIAMTX_API}/v3/paths/list`);
+    if (!r.ok) return res.json({ success: true, data: { streams: [], total: 0, source: 'lynkapp-mediamtx' } });
+    const json = await r.json() as any;
+    const items = (json.items || []).filter((p: any) => p.ready && String(p.name || '').startsWith('live/'));
+    const streams = items.map((p: any) => {
+      const id = String(p.name).slice('live/'.length);
+      return {
+        id, streamPath: p.name,
+        whepUrl: `https://${PUBLIC_HOST}/live-rtc/${p.name}/whep`,
+        playbackUrl: `https://${PUBLIC_HOST}/hls/${p.name}/index.m3u8`,
+        readers: p.readers?.length || 0, status: 'active',
+      };
+    });
+    return res.json({ success: true, data: { streams, total: streams.length, source: 'lynkapp-mediamtx' } });
+  } catch { return res.json({ success: true, data: { streams: [], total: 0, source: 'lynkapp-mediamtx' } }); }
 });
 
-// ── GET /api/v1/streaming/status ─────────────────────────────────
-// Health check — confirms Mux is configured.
-router.get('/status', (req: Request, res: Response) => {
+router.get('/status', async (_req: Request, res: Response) => {
+  let mediamtxOnline = false;
+  try { mediamtxOnline = (await fetch(`${MEDIAMTX_API}/v3/paths/list`)).ok; } catch { /* offline */ }
   return res.json({
-    muxConfigured: isMuxConfigured(),
-    environment:   process.env.NODE_ENV || 'development',
-    testMode:      (process.env.MUX_TOKEN_ID || '').startsWith('test_'),
+    engine: 'lynkapp-mediamtx', configured: true, mediamtxOnline, muxConfigured: mediamtxOnline,
+    whipEnabled: mediamtxOnline, whepEnabled: mediamtxOnline, hlsEnabled: mediamtxOnline,
+    rtmpEnabled: mediamtxOnline, vodEnabled: true, environment: process.env.NODE_ENV || 'production',
   });
 });
 

@@ -22,6 +22,7 @@ import {
   where, getDocs, limit,
 } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
+import { playWhepStream } from '@/services/mediamtx-client';
 import { joinViewerWebRTCBroadcast } from '@/services/live-webrtc-signaling';
 import useAppStore from '@store/useAppStore';
 
@@ -201,88 +202,119 @@ export default function LiveWatchPage() {
     return () => unsub();
   }, [streamId]);
 
-  // C-1 + WebRTC: Play Mux HLS (.m3u8) when active/VOD, OR join live in-browser WebRTC broadcast
+  // LynkApp Native MediaMTX Playback: WHEP (<1s WebRTC) -> HLS (.m3u8) fallback -> P2P fallback -> S3 VOD replay
   useEffect(() => {
     if (!stream || !videoRef.current) return;
     const video = videoRef.current;
+    let cancelled = false;
 
-    const playbackUrl = stream.status === 'ended'
-      ? (stream.vodUrl || null)
-      : (stream.muxStatus === 'active' || stream.broadcastMode === 'rtmp' ? stream.streamUrl : null);
+    const startHlsOrDirect = (urlToPlay) => {
+      if (!urlToPlay || cancelled) return;
+      const setupHls = (Hls) => {
+        if (cancelled) return;
+        if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+        const isHlsUrl = urlToPlay.includes('.m3u8');
+        if (isHlsUrl && Hls?.isSupported?.()) {
+          const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+          hls.loadSource(urlToPlay);
+          hls.attachMedia(video);
+          hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) handleVideoError(); });
+          hlsRef.current = hls;
+        } else {
+          video.src = urlToPlay;
+        }
+        video.play().catch(() => {});
+      };
 
-    // Mode A: In-browser live WebRTC stream (host streaming directly from webcam)
-    if (!playbackUrl && stream.status === 'live' && uid && !isStreamer) {
-      let active = true;
-      joinViewerWebRTCBroadcast(
-        streamId,
-        uid,
+      if (!urlToPlay.includes('.m3u8') || window.Hls) {
+        setupHls(window.Hls);
+      } else {
+        const existing = document.getElementById('hlsjs-cdn');
+        if (existing) { existing.onload = () => setupHls(window.Hls); return; }
+        const script = document.createElement('script');
+        script.id = 'hlsjs-cdn';
+        script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js';
+        script.onload = () => setupHls(window.Hls);
+        script.onerror = () => { video.src = urlToPlay; video.play().catch(() => {}); };
+        document.head.appendChild(script);
+      }
+    };
+
+    // Mode 1: Ended stream -> play S3 VOD MP4 replay
+    if (stream.status === 'ended') {
+      if (stream.vodUrl) startHlsOrDirect(stream.vodUrl);
+      return () => { if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; } };
+    }
+
+    // Mode 2: Live MediaMTX stream -> WHEP (<1s WebRTC) with automatic HLS (.m3u8) fallback
+    if (stream.status === 'live' && stream.whepUrl) {
+      playWhepStream(
+        stream.whepUrl,
         (remoteStream) => {
-          if (!active || !videoRef.current) return;
+          if (cancelled || !videoRef.current) return;
           setVideoError(false);
           setReconnecting(false);
           videoRef.current.srcObject = remoteStream;
           videoRef.current.play().catch(() => {});
         },
         (state) => {
-          if (!active) return;
+          if (cancelled) return;
+          if (state === 'connecting') setReconnecting(true);
+          else if (state === 'connected') { setReconnecting(false); setVideoError(false); }
+          else if (state === 'failed' && stream.streamUrl) {
+            viewerRtcRef.current?.stop?.();
+            startHlsOrDirect(stream.streamUrl);
+          }
+        }
+      ).then((handle) => {
+        if (cancelled) handle.stop();
+        else viewerRtcRef.current = handle;
+      }).catch(() => {
+        if (!cancelled && stream.streamUrl) startHlsOrDirect(stream.streamUrl);
+      });
+
+      return () => {
+        cancelled = true;
+        viewerRtcRef.current?.stop?.();
+        viewerRtcRef.current = null;
+        if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+        if (videoRef.current) videoRef.current.srcObject = null;
+      };
+    }
+
+    // Mode 3: P2P WebRTC fallback (if host broadcast without MediaMTX)
+    if (stream.status === 'live' && !stream.streamUrl && uid && !isStreamer) {
+      joinViewerWebRTCBroadcast(
+        streamId, uid,
+        (remoteStream) => {
+          if (cancelled || !videoRef.current) return;
+          setVideoError(false); setReconnecting(false);
+          videoRef.current.srcObject = remoteStream;
+          videoRef.current.play().catch(() => {});
+        },
+        (state) => {
+          if (cancelled) return;
           if (state === 'connecting') setReconnecting(true);
           else if (state === 'connected') { setReconnecting(false); setVideoError(false); }
           else if (state === 'failed') setVideoError(true);
         }
-      ).then((handle) => {
-        if (!active) handle.stop();
-        else viewerRtcRef.current = handle;
-      }).catch(() => {});
+      ).then((handle) => { if (cancelled) handle.stop(); else viewerRtcRef.current = handle; }).catch(() => {});
 
       return () => {
-        active = false;
+        cancelled = true;
         viewerRtcRef.current?.stop?.();
         viewerRtcRef.current = null;
         if (videoRef.current) videoRef.current.srcObject = null;
       };
     }
 
-    // Mode B: Mux HLS (.m3u8) live or VOD playback via hls.js
-    const urlToPlay = playbackUrl || stream.streamUrl;
-    if (!urlToPlay) return;
-
-    const setupHls = (Hls) => {
-      if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
-      const isHlsUrl = urlToPlay.includes('.m3u8');
-      if (isHlsUrl && Hls.isSupported()) {
-        const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
-        hls.loadSource(urlToPlay);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) handleVideoError(); });
-        hlsRef.current = hls;
-      } else if (isHlsUrl && video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = urlToPlay;
-      } else {
-        video.src = urlToPlay;
-      }
-      video.play().catch(() => {});
-    };
-
-    if (window.Hls) {
-      setupHls(window.Hls);
-    } else {
-      const existing = document.getElementById('hlsjs-cdn');
-      if (existing) {
-        existing.onload = () => setupHls(window.Hls);
-        return;
-      }
-      const script = document.createElement('script');
-      script.id = 'hlsjs-cdn';
-      script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js';
-      script.onload = () => setupHls(window.Hls);
-      script.onerror = () => { video.src = urlToPlay; video.play().catch(() => {}); };
-      document.head.appendChild(script);
-    }
-
+    // Mode 4: Direct HLS / video URL fallback
+    if (stream.streamUrl) startHlsOrDirect(stream.streamUrl);
     return () => {
+      cancelled = true;
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
     };
-  }, [stream?.streamUrl, stream?.vodUrl, stream?.muxStatus, stream?.broadcastMode, stream?.status, streamId, uid, isStreamer]);
+  }, [stream?.whepUrl, stream?.streamUrl, stream?.vodUrl, stream?.status, streamId, uid, isStreamer]);
 
   // Load chat messages
   useEffect(() => {

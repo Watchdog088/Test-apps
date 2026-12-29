@@ -33,8 +33,8 @@ async function createMuxStream(title) {
             new_asset_settings: {
                 playback_policy: ['public'],
             },
-            reduced_latency: true,
-            metadata: { title },
+            latency_mode: 'low',
+            passthrough: JSON.stringify({ title: title.slice(0, 120) }),
         }),
     });
     if (!response.ok) {

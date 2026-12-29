@@ -21,6 +21,7 @@ import {
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, auth, storage } from '@/firebase/config';
 import apiClient from '@/services/api-client';
+import { publishWhipStream } from '@/services/mediamtx-client';
 import { startHostWebRTCBroadcast } from '@/services/live-webrtc-signaling';
 import useAppStore from '@store/useAppStore';
 
@@ -259,23 +260,37 @@ export default function LiveSetupPage() {
       const tags = [...new Set(tagsInput.split(',').map(t => t.trim().toLowerCase()).filter(Boolean))];
       const catSlug = category.toLowerCase().replace(/\s+/g, '');
 
-      // 1. Provision real Mux live stream (RTMP ingest + HLS playback + auto VOD)
-      let mux = null;
+      // 1. Provision LynkApp MediaMTX live stream (WHIP webcam + OBS RTMP + WHEP/HLS watch + S3 VOD)
+      let media = null;
       try {
-        mux = await apiClient.post('/streaming/create', {
+        media = await apiClient.post('/streaming/create', {
           title: title.trim(),
           category: catSlug,
           tags,
         });
-        if (mux?.muxStreamId) {
-          muxStreamIdRef.current = mux.muxStreamId;
-          setMuxInfo(mux);
+        if (media?.streamId || media?.muxStreamId) {
+          muxStreamIdRef.current = media.streamId || media.muxStreamId;
+          setMuxInfo(media);
         }
-      } catch (muxErr) {
-        console.warn('[LiveSetup] Mux provisioning unavailable, using WebRTC browser broadcast:', muxErr?.message);
+      } catch (mediaErr) {
+        console.warn('[LiveSetup] MediaMTX provisioning unavailable, using P2P fallback:', mediaErr?.message);
       }
 
-      // 2. Create public Firestore stream doc (NEVER write streamKey to public doc!)
+      // 2. Publish webcam + mic via WHIP to LynkApp's EC2 MediaMTX (single upload -> scales to all viewers + S3 VOD)
+      let publishedViaWhip = false;
+      const mediaStream = videoPreviewRef.current?.srcObject;
+      if (media?.whipUrl && mediaStream) {
+        try {
+          hostRtcRef.current = await publishWhipStream(media.whipUrl, mediaStream, (state) => {
+            if (state === 'failed') console.warn('[LiveSetup] WHIP connection failed');
+          });
+          publishedViaWhip = true;
+        } catch (whipErr) {
+          console.warn('[LiveSetup] WHIP publish failed, falling back to P2P WebRTC:', whipErr?.message);
+        }
+      }
+
+      // 3. Create public Firestore stream doc (NEVER write streamKey / whipUrl to public doc!)
       const docRef = await addDoc(collection(db, 'streams'), {
         uid,
         hostId: uid,
@@ -289,11 +304,14 @@ export default function LiveSetupPage() {
         tags,
         status: 'live',
         isLive: true,
-        broadcastMode: 'browser',
-        muxStreamId: mux?.muxStreamId || null,
-        playbackId: mux?.playbackId || null,
-        streamUrl: mux?.playbackUrl || null,
-        muxStatus: mux ? 'idle' : null,
+        engine: publishedViaWhip ? 'lynkapp-mediamtx' : 'p2p-webrtc',
+        broadcastMode: publishedViaWhip ? 'mediamtx' : 'browser',
+        muxStreamId: media?.streamId || media?.muxStreamId || null,
+        playbackId: media?.playbackId || null,
+        whepUrl: media?.whepUrl || null,
+        streamUrl: media?.playbackUrl || null,
+        mediaStatus: publishedViaWhip ? 'active' : 'idle',
+        muxStatus: publishedViaWhip ? 'active' : null,
         startedAt: serverTimestamp(),
         viewerCount: 0,
         thumbnailUrl: null,
@@ -301,9 +319,8 @@ export default function LiveSetupPage() {
       streamDocRef.current = docRef;
       setStreamId(docRef.id);
 
-      // 3. Start real 1-to-many WebRTC webcam broadcast via Firestore signaling + TURN
-      const mediaStream = videoPreviewRef.current?.srcObject;
-      if (mediaStream) {
+      // 4. Fallback to P2P Firestore WebRTC signaling only if WHIP was unavailable
+      if (!publishedViaWhip && mediaStream) {
         hostRtcRef.current = await startHostWebRTCBroadcast(docRef.id, mediaStream, (count) => {
           setViewerCount(count);
           updateDoc(docRef, { viewerCount: count }).catch(() => {});
@@ -588,15 +605,15 @@ export default function LiveSetupPage() {
                   Browser webcam is live now. Want OBS/Streamlabs HD? Paste these into OBS:
                 </div>
                 <div style={{ display:'flex', gap:'6px', marginBottom:'6px' }}>
-                  <input readOnly value={muxInfo.rtmpUrl || 'rtmps://global-live.mux.com:443/app'}
+                  <input readOnly value={muxInfo.rtmpUrl || 'rtmp://api.lynkapp.net:1935/live'}
                     style={{ flex:1, background:'#1e293b', border:'1px solid #334155', borderRadius:'6px', padding:'6px 8px', color:'#e2e8f0', fontSize:'11px' }} />
-                  <button onClick={() => { navigator.clipboard?.writeText(muxInfo.rtmpUrl || 'rtmps://global-live.mux.com:443/app'); showToast('RTMP URL copied!'); }}
+                  <button onClick={() => { navigator.clipboard?.writeText(muxInfo.rtmpUrl || 'rtmp://api.lynkapp.net:1935/live'); showToast('RTMP URL copied!'); }}
                     style={{ background:'#334155', border:'none', borderRadius:'6px', padding:'6px 10px', color:'#f1f5f9', fontSize:'11px', fontWeight:700, cursor:'pointer' }}>Copy</button>
                 </div>
                 <div style={{ display:'flex', gap:'6px' }}>
-                  <input readOnly type={showStreamKey ? 'text' : 'password'} value={muxInfo.streamKey}
+                  <input readOnly type={showStreamKey ? 'text' : 'password'} value={muxInfo.obsStreamKey || muxInfo.streamKey}
                     style={{ flex:1, background:'#1e293b', border:'1px solid #334155', borderRadius:'6px', padding:'6px 8px', color:'#e2e8f0', fontSize:'11px' }} />
-                  <button onClick={() => { navigator.clipboard?.writeText(muxInfo.streamKey); showToast('Stream Key copied! Keep it private.'); }}
+                  <button onClick={() => { navigator.clipboard?.writeText(muxInfo.obsStreamKey || muxInfo.streamKey); showToast('OBS Stream Key copied! Keep it private.'); }}
                     style={{ background:'#6366f1', border:'none', borderRadius:'6px', padding:'6px 10px', color:'white', fontSize:'11px', fontWeight:700, cursor:'pointer' }}>Copy Key</button>
                 </div>
               </div>
