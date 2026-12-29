@@ -31,6 +31,7 @@ import {
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
+import AppleSignInButton from '@components/auth/AppleSignInButton';
 // Link is already imported above from react-router-dom (BETA FIX Jun 2026 — back-to-home)
 
 /* ─── Password strength helper ────────────────────────────────────── */
@@ -538,13 +539,22 @@ export default function LoginPage() {
               <span>🌐</span> Continue with Google
             </button>
 
-            {/* ── FIX-02: Apple ── */}
-            <button onClick={handleApple} disabled={loading}
-              className="btn btn-wf-ghost"
-              style={{ width: '100%', marginBottom: '8px' }}
-              aria-label="Continue with Apple">
-              <span>🍎</span> Continue with Apple
-            </button>
+            {/* ── FIX-02: Native iOS / Web Apple Sign-In (Apple Guideline 4.8 compliant; auto-hidden on Android) ── */}
+            <AppleSignInButton
+              onSuccess={async (fbUser) => {
+                if (fbUser?.uid) {
+                  await setDoc(doc(db, 'users', fbUser.uid), {
+                    uid: fbUser.uid,
+                    displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'LynkApp User',
+                    email: fbUser.email || '',
+                    photoURL: fbUser.photoURL || null,
+                    updatedAt: serverTimestamp(),
+                  }, { merge: true }).catch(() => {});
+                }
+                navigate('/feed', { replace: true });
+              }}
+              onError={(msg) => setError(msg || 'Apple login unavailable right now. Use email or Google instead.')}
+            />
 
             {/* ── FIX-06: Biometric stub ── */}
             <button onClick={handleBiometric} disabled={loading}

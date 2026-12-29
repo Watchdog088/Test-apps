@@ -29,7 +29,7 @@ export default function AppleSignInButton({ onSuccess, onError }) {
         const { SignInWithApple } = await import(/* @vite-ignore */ pkg);
         const result = await SignInWithApple.authorize({
           clientId: 'com.lynkapp.app',          // Must match Apple Service ID / Bundle ID
-          redirectURI: 'https://lynkapp.com',   // Must match configured redirect URI in Apple
+          redirectURI: 'https://lynkapp.net',   // Must match configured redirect URI in Apple
           scopes: 'email name',
           state: Math.random().toString(36).substring(2),
           nonce: Math.random().toString(36).substring(2),
@@ -86,7 +86,7 @@ export default function AppleSignInButton({ onSuccess, onError }) {
         transition: 'all 0.2s',
       }}
     >
-      <span style={{ fontSize: '18px' }}></span>
+      <span style={{ fontSize: '18px' }}>🍎</span>
       {loading ? 'Signing in…' : 'Continue with Apple'}
     </button>
   );
