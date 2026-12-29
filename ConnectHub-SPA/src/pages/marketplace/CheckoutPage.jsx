@@ -14,7 +14,7 @@
  * ✅ FIX-09: Empty-cart guard → redirect to /cart
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   createPaymentIntent,
@@ -76,9 +76,10 @@ export default function CheckoutPage() {
   const [shipping, setShipping] = useState({ name: '', street: '', city: '', state: '', zip: '' });
   const [shippingErrors, setShippingErrors] = useState({});
   const [cardName, setCardName] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCVV, setCardCVV] = useState('');
+  const [cardComplete, setCardComplete] = useState(false);
+  const [cardError, setCardError] = useState('');
+  const cardContainerRef = useRef(null);
+  const stripeCardRef = useRef(null);
   const [promoCode, setPromoCode] = useState('');
   const [promoMsg, setPromoMsg] = useState('');
   const [promoDiscount, setPromoDiscount] = useState(0);
@@ -136,11 +137,51 @@ export default function CheckoutPage() {
     }
   }
 
+  // Mount Stripe Elements Card field when card payment is selected on Payment/Review step
+  useEffect(() => {
+    if (payMethod !== 'card' || (step !== 'payment' && step !== 'review')) return;
+    const pk = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+    if (!pk || typeof window === 'undefined' || !window.Stripe || !cardContainerRef.current) return;
+    if (stripeCardRef.current) return; // already mounted
+
+    const stripe = window.Stripe(pk);
+    const elements = stripe.elements();
+    const card = elements.create('card', {
+      style: {
+        base: {
+          color: '#f1f5f9',
+          fontSize: '15px',
+          fontFamily: 'system-ui, sans-serif',
+          '::placeholder': { color: '#64748b' },
+        },
+        invalid: { color: '#ef4444' },
+      },
+    });
+    card.mount(cardContainerRef.current);
+    card.on('change', (ev) => {
+      setCardComplete(ev.complete);
+      setCardError(ev.error ? ev.error.message : '');
+    });
+    stripeCardRef.current = card;
+
+    return () => {
+      if (stripeCardRef.current) {
+        stripeCardRef.current.destroy();
+        stripeCardRef.current = null;
+      }
+    };
+  }, [payMethod, step]);
+
   // ── Place Order ─────────────────────────────────────────────────────────────
   async function placeOrder() {
     if (payMethod === 'card') {
-      if (!cardNumber.trim() || !cardExpiry.trim() || !cardCVV.trim() || !cardName.trim()) {
-        showToast('❌ Please fill in all card details'); return;
+      if (!cardName.trim()) {
+        showToast('❌ Please enter cardholder name');
+        return;
+      }
+      if (!stripeCardRef.current || !cardComplete) {
+        showToast('❌ Please enter complete card details');
+        return;
       }
     }
     setProcessing(true);
@@ -161,19 +202,34 @@ export default function CheckoutPage() {
       shippingOption: shippingRates[selectedShipping]?.label || 'Standard',
     };
 
-    // Attempt Stripe payment intent (graceful fallback)
+    // Real Stripe payment processing — blocks order creation if payment fails
     if (payMethod === 'card') {
       try {
-        const pi = await createPaymentIntent({ amount: Math.round(grandTotal * 100), currency: 'usd' });
-        if (pi?.clientSecret) {
-          await confirmCardPayment(pi.clientSecret, { cardNumber, cardExpiry, cardCVV, cardName });
-          order.stripePaymentId = pi.id;
+        const pi = await createPaymentIntent({
+          amountCents: Math.round(grandTotal * 100),
+          currency: 'usd',
+          metadata: { orderId: order.id },
+        });
+        if (!pi?.clientSecret) {
+          throw new Error('Could not create Stripe PaymentIntent.');
         }
-      } catch { /* silent fallback — demo proceeds */ }
+        const confirmed = await confirmCardPayment(pi.clientSecret, stripeCardRef.current, {
+          name: cardName.trim(),
+        });
+        if (confirmed.status !== 'succeeded') {
+          throw new Error(`Payment status: ${confirmed.status}`);
+        }
+        order.stripePaymentId = confirmed.paymentIntentId || pi.id;
+      } catch (err) {
+        setProcessing(false);
+        setCardError(err.message || 'Payment failed');
+        showToast(`❌ ${err.message || 'Card payment failed'}`);
+        return;
+      }
     }
 
-    // Save to Firestore (fails silently if not configured)
-    saveOrderToFirestore(order).catch(() => {});
+    // Save to Firestore
+    saveOrderToFirestore(order).catch((e) => console.warn('[Checkout] Firestore order save error:', e));
 
     // Save to localStorage
     const existing = loadOrders();
@@ -184,15 +240,6 @@ export default function CheckoutPage() {
 
     setProcessing(false);
     setReceiptOrder(order);
-  }
-
-  // ── Format card number ───────────────────────────────────────────────────────
-  function fmtCard(val) {
-    return val.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim();
-  }
-  function fmtExpiry(val) {
-    const d = val.replace(/\D/g, '').slice(0, 4);
-    return d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
   }
 
   return (
@@ -311,17 +358,20 @@ export default function CheckoutPage() {
 
           {payMethod === 'card' && (
             <div style={S.section}>
-              <div style={S.secTitle}>🔒 Card Details (Secured by Stripe)</div>
-              <input style={S.input} placeholder="Cardholder Name" value={cardName} onChange={e => setCardName(e.target.value)} />
-              <input style={S.input} placeholder="Card Number" value={cardNumber} inputMode="numeric"
-                onChange={e => setCardNumber(fmtCard(e.target.value))} maxLength={19} />
-              <div style={S.row2}>
-                <input style={S.input} placeholder="MM/YY" value={cardExpiry} inputMode="numeric"
-                  onChange={e => setCardExpiry(fmtExpiry(e.target.value))} maxLength={5} />
-                <input style={S.input} placeholder="CVV" value={cardCVV} inputMode="numeric"
-                  onChange={e => setCardCVV(e.target.value.replace(/\D/g, '').slice(0, 4))} maxLength={4} />
-              </div>
-              <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>🔒 Payments are processed securely. Card details are never stored on our servers.</div>
+              <div style={S.secTitle}>🔒 Card Details (Secured by Stripe Elements)</div>
+              <input style={S.input} placeholder="Cardholder Name *" value={cardName} onChange={e => setCardName(e.target.value)} />
+              <div
+                ref={cardContainerRef}
+                style={{
+                  background: 'rgba(255,255,255,0.07)',
+                  border: `1px solid ${cardError ? '#ef4444' : 'rgba(255,255,255,0.12)'}`,
+                  borderRadius: 12,
+                  padding: '14px',
+                  marginBottom: 8,
+                }}
+              />
+              {cardError && <div style={S.errMsg}>{cardError}</div>}
+              <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>🔒 PCI-compliant Stripe Elements — card details go directly to Stripe and never touch our servers.</div>
             </div>
           )}
 
@@ -388,9 +438,24 @@ export default function CheckoutPage() {
 
           <div style={S.section}>
             <div style={S.secTitle}>💳 Payment</div>
-            <div style={{ color: '#94a3b8', fontSize: 14 }}>
-              {payMethod === 'card' ? `💳 Card ending in ${cardNumber.replace(/\s/g, '').slice(-4) || '****'}` : payMethod === 'paypal' ? '🅿️ PayPal' : '💵 Cash on Pickup'}
+            <div style={{ color: '#94a3b8', fontSize: 14, marginBottom: payMethod === 'card' ? 12 : 0 }}>
+              {payMethod === 'card' ? `💳 Credit / Debit Card (${cardName || 'Stripe Elements'})` : payMethod === 'paypal' ? '🅿️ PayPal' : '💵 Cash on Pickup'}
             </div>
+            {payMethod === 'card' && (
+              <>
+                <div
+                  ref={cardContainerRef}
+                  style={{
+                    background: 'rgba(255,255,255,0.07)',
+                    border: `1px solid ${cardError ? '#ef4444' : 'rgba(255,255,255,0.12)'}`,
+                    borderRadius: 12,
+                    padding: '14px',
+                    marginBottom: 6,
+                  }}
+                />
+                {cardError && <div style={S.errMsg}>{cardError}</div>}
+              </>
+            )}
           </div>
 
           <div style={{ padding: '16px 16px 0', display: 'flex', gap: 10 }}>

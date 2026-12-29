@@ -4,9 +4,12 @@
 //         /settings/blocked, /settings/data, /settings/linked-accounts,
 //         /settings/locale, /settings/payments
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { db, auth } from '@fb/config';
 import useAppStore from '@store/useAppStore';
+import TwoFactorSetupModal from '@components/common/TwoFactorSetupModal';
 
 // ─────────────────────────────────────────────────────────
 // Shared header component
@@ -20,15 +23,21 @@ function PageHeader({ title, emoji }) {
   );
 }
 
-function ToggleRow({ label, subtitle, initial = false }) {
-  const [on, setOn] = useState(initial);
+function ToggleRow({ label, subtitle, value, onChange, initial = false }) {
+  const [internal, setInternal] = useState(initial);
+  const on = value !== undefined ? value : internal;
+  const toggle = () => {
+    const next = !on;
+    if (onChange) onChange(next);
+    else setInternal(next);
+  };
   return (
     <div style={{ display: 'flex', alignItems: 'center', padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: '#f1f5f9' }}>{label}</div>
         {subtitle && <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{subtitle}</div>}
       </div>
-      <button onClick={() => setOn(v => !v)} style={{
+      <button onClick={toggle} style={{
         width: 48, height: 26, borderRadius: 13, background: on ? 'linear-gradient(135deg,#6366f1,#ec4899)' : 'rgba(255,255,255,0.12)',
         border: 'none', cursor: 'pointer', position: 'relative', transition: 'all 0.2s', flexShrink: 0,
       }}>
@@ -38,12 +47,13 @@ function ToggleRow({ label, subtitle, initial = false }) {
   );
 }
 
-function SelectRow({ label, options, initial }) {
-  const [val, setVal] = useState(initial);
+function SelectRow({ label, options, value, onChange, initial }) {
+  const [internal, setInternal] = useState(initial);
+  const val = value !== undefined ? value : internal;
   return (
     <div style={{ display: 'flex', alignItems: 'center', padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
       <div style={{ flex: 1, fontSize: 14, fontWeight: 600, color: '#f1f5f9' }}>{label}</div>
-      <select value={val} onChange={e => setVal(e.target.value)} style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '6px 12px', color: '#f1f5f9', fontSize: 13, cursor: 'pointer' }}>
+      <select value={val} onChange={e => onChange ? onChange(e.target.value) : setInternal(e.target.value)} style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '6px 12px', color: '#f1f5f9', fontSize: 13, cursor: 'pointer' }}>
         {options.map(o => <option key={o} value={o} style={{ background: '#1a1a2e' }}>{o}</option>)}
       </select>
     </div>
@@ -59,26 +69,53 @@ function SectionHeader({ label }) {
 export function PrivacySettingsPage() {
   const navigate = useNavigate();
   const showToast = useAppStore(s => s.showToast);
+  const [privacy, setPrivacy] = useState({
+    posts: 'Everyone', stories: 'Friends Only', tags: 'Friends Only',
+    profile: 'Public', showOnline: true, showLastSeen: false,
+    messages: 'Everyone', phone: 'Only Me', showInDating: true, hideExactLocation: false,
+  });
+
+  useEffect(() => {
+    const uid = auth.currentUser?.uid;
+    if (!uid || !db) return;
+    getDoc(doc(db, 'userSettings', uid)).then((snap) => {
+      if (snap.exists() && snap.data().privacy) setPrivacy(p => ({ ...p, ...snap.data().privacy }));
+    }).catch(() => {});
+  }, []);
+
+  const save = async () => {
+    const uid = auth.currentUser?.uid;
+    try {
+      if (uid && db) {
+        await setDoc(doc(db, 'userSettings', uid), { privacy, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(doc(db, 'users', uid), { isPrivate: privacy.profile === 'Private' }, { merge: true });
+      }
+      showToast('✅ Privacy settings saved!', 'success');
+    } catch {
+      showToast('❌ Could not save privacy settings', 'error');
+    }
+  };
+
   return (
     <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
       <PageHeader title="Privacy" emoji="🔒" />
       <div style={{ padding: '0 16px' }}>
         <SectionHeader label="Post Visibility" />
-        <SelectRow label="Who sees my posts" options={['Everyone', 'Friends Only', 'Only Me']} initial="Everyone" />
-        <SelectRow label="Who sees my stories" options={['Everyone', 'Friends Only', 'Close Friends', 'Only Me']} initial="Friends Only" />
-        <SelectRow label="Who can tag me" options={['Everyone', 'Friends Only', 'No One']} initial="Friends Only" />
+        <SelectRow label="Who sees my posts" options={['Everyone', 'Friends Only', 'Only Me']} value={privacy.posts} onChange={v => setPrivacy(p => ({ ...p, posts: v }))} />
+        <SelectRow label="Who sees my stories" options={['Everyone', 'Friends Only', 'Close Friends', 'Only Me']} value={privacy.stories} onChange={v => setPrivacy(p => ({ ...p, stories: v }))} />
+        <SelectRow label="Who can tag me" options={['Everyone', 'Friends Only', 'No One']} value={privacy.tags} onChange={v => setPrivacy(p => ({ ...p, tags: v }))} />
         <SectionHeader label="Profile Visibility" />
-        <SelectRow label="Profile visibility" options={['Public', 'Friends Only', 'Private']} initial="Public" />
-        <ToggleRow label="Show online status" subtitle="Let others see when you're active" initial={true} />
-        <ToggleRow label="Show last seen" subtitle="Display your last active time" initial={false} />
+        <SelectRow label="Profile visibility" options={['Public', 'Friends Only', 'Private']} value={privacy.profile} onChange={v => setPrivacy(p => ({ ...p, profile: v }))} />
+        <ToggleRow label="Show online status" subtitle="Let others see when you're active" value={privacy.showOnline} onChange={v => setPrivacy(p => ({ ...p, showOnline: v }))} />
+        <ToggleRow label="Show last seen" subtitle="Display your last active time" value={privacy.showLastSeen} onChange={v => setPrivacy(p => ({ ...p, showLastSeen: v }))} />
         <SectionHeader label="Messaging" />
-        <SelectRow label="Who can message me" options={['Everyone', 'Friends Only', 'No One']} initial="Everyone" />
-        <SelectRow label="Who can see my phone number" options={['Everyone', 'Friends Only', 'Only Me']} initial="Only Me" />
+        <SelectRow label="Who can message me" options={['Everyone', 'Friends Only', 'No One']} value={privacy.messages} onChange={v => setPrivacy(p => ({ ...p, messages: v }))} />
+        <SelectRow label="Who can see my phone number" options={['Everyone', 'Friends Only', 'Only Me']} value={privacy.phone} onChange={v => setPrivacy(p => ({ ...p, phone: v }))} />
         <SectionHeader label="Dating Privacy" />
-        <ToggleRow label="Show in dating discovery" subtitle="Appear in other users' dating cards" initial={true} />
-        <ToggleRow label="Hide exact location" subtitle="Show region only, not exact distance" initial={false} />
+        <ToggleRow label="Show in dating discovery" subtitle="Appear in other users' dating cards" value={privacy.showInDating} onChange={v => setPrivacy(p => ({ ...p, showInDating: v }))} />
+        <ToggleRow label="Hide exact location" subtitle="Show region only, not exact distance" value={privacy.hideExactLocation} onChange={v => setPrivacy(p => ({ ...p, hideExactLocation: v }))} />
         <div style={{ marginTop: 20 }}>
-          <button onClick={() => showToast('✅ Privacy settings saved!', 'success')} style={{ width: '100%', padding: '14px', borderRadius: 16, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+          <button onClick={save} style={{ width: '100%', padding: '14px', borderRadius: 16, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
             Save Changes
           </button>
         </div>
@@ -92,46 +129,34 @@ export function PrivacySettingsPage() {
 export function SecuritySettingsPage() {
   const navigate = useNavigate();
   const showToast = useAppStore(s => s.showToast);
-  const [sessions] = useState([
-    { device: 'iPhone 15 Pro', location: 'New York, NY', current: true, time: 'Now' },
-    { device: 'MacBook Pro', location: 'New York, NY', current: false, time: '2h ago' },
-    { device: 'Chrome on Windows', location: 'Brooklyn, NY', current: false, time: '3d ago' },
-  ]);
+  const [show2FA, setShow2FA] = useState(false);
   return (
     <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
       <PageHeader title="Security" emoji="🛡️" />
       <div style={{ padding: '0 16px' }}>
         <SectionHeader label="Account Security" />
-        <button onClick={() => showToast('Password reset email sent!', 'success')} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
+        <button onClick={() => navigate('/settings/change-password')} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
           🔑 Change Password →
         </button>
-        <button onClick={() => showToast('2FA setup coming soon!', 'info')} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
+        <button onClick={() => navigate('/settings/change-email')} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
+          📧 Change Email →
+        </button>
+        <button onClick={() => setShow2FA(true)} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
           📱 Enable Two-Factor Authentication (Recommended) →
         </button>
-        <SectionHeader label="Active Sessions" />
-        {sessions.map((s, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-            <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
-              {s.device.includes('iPhone') ? '📱' : s.device.includes('Mac') ? '💻' : '🖥️'}
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#f1f5f9' }}>{s.device} {s.current && <span style={{ fontSize: 10, background: 'rgba(34,197,94,0.2)', color: '#22c55e', borderRadius: 6, padding: '1px 6px' }}>Current</span>}</div>
-              <div style={{ fontSize: 12, color: '#64748b' }}>{s.location} · {s.time}</div>
-            </div>
-            {!s.current && <button onClick={() => showToast('Session revoked', 'success')} style={{ fontSize: 12, color: '#ef4444', background: 'rgba(239,68,68,0.1)', border: 'none', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontWeight: 600 }}>Revoke</button>}
+        <SectionHeader label="Current Session" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🖥️</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#f1f5f9' }}>This Device <span style={{ fontSize: 10, background: 'rgba(34,197,94,0.2)', color: '#22c55e', borderRadius: 6, padding: '1px 6px' }}>Current</span></div>
+            <div style={{ fontSize: 12, color: '#64748b' }}>{auth.currentUser?.email || 'Signed in'} · Active now</div>
           </div>
-        ))}
-        <button onClick={() => showToast('All other sessions signed out', 'success')} style={{ width: '100%', marginTop: 14, padding: '12px', borderRadius: 14, background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)', color: '#ef4444', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-          Sign Out All Other Devices
+        </div>
+        <button onClick={() => navigate('/settings/delete-account')} style={{ width: '100%', marginTop: 20, padding: '12px', borderRadius: 14, background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)', color: '#ef4444', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+          🗑️ Delete Account
         </button>
-        <SectionHeader label="Login History" />
-        {[['✅ Successful login', 'New York, NY — May 20, 2026'], ['✅ Successful login', 'Brooklyn, NY — May 17, 2026'], ['❌ Failed attempt', 'Unknown — May 14, 2026']].map(([label, detail], i) => (
-          <div key={i} style={{ padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-            <div style={{ fontSize: 13, color: '#f1f5f9' }}>{label}</div>
-            <div style={{ fontSize: 11, color: '#64748b' }}>{detail}</div>
-          </div>
-        ))}
       </div>
+      {show2FA && <TwoFactorSetupModal onClose={() => setShow2FA(false)} onComplete={() => { setShow2FA(false); showToast('✅ Two-factor authentication enabled!', 'success'); }} />}
     </div>
   );
 }
@@ -234,16 +259,22 @@ export function DataSettingsPage() {
           <div style={{ fontSize: 12, color: '#64748b' }}>284 MB of 1 GB used (28%)</div>
         </div>
         <SectionHeader label="Your Data" />
-        <button onClick={() => showToast('📦 Data export requested! You\'ll receive an email within 24h', 'success')} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
+        <button onClick={async () => {
+          const uid = auth.currentUser?.uid;
+          if (uid && db) {
+            await addDoc(collection(db, 'dataRequests'), { uid, email: auth.currentUser?.email || '', type: 'download', status: 'pending', createdAt: serverTimestamp() }).catch(() => {});
+          }
+          showToast('📦 Data export requested! You\'ll receive an email within 30 days', 'success');
+        }} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
           📦 Download My Data (GDPR) →
         </button>
-        <button onClick={() => showToast('Cache cleared! (42 MB freed)', 'success')} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
-          🗑️ Clear Cache (42 MB) →
+        <button onClick={() => { try { localStorage.clear(); } catch {} showToast('Local cache cleared!', 'success'); }} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
+          🗑️ Clear Local Cache →
         </button>
         <SectionHeader label="Account Deletion" />
         <div style={{ background: 'rgba(239,68,68,0.08)', borderRadius: 14, padding: '16px', border: '1px solid rgba(239,68,68,0.2)' }}>
-          <div style={{ fontSize: 14, color: '#fca5a5', marginBottom: 12 }}>⚠️ Deleting your account is permanent. All data, posts, messages, and matches will be removed after a 30-day cool-off period.</div>
-          <button onClick={() => showToast('Account deletion request filed. You have 30 days to cancel.', 'warning')} style={{ padding: '10px 20px', borderRadius: 12, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+          <div style={{ fontSize: 14, color: '#fca5a5', marginBottom: 12 }}>⚠️ Deleting your account is permanent. All data, posts, messages, and matches will be removed.</div>
+          <button onClick={() => navigate('/settings/delete-account')} style={{ padding: '10px 20px', borderRadius: 12, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
             Delete My Account
           </button>
         </div>
@@ -295,25 +326,46 @@ export function LinkedAccountsPage() {
 export function LocaleSettingsPage() {
   const navigate = useNavigate();
   const showToast = useAppStore(s => s.showToast);
-  const [lang, setLang] = useState('English (US)');
-  const [region, setRegion] = useState('United States');
-  const [timezone, setTimezone] = useState('Eastern Time (UTC-4)');
-  const [currency, setCurrency] = useState('USD ($)');
+  const [locale, setLocale] = useState({
+    lang: 'English (US)', region: 'United States', timezone: 'Eastern Time (UTC-4)',
+    currency: 'USD ($)', dateFormat: 'MM/DD/YYYY', temperature: 'Fahrenheit (°F)',
+  });
+
+  useEffect(() => {
+    const uid = auth.currentUser?.uid;
+    if (!uid || !db) return;
+    getDoc(doc(db, 'userSettings', uid)).then((snap) => {
+      if (snap.exists() && snap.data().locale) setLocale(p => ({ ...p, ...snap.data().locale }));
+    }).catch(() => {});
+  }, []);
+
+  const saveLocale = async () => {
+    const uid = auth.currentUser?.uid;
+    try {
+      if (uid && db) {
+        await setDoc(doc(db, 'userSettings', uid), { locale, updatedAt: serverTimestamp() }, { merge: true });
+      }
+      showToast('✅ Language & Region saved!', 'success');
+    } catch {
+      showToast('❌ Could not save locale settings', 'error');
+    }
+  };
+
   return (
     <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
       <PageHeader title="Language & Region" emoji="🌍" />
       <div style={{ padding: '0 16px' }}>
         <SectionHeader label="Language" />
-        <SelectRow label="App Language" options={['English (US)', 'Spanish', 'French', 'German', 'Portuguese', 'Japanese', 'Korean', 'Arabic']} initial={lang} />
+        <SelectRow label="App Language" options={['English (US)', 'Spanish', 'French', 'German', 'Portuguese', 'Japanese', 'Korean', 'Arabic']} value={locale.lang} onChange={v => setLocale(p => ({ ...p, lang: v }))} />
         <SectionHeader label="Region" />
-        <SelectRow label="Country / Region" options={['United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 'France', 'Japan', 'Brazil']} initial={region} />
-        <SelectRow label="Timezone" options={['Eastern Time (UTC-4)', 'Central Time (UTC-5)', 'Mountain Time (UTC-6)', 'Pacific Time (UTC-7)', 'UTC', 'GMT+1', 'GMT+2']} initial={timezone} />
+        <SelectRow label="Country / Region" options={['United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 'France', 'Japan', 'Brazil']} value={locale.region} onChange={v => setLocale(p => ({ ...p, region: v }))} />
+        <SelectRow label="Timezone" options={['Eastern Time (UTC-4)', 'Central Time (UTC-5)', 'Mountain Time (UTC-6)', 'Pacific Time (UTC-7)', 'UTC', 'GMT+1', 'GMT+2']} value={locale.timezone} onChange={v => setLocale(p => ({ ...p, timezone: v }))} />
         <SectionHeader label="Format" />
-        <SelectRow label="Currency" options={['USD ($)', 'EUR (€)', 'GBP (£)', 'CAD ($)', 'AUD ($)', 'JPY (¥)']} initial={currency} />
-        <SelectRow label="Date Format" options={['MM/DD/YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD']} initial="MM/DD/YYYY" />
-        <SelectRow label="Temperature" options={['Fahrenheit (°F)', 'Celsius (°C)']} initial="Fahrenheit (°F)" />
+        <SelectRow label="Currency" options={['USD ($)', 'EUR (€)', 'GBP (£)', 'CAD ($)', 'AUD ($)', 'JPY (¥)']} value={locale.currency} onChange={v => setLocale(p => ({ ...p, currency: v }))} />
+        <SelectRow label="Date Format" options={['MM/DD/YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD']} value={locale.dateFormat} onChange={v => setLocale(p => ({ ...p, dateFormat: v }))} />
+        <SelectRow label="Temperature" options={['Fahrenheit (°F)', 'Celsius (°C)']} value={locale.temperature} onChange={v => setLocale(p => ({ ...p, temperature: v }))} />
         <div style={{ marginTop: 20 }}>
-          <button onClick={() => showToast('✅ Language & Region saved!', 'success')} style={{ width: '100%', padding: '14px', borderRadius: 16, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Save Changes</button>
+          <button onClick={saveLocale} style={{ width: '100%', padding: '14px', borderRadius: 16, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Save Changes</button>
         </div>
       </div>
     </div>

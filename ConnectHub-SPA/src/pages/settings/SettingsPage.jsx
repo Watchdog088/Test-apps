@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAuth, signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@fb/config';
+import useAppStore from '@store/useAppStore';
 
 /**
  * ROUTE MAP — every row navigates to an existing page.
@@ -67,8 +70,31 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const auth = getAuth();
   const user = auth.currentUser;
+  const userProfile = useAppStore((s) => s.userProfile);
   const [notifications, setNotifications] = useState({ push: true, email: false, sms: true });
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!user?.uid || !db) return;
+    getDoc(doc(db, 'userSettings', user.uid)).then((snap) => {
+      if (snap.exists() && snap.data().quickNotifications) {
+        setNotifications((p) => ({ ...p, ...snap.data().quickNotifications }));
+      }
+    }).catch(() => {});
+  }, [user?.uid]);
+
+  const toggleQuickNotif = (key) => {
+    setNotifications((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      if (user?.uid && db) {
+        setDoc(doc(db, 'userSettings', user.uid), {
+          quickNotifications: next,
+          updatedAt: serverTimestamp(),
+        }, { merge: true }).catch(() => {});
+      }
+      return next;
+    });
+  };
 
   const handleLogout = async () => {
     try { await signOut(auth); navigate('/login'); }
@@ -98,7 +124,9 @@ export default function SettingsPage() {
         <div style={{ flex:1 }}>
           <div style={{ fontWeight:800, color:'white', fontSize:'18px' }}>{user?.displayName || 'Your Name'}</div>
           <div style={{ color:'rgba(255,255,255,0.7)', fontSize:'13px' }}>{user?.email || 'your@email.com'}</div>
-          <div style={{ color:'rgba(255,255,255,0.9)', fontSize:'12px', marginTop:'4px', background:'rgba(255,255,255,0.2)', borderRadius:'10px', padding:'2px 10px', display:'inline-block' }}>Free Plan</div>
+          <div style={{ color:'rgba(255,255,255,0.9)', fontSize:'12px', marginTop:'4px', background:'rgba(255,255,255,0.2)', borderRadius:'10px', padding:'2px 10px', display:'inline-block' }}>
+            {userProfile?.isPremium || userProfile?.premium ? '⭐ Premium Plan' : 'Free Plan'}
+          </div>
         </div>
         <div style={{ textAlign:'right' }}>
           <div style={{ color:'rgba(255,255,255,0.7)', fontSize:'20px' }}>›</div>
@@ -160,7 +188,7 @@ export default function SettingsPage() {
                 {key === 'push' ? '📱 Push Notifications' : key === 'email' ? '📧 Email Alerts' : '💬 SMS Alerts'}
               </div>
               <button
-                onClick={() => setNotifications(p => ({ ...p, [key]: !p[key] }))}
+                onClick={() => toggleQuickNotif(key)}
                 style={{ width:'44px', height:'24px', borderRadius:'12px', background: val ? '#6366f1' : '#334155', border:'none', cursor:'pointer', position:'relative', transition:'background 0.2s', flexShrink:0 }}
                 aria-label={`Toggle ${key}`}
               >

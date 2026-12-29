@@ -1,6 +1,10 @@
 // RemainingDashboards.jsx — All remaining dashboard pages from "NEEDS DASHBOARD WHEN CLICKED"
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { db, auth } from '@fb/config';
+import useAppStore from '@store/useAppStore';
+import ComingSoonGate from '@components/common/ComingSoonGate';
 
 const S = {
   page: { minHeight: '100dvh', background: '#0a0a18', color: '#f1f5f9', fontFamily: 'system-ui,sans-serif', paddingBottom: 80 },
@@ -588,142 +592,44 @@ export function TournamentPage() {
   );
 }
 
-// ==================== VIDEO CALL SUBPAGES ====================
+// ==================== VIDEO CALL SUBPAGES (gated behind ComingSoonGate) ====================
 export function CallSetupPage() {
   const nav = useNavigate();
-  const [search, setSearch] = useState('');
-  const [camOn, setCamOn] = useState(true);
-  const [micOn, setMicOn] = useState(true);
-  const contacts = ['Alex Rivera', 'Jordan Lee', 'Sam Chen', 'Taylor M.', 'Morgan D.', 'Casey K.'];
-  const filtered = contacts.filter(c => c.toLowerCase().includes(search.toLowerCase()));
   return (
     <div style={S.page}>
-      <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>📞 New Call</span></div>
-      <div style={{ padding: 16 }}>
-        <div style={{ ...S.card, textAlign: 'center', background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.3)', marginBottom: 16 }}>
-          <div style={{ fontSize: 48, marginBottom: 8 }}>📹</div>
-          <div style={{ color: '#94a3b8', fontSize: 13, marginBottom: 12 }}>Camera preview will appear when call starts</div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <button onClick={() => setCamOn(!camOn)} style={{ ...S.btnO, padding: '10px 16px' }}>{camOn ? '📹' : '📷'} Camera {camOn ? 'On' : 'Off'}</button>
-            <button onClick={() => setMicOn(!micOn)} style={{ ...S.btnO, padding: '10px 16px' }}>{micOn ? '🎙️' : '🔇'} Mic {micOn ? 'On' : 'Off'}</button>
-          </div>
-        </div>
-        <div style={{ marginBottom: 16 }}><label style={{ fontSize: 12, color: '#64748b', display: 'block', marginBottom: 6 }}>🔍 Search contacts</label><input placeholder="Search by name..." value={search} onChange={e => setSearch(e.target.value)} style={S.inp} /></div>
-        <div>
-          {filtered.map(name => (
-            <div key={name} style={S.row}>
-              <div style={S.av}>{name.split(' ').map(n => n[0]).join('')}</div>
-              <span style={{ flex: 1, fontWeight: 600, marginLeft: 4 }}>{name}</span>
-              <button onClick={() => nav('/videocalls/call/1')} style={{ ...S.btn, padding: '8px 16px', fontSize: 13 }}>📹 Video</button>
-              <button onClick={() => nav('/videocalls/call/1')} style={{ ...S.btnO, padding: '8px 14px', fontSize: 13, marginLeft: 6 }}>📞 Audio</button>
-            </div>
-          ))}
-        </div>
-      </div>
+      <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>📞 Video Calls</span></div>
+      <ComingSoonGate feature="1-on-1 Video Calls" eta="Q1 2027" description="Real-time P2P video calls are coming soon. Use Messages in the meantime." fullPage />
     </div>
   );
 }
 
 export function ActiveCallPage() {
   const nav = useNavigate();
-  const { id } = useParams();
-  const [camOn, setCamOn] = useState(true);
-  const [micOn, setMicOn] = useState(true);
-  const [screenOn, setScreenOn] = useState(false);
-  const [time, setTime] = useState('00:00');
-  React.useEffect(() => {
-    let s = 0;
-    const t = setInterval(() => { s++; const m = Math.floor(s / 60).toString().padStart(2, '0'); const sc = (s % 60).toString().padStart(2, '0'); setTime(`${m}:${sc}`); }, 1000);
-    return () => clearInterval(t);
-  }, []);
   return (
-    <div style={{ ...S.page, display: 'flex', flexDirection: 'column', height: '100dvh', background: '#000' }}>
-      <div style={{ flex: 1, position: 'relative', background: 'linear-gradient(135deg,#1e1b4b,#0a0a18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontSize: 80 }}>👤</div>
-        <div style={{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', textAlign: 'center' }}>
-          <div style={{ fontWeight: 700, fontSize: 18 }}>Alex Rivera</div>
-          <div style={{ color: '#10b981', fontSize: 14 }}>🔴 {time}</div>
-        </div>
-        {camOn && <div style={{ position: 'absolute', bottom: 80, right: 16, width: 90, height: 120, borderRadius: 12, background: 'rgba(99,102,241,0.3)', border: '2px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>🤳</div>}
-      </div>
-      <div style={{ padding: '16px 24px', background: 'rgba(0,0,0,0.9)', display: 'flex', justifyContent: 'space-around', alignItems: 'center' }}>
-        {[
-          { icon: micOn ? '🎙️' : '🔇', label: micOn ? 'Mute' : 'Unmute', action: () => setMicOn(!micOn), on: micOn },
-          { icon: camOn ? '📹' : '📷', label: camOn ? 'Stop Video' : 'Start Video', action: () => setCamOn(!camOn), on: camOn },
-          { icon: '🖥️', label: screenOn ? 'Stop Share' : 'Share Screen', action: () => setScreenOn(!screenOn), on: screenOn },
-          { icon: '📝', label: 'Chat', action: () => {}, on: true },
-          { icon: '📌', label: 'Pin', action: () => {}, on: true },
-        ].map(ctrl => (
-          <button key={ctrl.label} onClick={ctrl.action} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, background: ctrl.on ? 'rgba(255,255,255,0.12)' : 'rgba(239,68,68,0.3)', border: 'none', borderRadius: 16, padding: '10px 14px', cursor: 'pointer' }}>
-            <span style={{ fontSize: 24 }}>{ctrl.icon}</span>
-            <span style={{ fontSize: 10, color: '#94a3b8' }}>{ctrl.label}</span>
-          </button>
-        ))}
-        <button onClick={() => nav(-1)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, background: '#ef4444', border: 'none', borderRadius: 16, padding: '10px 20px', cursor: 'pointer' }}>
-          <span style={{ fontSize: 24 }}>📵</span>
-          <span style={{ fontSize: 10, color: '#fff' }}>End</span>
-        </button>
-      </div>
+    <div style={S.page}>
+      <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>📹 Video Call</span></div>
+      <ComingSoonGate feature="1-on-1 Video Calls" eta="Q1 2027" description="Real-time P2P video calls are coming soon." fullPage />
     </div>
   );
 }
 
-// ==================== AR/VR SUBPAGES ====================
+// ==================== AR/VR SUBPAGES (gated behind ComingSoonGate) ====================
 export function ARFilterPreviewPage() {
   const nav = useNavigate();
-  const { id } = useParams();
-  const filters = ['🌸 Cherry Blossom', '🔥 Fire Crown', '🌈 Rainbow Halo', '⭐ Star Field', '🎭 Comedy Mask', '💫 Galaxy Swirl'];
-  const [active, setActive] = useState(0);
   return (
     <div style={S.page}>
-      <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>✨ AR Filter</span></div>
-      <div style={{ background: '#1a1a2e', minHeight: 320, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', position: 'relative' }}>
-        <div style={{ fontSize: 80, filter: 'drop-shadow(0 0 20px rgba(99,102,241,0.8))' }}>🤳</div>
-        <div style={{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', background: 'rgba(99,102,241,0.3)', borderRadius: 20, padding: '6px 16px', fontSize: 13, fontWeight: 700 }}>{filters[active]}</div>
-        <div style={{ position: 'absolute', bottom: 16, right: 16, display: 'flex', gap: 8 }}>
-          <button style={{ ...S.btn, padding: '8px 14px', fontSize: 13 }}>📸 Snap</button>
-          <button style={{ ...S.btnO, padding: '8px 14px', fontSize: 13 }}>🎬 Record</button>
-        </div>
-      </div>
-      <div style={{ padding: '16px' }}>
-        <div style={{ display: 'flex', overflowX: 'auto', gap: 10, paddingBottom: 4 }}>
-          {filters.map((f, i) => (
-            <button key={f} onClick={() => setActive(i)} style={{ background: active === i ? 'rgba(99,102,241,0.3)' : 'rgba(255,255,255,0.06)', border: active === i ? '2px solid #6366f1' : '1px solid rgba(255,255,255,0.1)', borderRadius: 16, padding: '10px 14px', color: active === i ? '#a5b4fc' : '#94a3b8', fontSize: 13, cursor: 'pointer', flexShrink: 0, textAlign: 'center' }}>{f}</button>
-          ))}
-        </div>
-        <div style={{ marginTop: 14, display: 'flex', gap: 10 }}>
-          <button style={{ ...S.btn, flex: 1 }}>💾 Save Filter</button>
-          <button style={{ ...S.btnO, flex: 1 }}>📤 Share</button>
-        </div>
-      </div>
+      <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>✨ AR Filters</span></div>
+      <ComingSoonGate feature="AR Filters Studio" eta="Q2 2027" description="Real-time face filters powered by DeepAR are coming soon." fullPage />
     </div>
   );
 }
 
 export function VRViewerPage() {
   const nav = useNavigate();
-  const { id } = useParams();
-  const experiences = [{ name: 'Virtual Tokyo', emoji: '🗼', viewers: '1.2K', desc: 'Walk through the streets of Tokyo in 360°' }, { name: 'Underwater World', emoji: '🌊', viewers: '856', desc: 'Dive into the Great Barrier Reef' }, { name: 'Space Station', emoji: '🚀', viewers: '2.1K', desc: 'Float through the ISS in zero gravity' }];
   return (
     <div style={S.page}>
-      <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>🥽 VR Experience</span></div>
-      <div style={{ background: 'linear-gradient(135deg,#0f0c29,#302b63)', padding: 16, textAlign: 'center' }}>
-        <div style={{ fontSize: 64, marginBottom: 12 }}>🥽</div>
-        <h2 style={{ margin: '0 0 8px' }}>Virtual Tokyo</h2>
-        <p style={{ color: '#94a3b8', margin: '0 0 16px' }}>360° immersive experience · 1.2K viewers now</p>
-        <button style={{ ...S.btn, width: '100%', maxWidth: 280, fontSize: 16, padding: '14px' }}>🚀 Enter VR Experience</button>
-        <p style={{ color: '#475569', fontSize: 12, marginTop: 8 }}>Works best with VR headset · Also available in 360° mode</p>
-      </div>
-      <div style={{ padding: 16 }}>
-        <div style={{ fontWeight: 700, marginBottom: 12 }}>🌍 More Experiences</div>
-        {experiences.map(e => (
-          <div key={e.name} style={{ ...S.card, display: 'flex', gap: 12, cursor: 'pointer', alignItems: 'center', marginBottom: 10 }}>
-            <div style={{ fontSize: 36 }}>{e.emoji}</div>
-            <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>{e.name}</div><div style={{ fontSize: 12, color: '#64748b' }}>{e.desc}</div><div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>👥 {e.viewers} viewers</div></div>
-            <button style={{ ...S.btnO, padding: '8px 12px', fontSize: 12 }}>Enter</button>
-          </div>
-        ))}
-      </div>
+      <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>🥽 VR Experiences</span></div>
+      <ComingSoonGate feature="VR Experiences" eta="Q2 2027" description="Immersive 360° VR experiences are coming soon." fullPage />
     </div>
   );
 }
@@ -803,15 +709,48 @@ export function SubscriptionManagePage() {
 // ==================== HELP/SUPPORT SUBPAGES ====================
 export function SupportTicketPage() {
   const nav = useNavigate();
+  const showToast = useAppStore((s) => s.showToast);
   const [step, setStep] = useState('new');
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ category: '', subject: '', desc: '', priority: 'Medium' });
+  const [myTickets, setMyTickets] = useState([]);
   const cats = ['🐛 Bug Report', '💳 Billing Issue', '🔒 Account Access', '🚫 Content/Safety', '📱 App Performance', '💡 Feature Request', '❓ General Question'];
-  const myTickets = [{ id: '#4821', subject: 'Payment not processing', status: 'Open', date: 'May 19', priority: 'High' }, { id: '#4756', subject: 'Profile photo not uploading', status: 'Resolved', date: 'May 15', priority: 'Medium' }];
+
+  const handleSubmit = async () => {
+    if (!form.subject || !form.desc || submitting) return;
+    setSubmitting(true);
+    const ticketId = `#${Math.floor(1000 + Math.random() * 9000)}`;
+    try {
+      if (db) {
+        await addDoc(collection(db, 'betaFeedback'), {
+          type: 'bug',
+          category: form.category || 'support',
+          priority: form.priority,
+          subject: form.subject.trim(),
+          message: `[${form.priority}] ${form.subject.trim()} — ${form.desc.trim()}`,
+          userId: auth.currentUser?.uid || 'anonymous',
+          userEmail: auth.currentUser?.email || '',
+          displayName: auth.currentUser?.displayName || 'User',
+          status: 'new',
+          createdAt: serverTimestamp(),
+        });
+      }
+      setMyTickets((prev) => [{ id: ticketId, subject: form.subject.trim(), status: 'Open', date: new Date().toLocaleDateString(), priority: form.priority }, ...prev]);
+      setForm({ category: '', subject: '', desc: '', priority: 'Medium' });
+      showToast(`✅ Support ticket ${ticketId} submitted!`, 'success');
+      setStep('history');
+    } catch {
+      showToast('❌ Failed to submit ticket. Please try again.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div style={S.page}>
       <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>🎫 Support Tickets</span></div>
       <div style={{ display: 'flex', padding: '8px 16px', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-        {[['new', '+ New Ticket'], ['history', 'My Tickets (2)']].map(([t, l]) => (
+        {[['new', '+ New Ticket'], ['history', `My Tickets (${myTickets.length})`]].map(([t, l]) => (
           <button key={t} onClick={() => setStep(t)} style={{ background: step === t ? 'rgba(99,102,241,0.25)' : 'rgba(255,255,255,0.05)', border: step === t ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: '7px 14px', color: step === t ? '#a5b4fc' : '#94a3b8', fontSize: 13, cursor: 'pointer' }}>{l}</button>
         ))}
       </div>
@@ -831,15 +770,19 @@ export function SupportTicketPage() {
               {['Low', 'Medium', 'High', 'Urgent'].map(p => <button key={p} onClick={() => setForm(f => ({ ...f, priority: p }))} style={{ flex: 1, padding: '8px', borderRadius: 10, border: form.priority === p ? '1px solid #6366f1' : '1px solid rgba(255,255,255,0.1)', background: form.priority === p ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.04)', color: form.priority === p ? '#a5b4fc' : '#94a3b8', cursor: 'pointer', fontSize: 12 }}>{p}</button>)}
             </div>
           </div>
-          <button disabled={!form.subject || !form.desc} onClick={() => setStep('history')} style={{ ...S.btn, width: '100%', opacity: form.subject && form.desc ? 1 : 0.5 }}>Submit Ticket</button>
+          <button disabled={!form.subject || !form.desc || submitting} onClick={handleSubmit} style={{ ...S.btn, width: '100%', opacity: form.subject && form.desc && !submitting ? 1 : 0.5 }}>
+            {submitting ? 'Submitting…' : 'Submit Ticket'}
+          </button>
         </div>
       ) : (
         <div>
-          {myTickets.map(t => (
-            <div key={t.id} style={{ ...S.card, margin: '10px 16px', cursor: 'pointer' }}>
+          {myTickets.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '48px 16px', color: '#64748b' }}>No support tickets submitted in this session yet.</div>
+          ) : myTickets.map(t => (
+            <div key={t.id} style={{ ...S.card, margin: '10px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ fontWeight: 700 }}>{t.id}</span>
-                <span style={S.tag(t.status === 'Open' ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)', t.status === 'Open' ? '#f59e0b' : '#10b981')}>{t.status}</span>
+                <span style={S.tag('rgba(245,158,11,0.2)', '#f59e0b')}>{t.status}</span>
               </div>
               <div style={{ fontWeight: 600, marginBottom: 4 }}>{t.subject}</div>
               <div style={{ fontSize: 12, color: '#64748b' }}>{t.date} · Priority: {t.priority}</div>
@@ -899,39 +842,55 @@ export function CollectionCreatePage() {
 // ==================== MARKETPLACE EXTRAS ====================
 export function CartPage() {
   const nav = useNavigate();
-  const [items, setItems] = useState([
-    { id: 1, name: 'Wireless Headphones Pro', price: 89.99, qty: 1, emoji: '🎧' },
-    { id: 2, name: 'Phone Stand Deluxe', price: 24.99, qty: 2, emoji: '📱' },
-    { id: 3, name: 'USB-C Hub 7-in-1', price: 49.99, qty: 1, emoji: '🔌' },
-  ]);
-  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const update = (id, delta) => setItems(prev => prev.map(i => i.id === id ? { ...i, qty: Math.max(1, i.qty + delta) } : i));
-  const remove = (id) => setItems(prev => prev.filter(i => i.id !== id));
+  const [items, setItems] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('mkt_cart') || '[]'); } catch { return []; }
+  });
+  const persist = (next) => {
+    setItems(next);
+    try { localStorage.setItem('mkt_cart', JSON.stringify(next)); } catch {}
+  };
+  const total = items.reduce((sum, c) => sum + Number(c.listing?.price || c.price || 0) * (c.qty || 1), 0);
+  const update = (idx, delta) => persist(items.map((c, i) => i === idx ? { ...c, qty: Math.max(1, (c.qty || 1) + delta) } : c));
+  const remove = (idx) => persist(items.filter((_, i) => i !== idx));
   return (
     <div style={S.page}>
       <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>🛒 Cart ({items.length})</span></div>
       <div style={{ padding: 16 }}>
-        {items.map(item => (
-          <div key={item.id} style={{ ...S.card, display: 'flex', gap: 12, marginBottom: 10 }}>
-            <div style={{ width: 56, height: 56, borderRadius: 12, background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>{item.emoji}</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{item.name}</div>
-              <div style={{ fontWeight: 800, color: '#10b981', marginBottom: 8 }}>${(item.price * item.qty).toFixed(2)}</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <button onClick={() => update(item.id, -1)} style={{ ...S.btnO, padding: '4px 10px', fontSize: 16 }}>−</button>
-                <span style={{ fontWeight: 700, minWidth: 20, textAlign: 'center' }}>{item.qty}</span>
-                <button onClick={() => update(item.id, 1)} style={{ ...S.btnO, padding: '4px 10px', fontSize: 16 }}>+</button>
-                <button onClick={() => remove(item.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 13, marginLeft: 'auto' }}>🗑️ Remove</button>
-              </div>
-            </div>
+        {items.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '60px 16px', color: '#64748b' }}>
+            <div style={{ fontSize: 48, marginBottom: 12 }}>🛒</div>
+            <div style={{ fontWeight: 700, color: '#f1f5f9', fontSize: 16, marginBottom: 8 }}>Your cart is empty</div>
+            <button onClick={() => nav('/marketplace')} style={S.btn}>Browse Marketplace</button>
           </div>
-        ))}
-        <div style={{ ...S.card, background: 'rgba(255,255,255,0.06)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ color: '#94a3b8' }}>Subtotal</span><span>${total.toFixed(2)}</span></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ color: '#94a3b8' }}>Shipping</span><span style={{ color: '#10b981' }}>FREE</span></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 16, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 10, marginTop: 6 }}><span>Total</span><span style={{ color: '#10b981' }}>${total.toFixed(2)}</span></div>
-        </div>
-        <button style={{ ...S.btn, width: '100%', marginTop: 16, fontSize: 16, padding: '14px', background: 'linear-gradient(135deg,#10b981,#6366f1)' }}>✅ Checkout (${total.toFixed(2)})</button>
+        ) : (
+          <>
+            {items.map((c, idx) => {
+              const title = c.listing?.title || c.name || 'Item';
+              const price = Number(c.listing?.price || c.price || 0);
+              const emoji = c.listing?.avatar || c.emoji || '🛍️';
+              return (
+                <div key={c.listing?.id || idx} style={{ ...S.card, display: 'flex', gap: 12, marginBottom: 10 }}>
+                  <div style={{ width: 56, height: 56, borderRadius: 12, background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>{emoji}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{title}</div>
+                    <div style={{ fontWeight: 800, color: '#10b981', marginBottom: 8 }}>${(price * (c.qty || 1)).toFixed(2)}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <button onClick={() => update(idx, -1)} style={{ ...S.btnO, padding: '4px 10px', fontSize: 16 }}>−</button>
+                      <span style={{ fontWeight: 700, minWidth: 20, textAlign: 'center' }}>{c.qty || 1}</span>
+                      <button onClick={() => update(idx, 1)} style={{ ...S.btnO, padding: '4px 10px', fontSize: 16 }}>+</button>
+                      <button onClick={() => remove(idx)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 13, marginLeft: 'auto' }}>🗑️ Remove</button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            <div style={{ ...S.card, background: 'rgba(255,255,255,0.06)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ color: '#94a3b8' }}>Subtotal</span><span>${total.toFixed(2)}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 16, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 10, marginTop: 6 }}><span>Estimated Total</span><span style={{ color: '#10b981' }}>${total.toFixed(2)}</span></div>
+            </div>
+            <button onClick={() => nav('/marketplace/checkout')} style={{ ...S.btn, width: '100%', marginTop: 16, fontSize: 16, padding: '14px', background: 'linear-gradient(135deg,#10b981,#6366f1)' }}>✅ Proceed to Checkout (${total.toFixed(2)})</button>
+          </>
+        )}
       </div>
     </div>
   );

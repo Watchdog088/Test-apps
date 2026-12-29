@@ -3,7 +3,7 @@
 // - Android/iOS native: Google Play Billing / StoreKit via @capacitor-community/in-app-purchases
 // Section 2 requirement: App Store / Play Store policy compliance for IAP
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
@@ -40,8 +40,38 @@ export default function BuyCoinsPage() {
   const [toast, setToast]           = useState('');
   const [platform, setPlatform]     = useState('web'); // 'web' | 'android' | 'ios'
   const [iapProducts, setIapProducts] = useState([]); // native products with real prices
+  const [cardComplete, setCardComplete] = useState(false);
+  const [cardError, setCardError]   = useState('');
+  const cardRef = useRef(null);
+  const stripeCardRef = useRef(null);
 
   const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+
+  // Mount Stripe Elements card field on web when Stripe.js is available
+  useEffect(() => {
+    if (platform !== 'web' || !stripeKey || !cardRef.current || typeof window === 'undefined' || !window.Stripe) return;
+    if (stripeCardRef.current) return;
+    const stripe = window.Stripe(stripeKey);
+    const elements = stripe.elements();
+    const card = elements.create('card', {
+      style: {
+        base: { color: '#f1f5f9', fontSize: '15px', fontFamily: 'system-ui, sans-serif', '::placeholder': { color: '#64748b' } },
+        invalid: { color: '#ef4444' },
+      },
+    });
+    card.mount(cardRef.current);
+    card.on('change', (ev) => {
+      setCardComplete(ev.complete);
+      setCardError(ev.error ? ev.error.message : '');
+    });
+    stripeCardRef.current = card;
+    return () => {
+      if (stripeCardRef.current) {
+        stripeCardRef.current.destroy();
+        stripeCardRef.current = null;
+      }
+    };
+  }, [platform, stripeKey]);
 
   // ─── Init ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -122,15 +152,42 @@ export default function BuyCoinsPage() {
     }
   };
 
-  // Web purchase via Stripe
+  // Web purchase via Stripe Elements
   const handleStripePurchase = async () => {
     if (!selected) return showToast('Please select a coin package');
     if (!stripeKey) return showToast('Payments not configured yet — check back soon!');
+    if (!window.Stripe || !stripeCardRef.current || !cardComplete) {
+      return showToast('Please enter your card details below first.');
+    }
     setLoading(true);
+    setCardError('');
     try {
       const { clientSecret } = await apiClient.post('/wallet/buy-coins', { packageId: selected.id });
-      showToast(`Payment intent created! (Stripe checkout opens here)`);
-      console.log('[BuyCoins] clientSecret received:', clientSecret?.slice(0, 20) + '...');
+      if (!clientSecret) throw new Error('Payment intent failed to initialize.');
+      const stripe = window.Stripe(stripeKey);
+      const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+        payment_method: {
+          card: stripeCardRef.current,
+          billing_details: {
+            name: auth.currentUser?.displayName || undefined,
+            email: auth.currentUser?.email || undefined,
+          },
+        },
+      });
+      if (error) {
+        setCardError(error.message);
+        throw new Error(error.message);
+      }
+      if (paymentIntent?.status === 'succeeded') {
+        const uid = auth.currentUser?.uid;
+        if (uid) {
+          const snap = await getDoc(doc(db, 'users', uid));
+          setBalance(snap.data()?.coinBalance ?? (balance + selected.coins + selected.bonus));
+        }
+        stripeCardRef.current.clear();
+        setSelected(null);
+        showToast(`✅ Payment succeeded! ${selected.label} credited.`);
+      }
     } catch (err) {
       showToast(err.message || 'Payment failed — please try again');
     } finally {
@@ -208,6 +265,16 @@ export default function BuyCoinsPage() {
           </div>
         ))}
       </div>
+
+      {!isNative && stripeKey && (
+        <div style={{ background: '#1e293b', borderRadius: '14px', padding: '16px', marginBottom: '16px', border: `1px solid ${cardError ? '#ef4444' : '#334155'}` }}>
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#94a3b8', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            🔒 Card Payment (Stripe)
+          </div>
+          <div ref={cardRef} style={{ padding: '10px 12px', background: '#0f172a', borderRadius: '10px', border: '1px solid #334155' }} />
+          {cardError && <div style={{ color: '#ef4444', fontSize: '12px', marginTop: '8px' }}>{cardError}</div>}
+        </div>
+      )}
 
       <button style={s.btn} onClick={handleBuy} disabled={loading}>
         {loading

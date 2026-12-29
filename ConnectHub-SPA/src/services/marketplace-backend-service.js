@@ -227,35 +227,54 @@ export async function cancelOrderInFirestore(firestoreId) {
 // BE-04 — Stripe createPaymentIntent via backend proxy
 // The backend endpoint wraps Stripe's API; we only pass sanitised data.
 // ============================================================================
-export async function createPaymentIntent({ amountCents, currency = 'usd', paymentMethodType = 'card', metadata = {} }) {
-  try {
-    const token = localStorage.getItem('auth_token') || '';
-    const res = await fetch(`${BACKEND_URL}/marketplace/payments/intent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ amountCents, currency, paymentMethodType, metadata }),
-    });
-    if (!res.ok) throw new Error('stripe_proxy_error');
-    const data = await res.json();
-    return { clientSecret: data.client_secret, intentId: data.id };
-  } catch {
-    // Demo fallback — generate fake intent id so checkout flow doesn't break
-    return { clientSecret: `pi_demo_${Date.now()}_secret_demo`, intentId: `pi_demo_${Date.now()}` };
+export async function createPaymentIntent({ amountCents, amount, currency = 'usd', paymentMethodType = 'card', metadata = {} }) {
+  const finalAmountCents = amountCents ?? amount;
+  const user = auth.currentUser;
+  const token = user ? await user.getIdToken() : (localStorage.getItem('auth_token') || '');
+  const res = await fetch(`${BACKEND_URL}/marketplace/payments/intent`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ amountCents: finalAmountCents, currency, paymentMethodType, metadata }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || `Payment initialization failed (HTTP ${res.status})`);
   }
+  return {
+    clientSecret: data.clientSecret || data.client_secret,
+    intentId: data.id || data.paymentIntentId,
+    id: data.id || data.paymentIntentId,
+  };
 }
 
 /**
- * confirmCardPayment — called after Stripe.js collectCardDetails()
- * In production: stripe.confirmCardPayment(clientSecret, { payment_method: ... })
- * Demo: always returns success.
+ * confirmCardPayment — confirms a Stripe PaymentIntent using a Stripe Elements cardElement.
+ * Never accepts raw card numbers (PCI DSS compliant).
  */
-export async function confirmCardPayment(clientSecret, cardElement = null) {
-  if (!clientSecret.startsWith('pi_demo_')) {
-    // Real Stripe flow — requires Stripe.js loaded; handled in component
-    return { status: 'requires_stripe_js' };
+export async function confirmCardPayment(clientSecret, cardElement, billingDetails = {}) {
+  if (!STRIPE_PUBLISHABLE_KEY) {
+    throw new Error('Stripe publishable key is not configured.');
   }
-  // Demo success
-  return { status: 'succeeded', paymentIntentId: clientSecret.split('_secret_')[0] };
+  if (typeof window === 'undefined' || !window.Stripe) {
+    throw new Error('Stripe.js is still loading. Please try again in a moment.');
+  }
+  if (!cardElement) {
+    throw new Error('Card element is not mounted.');
+  }
+  const stripe = window.Stripe(STRIPE_PUBLISHABLE_KEY);
+  const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+    payment_method: {
+      card: cardElement,
+      billing_details: billingDetails,
+    },
+  });
+  if (error) {
+    throw new Error(error.message || 'Card payment was declined.');
+  }
+  return { status: paymentIntent.status, paymentIntentId: paymentIntent.id };
 }
 
 // ============================================================================

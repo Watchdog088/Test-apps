@@ -57,6 +57,11 @@ import React, {
 } from 'react';
 import VerifiedBadge from '../../components/common/VerifiedBadge';
 import { useNavigate } from 'react-router-dom';
+import {
+  collection, doc, getDoc, getDocs, setDoc, onSnapshot,
+  query, where, limit, serverTimestamp,
+} from 'firebase/firestore';
+import { db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -142,10 +147,13 @@ function saveDailySuperCount(n) {
 // COMPAT SCORE (deterministic)
 // ─────────────────────────────────────────────────────────────────────────────
 function computeCompat(profile, userInterests, fuzz) {
-  const shared = profile.interests.filter(i => userInterests.includes(i));
-  const base   = Math.round((shared.length / Math.max(profile.interests.length, 1)) * 100);
-  // Deterministic variation using profile id — no Math.random()
-  const jitter = ((profile.id * 7) % 15) - 7;
+  const interests = Array.isArray(profile.interests) ? profile.interests : [];
+  const shared = interests.filter(i => userInterests.includes(i));
+  const base   = Math.round((shared.length / Math.max(interests.length, 1)) * 100);
+  const numId  = typeof profile.id === 'number'
+    ? profile.id
+    : String(profile.id || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const jitter = ((numId * 7) % 15) - 7;
   return { score: Math.min(99, Math.max(55, base + 25 + jitter)), shared };
 }
 
@@ -1004,11 +1012,12 @@ export default function DatingPage() {
 }
 
 function DatingPageInner({ navigate, showToast, userProfile, setDatingState, incMatches }) {
-  // ── State ─────────────────────────────────────────────────────────────────
-  const [profiles]       = useState(BASE_PROFILES);
+  // ── State (wired to live Firestore datingProfiles, dating_swipes, dating_matches) ──
+  const myUid = userProfile?.uid;
+  const [profiles, setProfiles] = useState([]);
   const [idx,    setIdx] = useState(0);
   const [history,setHistory] = useState([]);
-  const [matches,setMatches] = useState(INITIAL_MATCHES);
+  const [matches,setMatches] = useState([]);
   const [matchModal, setMatchModal] = useState(null);   // matched profile
   const [showDateAssist, setShowDateAssist] = useState(false);
   const [matchedCompat,  setMatchedCompat]  = useState(null);
@@ -1018,6 +1027,78 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     ageMin:18, ageMax:45, distance:25, showGender:'Everyone',
     lookingFor:'', showMe:true, fuzzLocation:false,
   });
+
+  // Load real dating profiles + already-swiped IDs from Firestore
+  useEffect(() => {
+    if (!myUid || !db) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const [profSnap, swipedSnap, prefsSnap] = await Promise.all([
+          getDocs(query(collection(db, 'datingProfiles'), limit(50))).catch(() => ({ docs: [] })),
+          getDocs(query(collection(db, 'dating_swipes'), where('fromUid', '==', myUid), limit(200))).catch(() => ({ docs: [] })),
+          getDoc(doc(db, 'datingPreferences', myUid)).catch(() => null),
+        ]);
+        if (cancelled) return;
+        if (prefsSnap?.exists()) {
+          setPrefs((p) => ({ ...p, ...prefsSnap.data() }));
+        }
+        const swipedSet = new Set(swipedSnap.docs.map((d) => d.data().toUid));
+        const colors = ['#7c3aed', '#db2777', '#0891b2', '#d97706', '#16a34a'];
+        const realProfiles = profSnap.docs
+          .filter((d) => d.id !== myUid && !swipedSet.has(d.id) && d.data().showMe !== false)
+          .map((d, i) => {
+            const p = d.data();
+            return {
+              id: d.id,
+              uid: d.id,
+              name: p.displayName || p.name || 'LynkApp Member',
+              age: Number(p.age || 25),
+              city: p.city || p.location || 'Nearby',
+              job: p.job || p.occupation || '',
+              distance: Number(p.distance || 5),
+              interests: Array.isArray(p.interests) && p.interests.length ? p.interests : ['Music', 'Travel'],
+              emoji: p.emoji || '✨',
+              color: p.color || colors[i % colors.length],
+              bio: p.bio || '',
+              lookingFor: p.lookingFor || 'Open to anything ✨',
+              lookingForKey: p.lookingForKey || 'open',
+              mutualFriends: p.mutualFriends || 0,
+              verified: Boolean(p.verified || p.isVerified),
+              online: Boolean(p.online),
+              photos: Array.isArray(p.photos) && p.photos.length ? p.photos : (p.photoURL ? [p.photoURL] : []),
+              hasVideo: Boolean(p.videoIntroUrl),
+              videoDuration: p.videoDuration || '0:25',
+            };
+          });
+        setProfiles(realProfiles);
+      } catch (e) {
+        console.warn('[DatingPage] Firestore discovery load error:', e.message);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [myUid]);
+
+  // Real-time listener on dating_matches (created by onSwipeCreate Cloud Function)
+  useEffect(() => {
+    if (!myUid || !db) return;
+    const q = query(collection(db, 'dating_matches'), where('users', 'array-contains', myUid), limit(50));
+    const unsub = onSnapshot(q, async (snap) => {
+      const list = await Promise.all(snap.docs.map(async (d) => {
+        const m = d.data();
+        const otherUid = (m.users || []).find((u) => u !== myUid) || d.id;
+        let name = m.otherName || 'Match';
+        try {
+          const uSnap = await getDoc(doc(db, 'users', otherUid));
+          if (uSnap.exists()) name = uSnap.data().displayName || name;
+        } catch {}
+        return { id: d.id, uid: otherUid, name, emoji: '💜', color: '#7c3aed' };
+      }));
+      setMatches(list);
+      setDatingState({ matchCount: list.length });
+    }, () => {});
+    return () => unsub();
+  }, [myUid, setDatingState]);
   const [prefsOpen,   setPrefsOpen]   = useState(false);
   const [detailOpen,  setDetailOpen]  = useState(false);
   const [reportOpen,  setReportOpen]  = useState(false);
@@ -1049,7 +1130,10 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
 
   useEffect(() => {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
-  }, [prefs, PREFS_KEY]); // eslint-disable-line
+    if (myUid && db) {
+      setDoc(doc(db, 'datingPreferences', myUid), { ...prefs, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+    }
+  }, [prefs, PREFS_KEY, myUid]); // eslint-disable-line
 
   // ── Boost hook (MISSING-16) ───────────────────────────────────────────────
   const { boostSecsLeft, activateBoost, fmtTime } = useBoost(showToast, userProfile);
@@ -1168,48 +1252,68 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     }
   }, [idx]);
 
-  // ── Handle Like (DESIGN-10 haptic, DESIGN-11 fly-off, S-04 noted) ─────────
-  const handleLike = useCallback(() => {
+  // ── Handle Like — persists to Firestore dating_swipes (triggers onSwipeCreate) ──
+  const handleLike = useCallback(async () => {
     if (!current || isAnimating.current) return;
     if (swipeCount >= DAILY_LIMIT) {
       showToast('💔 Daily limit reached (100 Lynks). Come back tomorrow!', 'warning');
       return;
     }
     isAnimating.current = true;
-    // DESIGN-10: Haptic feedback — double pulse for Like
     try { navigator.vibrate([50, 30, 80]); } catch {}
     const newCount = swipeCount + 1;
     setSwipeCount(newCount); saveDailySwipeCount(newCount);
-    // S-04 NOTE: Match determination is currently client-side (demo only).
-    // TODO: Replace with server-side /api/dating/like endpoint that returns isMatch.
-    const isMatch = current.id % 3 === 0 || Math.random() > 0.7;
-    if (isMatch) {
-      const compatData = current.compat;
-      const newMatch = { id: current.id, name: current.name, emoji: current.emoji, color: current.color };
-      setMatches(prev => [newMatch, ...prev]);
-      setMatchModal(newMatch);
-      setMatchedCompat(compatData);
-      incMatches();
-      setDatingState({ matchCount: matches.length + 1 });
-      // Match haptic: celebration pattern
-      try { navigator.vibrate([100, 50, 100, 50, 200]); } catch {}
+
+    const targetUid = String(current.uid || current.id);
+    if (myUid && db) {
+      try {
+        await setDoc(doc(db, 'dating_swipes', `${myUid}_${targetUid}`), {
+          fromUid: myUid,
+          toUid: targetUid,
+          direction: 'right',
+          createdAt: serverTimestamp(),
+        });
+        // Check if target already swiped right on us for instant celebration modal
+        const reverseSnap = await getDoc(doc(db, 'dating_swipes', `${targetUid}_${myUid}`)).catch(() => null);
+        const reverseDir = reverseSnap?.exists() ? reverseSnap.data().direction : null;
+        if (reverseDir === 'right' || reverseDir === 'superlike') {
+          const newMatch = { id: targetUid, uid: targetUid, name: current.name, emoji: current.emoji, color: current.color };
+          setMatchModal(newMatch);
+          setMatchedCompat(current.compat);
+          incMatches();
+          try { navigator.vibrate([100, 50, 100, 50, 200]); } catch {}
+        } else {
+          showToast(`💚 You liked ${current.name}!`, 'success');
+        }
+      } catch (e) {
+        console.warn('[DatingPage] swipe write failed:', e.message);
+        showToast(`💚 You liked ${current.name}!`, 'success');
+      }
     } else {
       showToast(`💚 You liked ${current.name}!`, 'success');
     }
-    advance('right'); // DESIGN-11: fly card off to the right
-  }, [current, swipeCount, matches.length, advance, incMatches, setDatingState, showToast]);
+    advance('right');
+  }, [current, swipeCount, myUid, advance, incMatches, showToast]);
 
-  // ── Handle Pass (DESIGN-10 haptic, DESIGN-11 fly-off) ─────────────────────
+  // ── Handle Pass — persists left swipe to Firestore dating_swipes ──────────
   const handlePass = useCallback(() => {
     if (!current || isAnimating.current) return;
     isAnimating.current = true;
-    // DESIGN-10: Short single buzz for Pass
     try { navigator.vibrate(25); } catch {}
+    const targetUid = String(current.uid || current.id);
+    if (myUid && db) {
+      setDoc(doc(db, 'dating_swipes', `${myUid}_${targetUid}`), {
+        fromUid: myUid,
+        toUid: targetUid,
+        direction: 'left',
+        createdAt: serverTimestamp(),
+      }).catch(() => {});
+    }
     showToast(`👋 Passed on ${current.name}`, 'info');
-    advance('left'); // DESIGN-11: fly card off to the left
-  }, [current, advance, showToast]);
+    advance('left');
+  }, [current, myUid, advance, showToast]);
 
-  // ── Handle Super Like (DESIGN-10 haptic, DESIGN-11 fly-off up) ───────────
+  // ── Handle Super Like — persists superlike to Firestore dating_swipes ─────
   const handleSuperLike = useCallback(() => {
     if (!current || isAnimating.current) return;
     if (superCount >= SUPER_LIMIT) {
@@ -1217,13 +1321,21 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
       return;
     }
     isAnimating.current = true;
-    // DESIGN-10: Triple pulse for Super Like — more exciting than regular
     try { navigator.vibrate([50, 20, 50, 20, 100]); } catch {}
     const newSuper = superCount + 1;
     setSuperCount(newSuper); saveDailySuperCount(newSuper);
+    const targetUid = String(current.uid || current.id);
+    if (myUid && db) {
+      setDoc(doc(db, 'dating_swipes', `${myUid}_${targetUid}`), {
+        fromUid: myUid,
+        toUid: targetUid,
+        direction: 'superlike',
+        createdAt: serverTimestamp(),
+      }).catch(() => {});
+    }
     showToast(`⭐ Super Like sent to ${current.name}!`, 'success');
-    advance('up'); // DESIGN-11: fly card off upward for Super Like
-  }, [current, superCount, advance, showToast]);
+    advance('up');
+  }, [current, superCount, myUid, advance, showToast]);
 
   // ── Rewind ────────────────────────────────────────────────────────────────
   const handleRewind = useCallback(() => {

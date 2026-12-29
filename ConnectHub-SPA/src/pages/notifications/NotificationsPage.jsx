@@ -11,6 +11,12 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  collection, query, where, orderBy, limit, onSnapshot,
+  doc, updateDoc, writeBatch,
+} from 'firebase/firestore';
+import { db } from '@fb/config';
+import { useAuth } from '@hooks/useAuth';
 import useAppStore from '@store/useAppStore';
 
 // ── Styles ───────────────────────────────────────────────────────────────────
@@ -46,99 +52,129 @@ const TABS = ['All', 'Likes', 'Comments', 'Follows', 'Mentions'];
 // FIX-N05: mentions are now included in typeToTab
 const typeToTab = { like: 'Likes', comment: 'Comments', follow: 'Follows', mention: 'Mentions' };
 
-// FIX-N01: Each type maps to a real deep-link path
-// postId / uid are fictional demo IDs — would come from Firestore in production
 const buildRoute = (n) => {
+  const data = n.data || {};
   switch (n.type) {
-    case 'like':    return n.postId ? `/post/${n.postId}` : '/feed';
-    case 'comment': return n.postId ? `/post/${n.postId}` : '/feed';
-    case 'mention': return n.postId ? `/post/${n.postId}` : '/feed';
-    case 'follow':  return n.uid    ? `/profile/${n.uid}` : '/profile';
-    case 'system':  return '/settings/notifications';
-    default:        return '/feed';
+    case 'like':
+    case 'comment':
+    case 'mention':
+      return (n.postId || data.postId) ? `/post/${n.postId || data.postId}` : '/feed';
+    case 'follow':
+      return (n.uid || n.senderId || data.senderId) ? `/profile/${n.uid || n.senderId || data.senderId}` : '/profile';
+    case 'match':
+      return '/dating/matches';
+    case 'message':
+      return data.conversationId ? `/messages/${data.conversationId}` : '/messages';
+    case 'admin_report':
+      return '/admin/reports';
+    case 'system':
+      return '/settings/notifications';
+    default:
+      return '/feed';
   }
 };
 
-const DEMO_NOTIFICATIONS = [
-  { id: 1,  type: 'like',    user: 'Jordan M.',  text: 'liked your post',                       time: '2m ago',  unread: true,  emoji: '🔥', color: '#ec4899', postThumb: '📸', postId: 'p001', uid: 'u001' },
-  { id: 2,  type: 'follow',  user: 'Alex Chen',  text: 'started following you',                  time: '15m ago', unread: true,  emoji: '👤', color: '#6366f1', action: true,    uid: 'u002' },
-  { id: 3,  type: 'comment', user: 'Riley K.',   text: 'commented: "This is so amazing! 🔥"',   time: '1h ago',  unread: true,  emoji: '💬', color: '#10b981', postThumb: '🎵', postId: 'p002', uid: 'u003' },
-  { id: 4,  type: 'mention', user: 'Sam Rivera', text: 'mentioned you in a comment',             time: '2h ago',  unread: false, emoji: '@',  color: '#f59e0b', postThumb: '📝', postId: 'p003', uid: 'u004' },
-  { id: 5,  type: 'like',    user: 'Morgan T.',  text: 'and 12 others liked your photo',         time: '3h ago',  unread: false, emoji: '❤️', color: '#ec4899', postThumb: '🌆', postId: 'p004', uid: 'u005' },
-  { id: 6,  type: 'follow',  user: 'Casey L.',   text: 'started following you',                  time: '5h ago',  unread: false, emoji: '👤', color: '#3b82f6', action: true,    uid: 'u006' },
-  { id: 7,  type: 'comment', user: 'Drew P.',    text: 'replied to your comment: "Totally agree!"', time: '8h ago', unread: false, emoji: '💬', color: '#8b5cf6', postThumb: '🎮', postId: 'p005', uid: 'u007' },
-  { id: 8,  type: 'like',    user: 'Taylor S.',  text: 'liked your story',                       time: '1d ago',  unread: false, emoji: '❤️', color: '#ec4899', postThumb: '✨', postId: 'p006', uid: 'u008' },
-  { id: 9,  type: 'mention', user: 'Jamie Fox',  text: 'mentioned you in their post',            time: '1d ago',  unread: false, emoji: '@',  color: '#f59e0b', postThumb: '📢', postId: 'p007', uid: 'u009' },
-  { id: 10, type: 'follow',  user: 'Quinn B.',   text: 'started following you',                  time: '2d ago',  unread: false, emoji: '👤', color: '#10b981', action: true,    uid: 'u010' },
-];
+const TYPE_STYLE = {
+  like:    { emoji: '❤️', color: '#ec4899' },
+  comment: { emoji: '💬', color: '#10b981' },
+  follow:  { emoji: '👤', color: '#6366f1' },
+  mention: { emoji: '@',  color: '#f59e0b' },
+  match:   { emoji: '💘', color: '#ec4899' },
+  message: { emoji: '✉️', color: '#3b82f6' },
+  admin_report: { emoji: '🚨', color: '#ef4444' },
+  system:  { emoji: '🔔', color: '#6366f1' },
+};
 
-// Fake stream of new notifications for demo purposes
-const INCOMING_POOL = [
-  { type: 'like',    user: 'Nova Lee',    text: 'liked your latest post',        emoji: '🔥', color: '#ec4899', postId: 'p_new1', uid: 'u_new1' },
-  { type: 'follow',  user: 'Skyler M.',  text: 'started following you',          emoji: '👤', color: '#6366f1', action: true,    uid: 'u_new2' },
-  { type: 'comment', user: 'Zoe D.',     text: 'commented: "Love this 🙌"',     emoji: '💬', color: '#10b981', postId: 'p_new2', uid: 'u_new3' },
-  { type: 'mention', user: 'Bex K.',     text: 'mentioned you in a story',       emoji: '@',  color: '#f59e0b', postId: 'p_new3', uid: 'u_new4' },
-];
-
-let _incomingIdx = 0;
+function fmtTime(ts) {
+  if (!ts) return 'just now';
+  const d = ts?.toDate ? ts.toDate() : new Date(ts);
+  const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const setUnreadNotifications = useAppStore((s) => s.setUnreadNotifications);
   const showToast              = useAppStore((s) => s.showToast);
 
   const [activeTab,      setActiveTab]      = useState('All');
-  const [notifications,  setNotifications]  = useState(DEMO_NOTIFICATIONS);
+  const [notifications,  setNotifications]  = useState([]);
+  const [loading,        setLoading]        = useState(true);
   const [following,      setFollowing]      = useState({});
   const [settingsOpen,   setSettingsOpen]   = useState(false);
 
+  // Real-time Firestore listener on user's notifications
+  useEffect(() => {
+    if (!user?.uid || !db) { setLoading(false); return; }
+    const q = query(
+      collection(db, 'notifications'),
+      where('recipientUid', '==', user.uid),
+      orderBy('createdAt', 'desc'),
+      limit(50),
+    );
+    const unsub = onSnapshot(q, (snap) => {
+      const list = snap.docs.map((d) => {
+        const data = d.data();
+        const style = TYPE_STYLE[data.type] || TYPE_STYLE.system;
+        return {
+          id: d.id,
+          type: data.type || 'system',
+          user: data.senderName || data.title || 'LynkApp',
+          text: data.body || data.message || '',
+          time: fmtTime(data.createdAt),
+          unread: data.read === false || data.isRead === false,
+          emoji: style.emoji,
+          color: style.color,
+          postId: data.postId || data.data?.postId,
+          uid: data.senderId || data.data?.senderId,
+          data: data.data || {},
+          action: data.type === 'follow',
+        };
+      });
+      setNotifications(list);
+      setLoading(false);
+    }, (err) => {
+      console.warn('[NotificationsPage] Firestore listener error:', err.message);
+      setLoading(false);
+    });
+    return () => unsub();
+  }, [user?.uid]);
+
   const unreadCount = notifications.filter(n => n.unread).length;
 
-  // FIX-N03: Sync badge count to store on mount and whenever unreadCount changes
   useEffect(() => {
     setUnreadNotifications(unreadCount);
   }, [unreadCount, setUnreadNotifications]);
 
-  // FIX-N04: Simulated real-time notification delivery (demo only)
-  // In production: replace with Firestore onSnapshot on user's notifications collection
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const incoming = INCOMING_POOL[_incomingIdx % INCOMING_POOL.length];
-      _incomingIdx++;
-      const newNotif = {
-        id:        Date.now(),
-        type:      incoming.type,
-        user:      incoming.user,
-        text:      incoming.text,
-        emoji:     incoming.emoji,
-        color:     incoming.color,
-        postId:    incoming.postId,
-        uid:       incoming.uid,
-        action:    incoming.action || false,
-        postThumb: incoming.postId ? '🆕' : undefined,
-        time:      'just now',
-        unread:    true,
-      };
-      setNotifications(prev => [newNotif, ...prev]);
-      // FIX-N04: Trigger in-app toast when new notification arrives
-      showToast(`🔔 ${incoming.user} ${incoming.text}`, 'info', 4000);
-    }, 30000); // Every 30 seconds (demo)
-
-    return () => clearInterval(timer);
-  }, [showToast]);
-
-  // FIX-N02: Mark all as read — clears UI state AND resets store badge to 0
-  const markAllRead = useCallback(() => {
+  // Mark all as read in Firestore + local state
+  const markAllRead = useCallback(async () => {
+    const unreadIds = notifications.filter(n => n.unread).map(n => n.id);
     setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
     setUnreadNotifications(0);
-  }, [setUnreadNotifications]);
+    if (!db || unreadIds.length === 0) return;
+    try {
+      const batch = writeBatch(db);
+      unreadIds.forEach((id) => {
+        batch.update(doc(db, 'notifications', id), { read: true, isRead: true });
+      });
+      await batch.commit();
+      showToast('All notifications marked as read', 'success');
+    } catch (err) {
+      console.warn('[NotificationsPage] markAllRead error:', err.message);
+    }
+  }, [notifications, setUnreadNotifications, showToast]);
 
   const toggleFollow = (id) => setFollowing(prev => ({ ...prev, [id]: !prev[id] }));
 
-  // FIX-N01: Route to the correct deep-link
-  const handleNotifTap = (n) => {
-    // Mark individual notification as read
+  const handleNotifTap = async (n) => {
     setNotifications(prev => prev.map(x => x.id === n.id ? { ...x, unread: false } : x));
+    if (db && n.unread) {
+      updateDoc(doc(db, 'notifications', n.id), { read: true, isRead: true }).catch(() => {});
+    }
     navigate(buildRoute(n));
   };
 

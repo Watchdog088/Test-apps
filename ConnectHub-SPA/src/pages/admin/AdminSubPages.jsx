@@ -4,8 +4,10 @@
 // LIVE-STREAMING GAP FIX (Aug 2026): Added Live Streams + Payouts nav items
 // Route: /admin/streams  |  /admin/payouts
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '../../firebase/config';
 
 /* ─── Shared styles ─────────────────────────────────────────── */
 const S = {
@@ -175,17 +177,51 @@ export function AdminAnnouncementsPage() {
   const [tab, setTab]     = useState('compose');
   const [form, setForm]   = useState({ title:'', body:'', audience:'all', priority:'normal', schedule:'now', scheduleAt:'' });
   const [sent, setSent]   = useState(false);
+  const [past, setPast]   = useState([]);
 
-  const past = [
-    { id:'a1', title:'Welcome to Beta!',  audience:'all',    sent:'May 15, 2026', views:8420, priority:'high'   },
-    { id:'a2', title:'New Dating Features Released', audience:'all', sent:'May 18, 2026', views:6110, priority:'normal' },
-    { id:'a3', title:'Marketplace Now Live',    audience:'all', sent:'May 20, 2026', views:7850, priority:'high'   },
-  ];
+  useEffect(() => {
+    if (!db) return;
+    getDoc(doc(db, 'appConfig', 'announcements')).then((snap) => {
+      if (snap.exists() && Array.isArray(snap.data().items)) {
+        setPast(snap.data().items);
+      }
+    }).catch(() => {});
+  }, []);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!form.title || !form.body) return;
-    setSent(true);
-    setTimeout(() => { setSent(false); setForm({ title:'', body:'', audience:'all', priority:'normal', schedule:'now', scheduleAt:'' }); }, 2000);
+    const item = {
+      id: `ann_${Date.now()}`,
+      title: form.title.trim(),
+      body: form.body.trim(),
+      audience: form.audience,
+      priority: form.priority,
+      sent: new Date().toLocaleDateString(),
+      views: 0,
+    };
+    const updated = [item, ...past];
+    try {
+      if (db) {
+        await setDoc(doc(db, 'appConfig', 'announcements'), {
+          items: updated,
+          latest: item,
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+      }
+      setPast(updated);
+      setSent(true);
+      setTimeout(() => { setSent(false); setForm({ title:'', body:'', audience:'all', priority:'normal', schedule:'now', scheduleAt:'' }); }, 2000);
+    } catch (e) {
+      console.error('[AdminAnnouncements] save failed:', e);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id) => {
+    const updated = past.filter((a) => a.id !== id);
+    setPast(updated);
+    if (db) {
+      await setDoc(doc(db, 'appConfig', 'announcements'), { items: updated, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+    }
   };
 
   return (
@@ -298,9 +334,8 @@ export function AdminAnnouncementsPage() {
               </div>
               <div style={{ fontSize:12, color:'#64748b' }}>📅 {a.sent} · 👥 {a.audience} · 👁️ {a.views.toLocaleString()} views</div>
               <div style={{ display:'flex', gap:8, marginTop:10 }}>
-                <button style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}>📊 Analytics</button>
-                <button style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}>📋 Duplicate</button>
-                <button style={{ ...S.btnR, padding:'6px 12px', fontSize:12 }}>🗑️ Delete</button>
+                <button onClick={() => { setForm(f => ({ ...f, title: a.title, body: a.body || '' })); setTab('compose'); }} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}>📋 Duplicate</button>
+                <button onClick={() => handleDeleteAnnouncement(a.id)} style={{ ...S.btnR, padding:'6px 12px', fontSize:12 }}>🗑️ Delete</button>
               </div>
             </div>
           ))}

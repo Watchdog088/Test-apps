@@ -5,8 +5,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
+import { collection, doc, getDoc, updateDoc, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
+import apiClient from '@/services/api-client';
 
 const wrap = {
   minHeight: '100dvh',
@@ -41,36 +42,117 @@ const pill = (color) => ({
          '#818cf8',
 });
 
-// Mock transactions — replaced by real Firestore data once payments go live
-const MOCK_TXS = [
-  { id: 't1', type: 'earning',   source: 'Live Gift — Alex T.',    amount: +12.50, date: '2026-06-07', status: 'completed' },
-  { id: 't2', type: 'earning',   source: 'Marketplace Sale — Hoodie', amount: +45.00, date: '2026-06-06', status: 'completed' },
-  { id: 't3', type: 'payout',    source: 'Bank Transfer',           amount: -50.00, date: '2026-06-05', status: 'completed' },
-  { id: 't4', type: 'earning',   source: 'Creator Tip — @jayrock', amount: +5.00,  date: '2026-06-04', status: 'pending'   },
-  { id: 't5', type: 'earning',   source: 'Marketplace Sale — Cap',  amount: +22.00, date: '2026-06-03', status: 'completed' },
-  { id: 't6', type: 'fee',       source: 'Platform fee (5%)',       amount: -2.25,  date: '2026-06-03', status: 'completed' },
-  { id: 't7', type: 'earning',   source: 'Live Subscription',       amount: +9.99,  date: '2026-06-02', status: 'completed' },
-];
-
 export default function WalletPage() {
   const navigate = useNavigate();
-  const [tab,         setTab]         = useState('overview');  // overview | history | payout
+  const [tab,          setTab]          = useState('overview');  // overview | history | payout
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [withdrawAmt,  setWithdrawAmt]  = useState('');
   const [withdrawMsg,  setWithdrawMsg]  = useState('');
-  const [txns,         setTxns]         = useState(MOCK_TXS);
+  const [txns,         setTxns]         = useState([]);
+  const [walletStats,  setWalletStats]  = useState({ available: 0, pending: 0, lifetime: 0, coinBalance: 0 });
+  const [stripeAcctId, setStripeAcctId] = useState(null);
+  const [connecting,   setConnecting]   = useState(false);
   const [loading,      setLoading]      = useState(false);
+  const [initialLoad,  setInitialLoad]  = useState(true);
 
-  // Totals
-  const available = txns
-    .filter(t => t.status === 'completed')
-    .reduce((s, t) => s + t.amount, 0);
-  const pending = txns
-    .filter(t => t.status === 'pending' && t.amount > 0)
-    .reduce((s, t) => s + t.amount, 0);
-  const totalEarned = txns
-    .filter(t => t.type === 'earning' && t.status === 'completed')
-    .reduce((s, t) => s + t.amount, 0);
+  useEffect(() => {
+    const uid = auth.currentUser?.uid;
+    if (!uid || !db) { setInitialLoad(false); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const [userSnap, walletSnap, payoutsSnap] = await Promise.all([
+          getDoc(doc(db, 'users', uid)).catch(() => null),
+          getDoc(doc(db, 'wallets', uid)).catch(() => null),
+          getDocs(query(collection(db, 'payouts'), where('userId', '==', uid), orderBy('createdAt', 'desc'), limit(50))).catch(() => null),
+        ]);
+        if (cancelled) return;
+        const userData   = userSnap?.exists() ? userSnap.data() : {};
+        const walletData = walletSnap?.exists() ? walletSnap.data() : {};
+        const acctId     = userData.stripeAccountId || walletData.stripeAccountId || null;
+        setStripeAcctId(acctId);
+
+        let avail = Number(walletData.balance || 0);
+        let pend  = Number(walletData.pending || 0);
+        const life = Number(walletData.lifetime || 0);
+
+        // If user has a connected Stripe account, try fetching live Stripe Connect balance
+        if (acctId) {
+          try {
+            const liveBal = await apiClient.get(`/wallet/connect/balance/${acctId}`);
+            if (typeof liveBal?.available === 'number') avail = liveBal.available / 100;
+            if (typeof liveBal?.pending === 'number') pend = liveBal.pending / 100;
+          } catch { /* fall back to Firestore wallet balances */ }
+        }
+
+        const payoutRows = (payoutsSnap?.docs || []).map(d => {
+          const p = d.data();
+          const dt = p.createdAt?.toDate ? p.createdAt.toDate().toISOString().slice(0, 10) : (p.date || '');
+          return {
+            id: d.id,
+            type: p.type || 'payout',
+            source: p.source || 'Stripe Payout',
+            amount: p.type === 'earning' ? Math.abs(Number(p.amount || 0)) : -Math.abs(Number(p.amount || 0)),
+            date: dt,
+            status: p.status || 'pending',
+          };
+        });
+
+        setWalletStats({
+          available: avail,
+          pending: pend,
+          lifetime: life,
+          coinBalance: Number(userData.coinBalance || 0),
+        });
+        setTxns(payoutRows);
+      } catch (e) {
+        console.warn('[WalletPage] load failed:', e);
+      } finally {
+        if (!cancelled) setInitialLoad(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const available   = walletStats.available;
+  const pending     = walletStats.pending;
+  const totalEarned = walletStats.lifetime;
+
+  async function handleConnectStripe() {
+    const user = auth.currentUser;
+    if (!user?.email) {
+      setWithdrawMsg('Please sign in with a verified email to connect Stripe.');
+      return;
+    }
+    setConnecting(true);
+    setWithdrawMsg('');
+    try {
+      let acctId = stripeAcctId;
+      if (!acctId) {
+        const created = await apiClient.post('/wallet/connect/create', { email: user.email });
+        acctId = created.stripeAccountId;
+        if (acctId) {
+          setStripeAcctId(acctId);
+          await updateDoc(doc(db, 'users', user.uid), { stripeAccountId: acctId }).catch(() => {});
+        }
+      }
+      if (!acctId) throw new Error('Could not initialize Stripe Connect account.');
+      const linkRes = await apiClient.post('/wallet/connect/onboarding-link', {
+        stripeAccountId: acctId,
+        returnUrl: `${window.location.origin}/wallet/connect/return`,
+        refreshUrl: `${window.location.origin}/wallet`,
+      });
+      if (linkRes?.url) {
+        window.location.href = linkRes.url;
+      } else {
+        throw new Error('Could not generate Stripe onboarding link.');
+      }
+    } catch (err) {
+      setWithdrawMsg(`❌ ${err.message || 'Stripe Connect setup failed.'}`);
+    } finally {
+      setConnecting(false);
+    }
+  }
 
   async function handleWithdraw(e) {
     e.preventDefault();
@@ -78,17 +160,24 @@ export default function WalletPage() {
     if (!amt || amt <= 0)       return setWithdrawMsg('Enter a valid amount.');
     if (amt > available)        return setWithdrawMsg(`Max available: $${available.toFixed(2)}`);
     if (amt < 10)               return setWithdrawMsg('Minimum payout is $10.00.');
+    if (!stripeAcctId)          return setWithdrawMsg('Connect your Stripe payout account first (Payouts tab).');
     setLoading(true);
-    // Simulate API call
-    await new Promise(r => setTimeout(r, 1200));
-    setTxns(prev => [
-      { id: `t${Date.now()}`, type: 'payout', source: 'Bank Transfer (pending)', amount: -amt, date: new Date().toISOString().slice(0,10), status: 'pending' },
-      ...prev,
-    ]);
-    setWithdrawMsg(`✅ Withdrawal of $${amt.toFixed(2)} requested! Processing in 2–5 business days.`);
-    setWithdrawAmt('');
-    setLoading(false);
-    setShowWithdraw(false);
+    setWithdrawMsg('');
+    try {
+      await apiClient.post('/monetization/withdraw', { amount: amt, stripeAccountId: stripeAcctId });
+      setTxns(prev => [
+        { id: `t${Date.now()}`, type: 'payout', source: 'Stripe Connect Payout', amount: -amt, date: new Date().toISOString().slice(0, 10), status: 'pending' },
+        ...prev,
+      ]);
+      setWalletStats(s => ({ ...s, available: Math.max(0, s.available - amt), pending: s.pending + amt }));
+      setWithdrawMsg(`✅ Withdrawal of $${amt.toFixed(2)} requested! Processing in 2–5 business days.`);
+      setWithdrawAmt('');
+      setShowWithdraw(false);
+    } catch (err) {
+      setWithdrawMsg(`❌ ${err.message || 'Withdrawal request failed. Please try again.'}`);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const h2 = { fontSize: 18, fontWeight: 800, color: '#f1f5f9', margin: '0 0 4px' };
@@ -287,12 +376,29 @@ export default function WalletPage() {
           <div style={card()}>
             <h3 style={{ ...h2, fontSize: 15, marginBottom: 12 }}>🏦 Payout Method</h3>
             <div style={{ padding: '14px', borderRadius: 12, background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)', marginBottom: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 14, color: '#a5b4fc', marginBottom: 2 }}>Stripe Connect</div>
-              <div style={{ fontSize: 13, color: '#64748b' }}>Connect your bank account or debit card to receive payouts via Stripe.</div>
+              <div style={{ fontWeight: 700, fontSize: 14, color: '#a5b4fc', marginBottom: 2 }}>
+                Stripe Connect {stripeAcctId ? '✅ Connected' : '· Not Connected'}
+              </div>
+              <div style={{ fontSize: 13, color: '#64748b' }}>
+                {stripeAcctId
+                  ? `Connected account: ${stripeAcctId}`
+                  : 'Connect your bank account or debit card to receive payouts via Stripe.'}
+              </div>
             </div>
-            <Link to="/settings/payments"
-              style={{ display: 'block', textAlign: 'center', padding: '12px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: 'white', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
-              ⚙️ Manage Payout Method
+            {withdrawMsg && (
+              <div style={{ marginBottom: 10, fontSize: 13, color: withdrawMsg.startsWith('✅') ? '#10b981' : '#ef4444' }}>
+                {withdrawMsg}
+              </div>
+            )}
+            <button
+              onClick={handleConnectStripe}
+              disabled={connecting}
+              style={{ width: '100%', padding: '12px', borderRadius: 14, border: 'none', background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: 'white', fontWeight: 700, fontSize: 14, cursor: connecting ? 'default' : 'pointer', marginBottom: 10 }}>
+              {connecting ? '⏳ Redirecting to Stripe…' : stripeAcctId ? '🔄 Manage Stripe Connect' : '🏦 Connect Bank via Stripe'}
+            </button>
+            <Link to="/wallet/buy-coins"
+              style={{ display: 'block', textAlign: 'center', padding: '10px', borderRadius: 12, background: 'rgba(255,255,255,0.06)', color: '#a5b4fc', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}>
+              🪙 Buy Coins ({walletStats.coinBalance.toLocaleString()} balance)
             </Link>
           </div>
           <div style={card()}>
