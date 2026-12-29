@@ -123,7 +123,7 @@ function MiniPlayer({ track, onExpand }) {
         <div style={{ width:`${progress}%`, height:'100%', background:'linear-gradient(90deg,#6366f1,#ec4899)', transition:'width 0.5s linear' }} />
       </div>
       {/* BUG-FIX: was referencing stale `playing`/`setPlaying` — now uses store */}
-      <button onClick={(e) => { e.stopPropagation(); setStoreIsPlaying(p => !p); }}
+      <button onClick={(e) => { e.stopPropagation(); setStoreIsPlaying(!storeIsPlaying); }}
         style={{ width:36, height:36, borderRadius:'50%', background:'linear-gradient(135deg,#6366f1,#ec4899)',
           border:'none', color:'white', fontSize:14, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}
         aria-label={storeIsPlaying ? 'Pause' : 'Play'}>

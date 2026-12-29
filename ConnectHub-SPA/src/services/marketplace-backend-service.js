@@ -48,9 +48,9 @@ const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || ''
 // ─── Stripe backend proxy ────────────────────────────────────────────────────
 const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.lynkapp.net/api/v1';
 
-// ─── OneSignal ───────────────────────────────────────────────────────────────
+// ─── OneSignal (App ID is public; REST API key must remain server-side only) ─
 const ONESIGNAL_APP_ID  = import.meta.env.VITE_ONESIGNAL_APP_ID  || '00c74474-9140-4f10-b8a9-a94e836e43ac';
-const ONESIGNAL_API_KEY = import.meta.env.VITE_ONESIGNAL_API_KEY || '';
+const ONESIGNAL_API_KEY = '';
 
 // ─── App base URL for shareable links ────────────────────────────────────────
 const APP_BASE_URL = import.meta.env.VITE_APP_BASE_URL || window.location.origin;

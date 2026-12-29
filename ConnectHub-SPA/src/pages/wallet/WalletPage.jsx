@@ -192,7 +192,7 @@ export default function WalletPage() {
                 style={{ padding: '14px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 15, cursor: loading ? 'default' : 'pointer' }}>
                 {loading ? '⏳ Processing…' : 'Confirm Withdrawal'}
               </button>
-              <Link to="/settings/payment" style={{ textAlign: 'center', fontSize: 13, color: '#64748b' }}>
+              <Link to="/settings/payments" style={{ textAlign: 'center', fontSize: 13, color: '#64748b' }}>
                 Manage bank account →
               </Link>
             </form>
@@ -235,9 +235,9 @@ export default function WalletPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               {[
                 { icon: '🎨', label: 'Creator Studio',  path: '/creator' },
-                { icon: '🛒', label: 'Seller Dashboard', path: '/marketplace/seller-dashboard' },
+                { icon: '🛒', label: 'Seller Dashboard', path: '/marketplace/seller/dashboard' },
                 { icon: '🔴', label: 'Go Live',          path: '/live/setup' },
-                { icon: '⚙️', label: 'Payment Settings', path: '/settings/payment' },
+                { icon: '⚙️', label: 'Payment Settings', path: '/settings/payments' },
               ].map(l => (
                 <Link key={l.label} to={l.path}
                   style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 12px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', textDecoration: 'none' }}>
@@ -290,7 +290,7 @@ export default function WalletPage() {
               <div style={{ fontWeight: 700, fontSize: 14, color: '#a5b4fc', marginBottom: 2 }}>Stripe Connect</div>
               <div style={{ fontSize: 13, color: '#64748b' }}>Connect your bank account or debit card to receive payouts via Stripe.</div>
             </div>
-            <Link to="/settings/payment"
+            <Link to="/settings/payments"
               style={{ display: 'block', textAlign: 'center', padding: '12px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: 'white', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
               ⚙️ Manage Payout Method
             </Link>

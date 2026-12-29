@@ -29,6 +29,10 @@ export default defineConfig({
   build: {
     // Code splitting — each page becomes its own chunk
     rollupOptions: {
+      external: [
+        '@capacitor-community/in-app-purchases',
+        '@capacitor-community/apple-sign-in',
+      ],
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],

@@ -81,16 +81,16 @@ export default function DeleteAccountPage() {
 
       setDeleted(true);
       setUser(null);
-      showToast({ message: '✅ Account deleted. We\'re sorry to see you go.', type: 'info' });
+      showToast('✅ Account deleted. We\'re sorry to see you go.', 'info');
 
       setTimeout(() => navigate('/login', { replace: true }), 1800);
     } catch (err) {
       if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-        showToast({ message: '❌ Wrong password. Please try again.', type: 'error' });
+        showToast('❌ Wrong password. Please try again.', 'error');
       } else if (err.code === 'auth/requires-recent-login') {
-        showToast({ message: 'Please log out and log back in before deleting.', type: 'warning' });
+        showToast('Please log out and log back in before deleting.', 'warning');
       } else {
-        showToast({ message: 'Deletion failed. Try again or contact support.', type: 'error' });
+        showToast('Deletion failed. Try again or contact support.', 'error');
       }
     } finally {
       setDeleting(false);

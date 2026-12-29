@@ -110,7 +110,8 @@ function StreamSkeleton() {
 }
 
 export default function LiveWatchPage() {
-  const { id: streamId } = useParams();
+  const { streamId: paramStreamId, id: paramId } = useParams();
+  const streamId = paramStreamId || paramId;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const showToast = useAppStore(s => s.showToast);

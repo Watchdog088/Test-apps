@@ -608,7 +608,7 @@ export function DataPrivacyPage() {
           </div>
           <span style={{ color:'#666' }}>›</span>
         </div>
-        <div style={{ ...S.row, cursor:'pointer' }} onClick={() => navigate('/settings/ad-preferences')}>
+        <div style={{ ...S.row, cursor:'pointer' }} onClick={() => navigate('/ads/info')}>
           <div>
             <div style={{ fontWeight:600 }}>📢 Ad Preferences</div>
             <div style={{ fontSize:12, color:'#666' }}>Manage personalized ads</div>
@@ -621,7 +621,7 @@ export function DataPrivacyPage() {
       <div style={S.card}>
         <div style={{ ...S.row, cursor:'pointer' }} onClick={() => navigate('/privacy')}><span>Privacy Policy</span><span>›</span></div>
         <div style={{ ...S.row, cursor:'pointer' }} onClick={() => navigate('/terms')}><span>Terms of Service</span><span>›</span></div>
-        <div style={{ ...S.row, borderBottom:'none', cursor:'pointer' }} onClick={() => {}}><span>Cookie Policy</span><span>›</span></div>
+        <div style={{ ...S.row, borderBottom:'none', cursor:'pointer' }} onClick={() => navigate('/cookie-policy')}><span>Cookie Policy</span><span>›</span></div>
       </div>
 
       {/* Danger zone */}

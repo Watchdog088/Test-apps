@@ -28,7 +28,11 @@ const useAppStore = create((set, get) => ({
   // type controls border/icon color in AppShell toast renderer
   toast: null,
   showToast: (message, type = 'info', duration = 3000) => {
-    set({ toast: { message, type } });
+    const normalized =
+      typeof message === 'object' && message !== null
+        ? { message: String(message.message ?? ''), type: message.type || type }
+        : { message: String(message ?? ''), type };
+    set({ toast: normalized });
     setTimeout(() => set({ toast: null }), duration);
   },
 
@@ -108,7 +112,7 @@ const useAppStore = create((set, get) => ({
   currentTrack: null,
   isPlaying: false,
   setCurrentTrack: (track) => set({ currentTrack: track, isPlaying: !!track }),
-  setIsPlaying: (v) => set({ isPlaying: v }),
+  setIsPlaying: (v) => set((s) => ({ isPlaying: typeof v === 'function' ? v(s.isPlaying) : v })),
   stopAudio: () => set({ currentTrack: null, isPlaying: false }),
 }));
 

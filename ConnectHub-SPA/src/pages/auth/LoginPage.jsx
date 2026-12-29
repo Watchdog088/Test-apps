@@ -554,27 +554,29 @@ export default function LoginPage() {
               <span>🔒</span> Face ID / Touch ID
             </button>
 
-            {/* ── DEMO LOGIN: no account needed ── */}
-            <div style={{ position: 'relative', margin: '4px 0 0' }}>
-              <button
-                onClick={handleDemoLogin}
-                style={{
-                  width: '100%', padding: '13px', borderRadius: '12px',
-                  border: '2px dashed rgba(99,102,241,0.5)',
-                  background: 'rgba(99,102,241,0.08)',
-                  color: '#a5b4fc', fontWeight: 700, fontSize: '14px',
-                  cursor: 'pointer', display: 'flex', alignItems: 'center',
-                  justifyContent: 'center', gap: '8px',
-                  transition: 'all 0.2s',
-                }}
-                aria-label="Try Demo — explore without signing up"
-              >
-                🚀 Try Demo — Explore Without Signing Up
-              </button>
-              <div style={{ textAlign: 'center', marginTop: '6px', fontSize: '11px', color: '#475569' }}>
-                No account required • All features unlocked • Read-only mode
+            {/* ── DEMO LOGIN: local DEV only — stripped from production builds ── */}
+            {import.meta.env.DEV && (
+              <div style={{ position: 'relative', margin: '4px 0 0' }}>
+                <button
+                  onClick={handleDemoLogin}
+                  style={{
+                    width: '100%', padding: '13px', borderRadius: '12px',
+                    border: '2px dashed rgba(99,102,241,0.5)',
+                    background: 'rgba(99,102,241,0.08)',
+                    color: '#a5b4fc', fontWeight: 700, fontSize: '14px',
+                    cursor: 'pointer', display: 'flex', alignItems: 'center',
+                    justifyContent: 'center', gap: '8px',
+                    transition: 'all 0.2s',
+                  }}
+                  aria-label="Try Demo — explore without signing up"
+                >
+                  🚀 Try Demo (Dev Only)
+                </button>
+                <div style={{ textAlign: 'center', marginTop: '6px', fontSize: '11px', color: '#475569' }}>
+                  Development preview only • Hidden in production
+                </div>
               </div>
-            </div>
+            )}
 
           </>
         )}

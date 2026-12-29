@@ -25,7 +25,8 @@ export default function AppleSignInButton({ onSuccess, onError }) {
         // ── NATIVE iOS path ──────────────────────────────────────────────────
         // Requires: npm install @capacitor-community/apple-sign-in && npx cap sync ios
         // Requires: "Sign In with Apple" capability enabled in Xcode
-        const { SignInWithApple } = await import('@capacitor-community/apple-sign-in');
+        const pkg = '@capacitor-community/apple-sign-in';
+        const { SignInWithApple } = await import(/* @vite-ignore */ pkg);
         const result = await SignInWithApple.authorize({
           clientId: 'com.lynkapp.app',          // Must match Apple Service ID / Bundle ID
           redirectURI: 'https://lynkapp.com',   // Must match configured redirect URI in Apple

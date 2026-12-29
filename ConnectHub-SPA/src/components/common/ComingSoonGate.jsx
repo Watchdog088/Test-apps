@@ -4,6 +4,7 @@
 // and prevent users from encountering a broken/empty experience.
 
 import React from 'react';
+import useAppStore from '@store/useAppStore';
 
 /**
  * ComingSoonGate
@@ -147,12 +148,7 @@ export default function ComingSoonGate({
         onClick={() => {
           // Save interest flag so we can notify via push when it launches
           localStorage.setItem(`lynk_interest_${feature.toLowerCase().replace(/\s+/g, '_')}`, '1');
-          // Show quick confirmation via toast if available
-          try {
-            const { useAppStore } = require('@store/useAppStore');
-            useAppStore.getState().setToast({ message: `We'll notify you when ${feature} launches! 🔔`, type: 'success' });
-          } catch {}
-          alert(`We'll notify you when ${feature} launches! 🔔`);
+          useAppStore.getState().showToast(`We'll notify you when ${feature} launches! 🔔`, 'success');
         }}
       >
         🔔 Notify Me When It's Ready

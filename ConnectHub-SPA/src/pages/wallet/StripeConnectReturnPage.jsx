@@ -13,7 +13,7 @@ export default function StripeConnectReturnPage() {
 
   useEffect(() => {
     const uid = auth.currentUser?.uid;
-    if (!uid) { navigate('/auth/login'); return; }
+    if (!uid) { navigate('/login'); return; }
 
     // Stripe redirects back here after onboarding. Mark user as having started Connect.
     const saveConnectStatus = async () => {

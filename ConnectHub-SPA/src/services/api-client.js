@@ -42,6 +42,8 @@ async function request(method, path, body = null, requiresAuth = true) {
   }
 }
 
+export const apiRequest = request;
+
 const get  = (path, auth = true) => request('GET',    path, null, auth);
 const post = (path, body, auth = true) => request('POST',   path, body, auth);
 const put  = (path, body, auth = true) => request('PUT',    path, body, auth);
@@ -322,6 +324,11 @@ export const callsAPI = {
 // ─── Default export — all APIs ─────────────────────────────────────────────
 export default {
   BASE_URL,
+  request,
+  get,
+  post,
+  put,
+  del,
   health:       healthAPI,
   auth:         authAPI,
   users:        usersAPI,

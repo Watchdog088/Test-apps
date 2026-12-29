@@ -8,7 +8,8 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 
 export default function ConversationPage() {
-  const { conversationId } = useParams();
+  const { conversationId: paramConvId, id: paramId } = useParams();
+  const conversationId = paramConvId || paramId;
   const navigate = useNavigate();
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);

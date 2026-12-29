@@ -13,10 +13,10 @@ import apiClient from '@/services/api-client';
 // - Google Play Console → Monetize → Products → In-app products
 // - App Store Connect → In-App Purchases
 const COIN_PACKAGES = [
-  { id: 'coins_100',  productId: 'lynkapp_coins_100',  coins: 100,  bonus: 0,    priceUsd: 0.99,  label: '100 Coins',           emoji: '🪙' },
-  { id: 'coins_500',  productId: 'lynkapp_coins_500',  coins: 500,  bonus: 50,   priceUsd: 4.99,  label: '500 + 50 Bonus',       emoji: '💫' },
-  { id: 'coins_1000', productId: 'lynkapp_coins_1000', coins: 1000, bonus: 150,  priceUsd: 9.99,  label: '1,000 + 150 Bonus',    emoji: '⭐' },
-  { id: 'coins_5000', productId: 'lynkapp_coins_5000', coins: 5000, bonus: 1000, priceUsd: 44.99, label: '5,000 + 1,000 Bonus',  emoji: '👑' },
+  { id: 'coins_100',  productId: 'coins_100',  coins: 100,  bonus: 0,    priceUsd: 0.99,  label: '100 Coins',           emoji: '🪙' },
+  { id: 'coins_500',  productId: 'coins_500',  coins: 500,  bonus: 50,   priceUsd: 3.99,  label: '500 + 50 Bonus',       emoji: '💫' },
+  { id: 'coins_1000', productId: 'coins_1000', coins: 1000, bonus: 150,  priceUsd: 6.99,  label: '1,000 + 150 Bonus',    emoji: '⭐' },
+  { id: 'coins_5000', productId: 'coins_5000', coins: 5000, bonus: 1000, priceUsd: 24.99, label: '5,000 + 1,000 Bonus',  emoji: '👑' },
 ];
 
 // Detect if running inside Capacitor native shell (Android or iOS)
@@ -71,11 +71,9 @@ export default function BuyCoinsPage() {
   // ─── Load native IAP products (gets real localized prices from store) ───────
   const loadNativeProducts = async () => {
     try {
-      const { GooglePlayBillingService } = await import('@/services/google-play-billing-service');
-      const svc = new GooglePlayBillingService();
-      await svc.initialize();
-      const productIds = COIN_PACKAGES.map(p => p.productId);
-      const products = await svc.getProducts(productIds);
+      const { initBilling, loadProducts } = await import('@/services/google-play-billing-service');
+      await initBilling();
+      const products = await loadProducts();
       setIapProducts(products);
       console.log('[IAP] Loaded', products.length, 'products from store');
     } catch (err) {
@@ -91,8 +89,8 @@ export default function BuyCoinsPage() {
   };
 
   const getNativePrice = (pkg) => {
-    const native = iapProducts.find(p => p.productId === pkg.productId);
-    return native?.formattedPrice || `$${pkg.priceUsd.toFixed(2)}`;
+    const native = iapProducts.find(p => p.id === pkg.productId || p.productId === pkg.productId);
+    return native?.localizedPrice || native?.formattedPrice || `$${pkg.priceUsd.toFixed(2)}`;
   };
 
   // ─── Purchase handlers ─────────────────────────────────────────────────────
@@ -102,36 +100,19 @@ export default function BuyCoinsPage() {
     if (!selected) return showToast('Please select a coin package');
     setLoading(true);
     try {
-      const { GooglePlayBillingService } = await import('@/services/google-play-billing-service');
-      const svc = new GooglePlayBillingService();
-      await svc.initialize();
-
-      const result = await svc.purchaseProduct(selected.productId);
+      const { initBilling, purchaseCoins } = await import('@/services/google-play-billing-service');
+      await initBilling();
+      const uid = auth.currentUser?.uid;
+      const result = await purchaseCoins(selected.productId, uid);
       if (result.success) {
-        // Verify receipt with backend → backend credits coins to Firestore
-        await apiClient.post('/billing/verify-purchase', {
-          platform,
-          productId: selected.productId,
-          purchaseToken: result.purchaseToken,   // Android
-          transactionId: result.transactionId,   // iOS
-          packageId: selected.id,
-        });
-
-        // Acknowledge the purchase (required by Google Play policy)
-        if (result.purchaseToken) {
-          await svc.acknowledgePurchase(result.purchaseToken);
-        }
-
-        // Reload balance
-        const uid = auth.currentUser?.uid;
         if (uid) {
           const snap = await getDoc(doc(db, 'users', uid));
-          setBalance(snap.data()?.coinBalance || 0);
+          setBalance(snap.data()?.coinBalance || result.newBalance || 0);
         }
         showToast(`✅ ${selected.label} added to your balance!`);
         setSelected(null);
       } else {
-        showToast(result.message || 'Purchase cancelled');
+        showToast(result.error || result.message || 'Purchase cancelled');
       }
     } catch (err) {
       console.error('[IAP] Purchase error:', err);

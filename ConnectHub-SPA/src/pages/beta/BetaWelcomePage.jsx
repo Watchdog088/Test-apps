@@ -165,11 +165,11 @@ export default function BetaWelcomePage() {
         {/* Beta badge */}
         {step === 0 && (
           <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
+            display: 'flex', alignItems: 'center', gap: 6,
             background: 'rgba(99,102,241,0.15)',
             border: '1px solid rgba(99,102,241,0.3)',
             borderRadius: 24, padding: '6px 14px',
-            margin: '0 auto 24px', display: 'flex', justifyContent: 'center',
+            margin: '0 auto 24px', justifyContent: 'center',
           }}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e', animation: 'livePulse 1.4s infinite' }} />
             <span style={{ color: '#a5b4fc', fontSize: 12, fontWeight: 700 }}>Beta Tester — June 2026</span>

@@ -416,8 +416,6 @@ export default function App() {
           <Route path="/beta"                        element={<BetaDashboardPage />} />
           <Route path="/beta/welcome"                element={<BetaWelcomePage />} />
           <Route path="/whats-new"                   element={<WhatsNewPage />} />
-          <Route path="/profile/setup"               element={<ProfileSetupPage />} />
-          <Route path="/settings/push-notifications" element={<PushNotificationsPage />} />
           <Route path="/cookie-policy" element={<CookiePolicyPage />} />
 
           {/* ── LIVE STREAMING GAP FIX: Auth route for phone auth (public) */}
@@ -680,12 +678,13 @@ export default function App() {
             <Route path="meeting/:roomId/waiting"      element={<MeetingWaitingRoomPage />} />
             <Route path="meeting/:roomId/room"         element={<MeetingRoomPage />} />
             <Route path="wallet"                       element={<WalletPage />} />
-          {/* ── LIVE STREAMING GAP FIX (Aug 2026): Wallet + Admin + Auth new routes */}
+          {/* ── LIVE STREAMING GAP FIX (Aug 2026): Wallet + Admin new routes */}
           <Route path="wallet/buy-coins"             element={<BuyCoinsPage />} />
           <Route path="wallet/connect/return"        element={<StripeConnectReturnPage />} />
           <Route path="admin/streams"                element={<AdminGuard><AdminStreamsMonitorPage /></AdminGuard>} />
           <Route path="admin/payouts"                element={<AdminGuard><AdminPayoutsPage /></AdminGuard>} />
-          <Route path="auth/phone"                   element={<PhoneAuthPage />} />
+          <Route path="profile/setup"                element={<ProfileSetupPage />} />
+          <Route path="settings/push-notifications"  element={<PushNotificationsPage />} />
             <Route path="notifications/preferences"   element={<NotifPreferencesPage />} />
             <Route path="settings/blocked-users"      element={<BlockedAccountsPage />} />
             <Route path="marketplace/orders/:orderId" element={<OrderDetailPage />} />

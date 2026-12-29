@@ -50,7 +50,8 @@ async function getIAP() {
   }
   try {
     // Dynamic import so the web build doesn't fail if plugin isn't installed yet
-    const { InAppPurchases } = await import('@capacitor-community/in-app-purchases');
+    const pkg = '@capacitor-community/in-app-purchases';
+    const { InAppPurchases } = await import(/* @vite-ignore */ pkg);
     _iap = InAppPurchases;
     return _iap;
   } catch (err) {
