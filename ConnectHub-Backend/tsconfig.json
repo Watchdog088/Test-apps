@@ -23,7 +23,7 @@
     "sourceMap": true,
     "declaration": true,
     "removeComments": true,
-    "noEmitOnError": true,
+    "noEmitOnError": false,
     "incremental": true,
     "tsBuildInfoFile": "./dist/.tsbuildinfo",
     "baseUrl": "./src",

@@ -641,5 +641,44 @@ router.put('/password', auth_1.authenticate, changePasswordValidation, async (re
         });
     }
 });
+router.get('/:userId/saved-posts', auth_1.authenticate, async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const page = parseInt(req.query.page) || 1;
+        const limit = Math.min(parseInt(req.query.limit) || 20, 50);
+        const skip = (page - 1) * limit;
+        const savedPosts = await database_1.prisma.savedPost.findMany({
+            where: { userId },
+            include: {
+                post: {
+                    include: {
+                        user: {
+                            select: {
+                                id: true, username: true, firstName: true,
+                                lastName: true, avatar: true, isVerified: true,
+                            },
+                        },
+                        _count: {
+                            select: { likes: true, comments: true },
+                        },
+                    },
+                },
+            },
+            orderBy: { savedAt: 'desc' },
+            skip,
+            take: limit,
+        });
+        const total = await database_1.prisma.savedPost.count({ where: { userId } });
+        const totalPages = Math.ceil(total / limit);
+        return res.json({
+            success: true,
+            data: { savedPosts: savedPosts.map((sp) => sp.post), total, page, totalPages },
+        });
+    }
+    catch (error) {
+        logger_1.default.error('Get saved posts error:', error);
+        return res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+});
 exports.default = router;
 //# sourceMappingURL=users.js.map

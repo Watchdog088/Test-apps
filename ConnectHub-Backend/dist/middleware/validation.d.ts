@@ -30,15 +30,15 @@ export declare const schemas: {
     }, "strip", z.ZodTypeAny, {
         email?: string;
         username?: string;
+        password?: string;
         firstName?: string;
         lastName?: string;
-        password?: string;
     }, {
         email?: string;
         username?: string;
+        password?: string;
         firstName?: string;
         lastName?: string;
-        password?: string;
     }>;
     userLogin: z.ZodObject<{
         email: z.ZodString;
@@ -62,21 +62,21 @@ export declare const schemas: {
     }, "strip", z.ZodTypeAny, {
         firstName?: string;
         lastName?: string;
-        bio?: string;
         dateOfBirth?: string;
-        phone?: string;
-        isPrivate?: boolean;
+        bio?: string;
         location?: string;
         website?: string;
+        phone?: string;
+        isPrivate?: boolean;
     }, {
         firstName?: string;
         lastName?: string;
-        bio?: string;
         dateOfBirth?: string;
-        phone?: string;
-        isPrivate?: boolean;
+        bio?: string;
         location?: string;
         website?: string;
+        phone?: string;
+        isPrivate?: boolean;
     }>;
     postCreate: z.ZodObject<{
         content: z.ZodString;
@@ -153,15 +153,15 @@ export declare const schemas: {
             maxDistance: z.ZodNumber;
             interestedIn: z.ZodEnum<["men", "women", "everyone"]>;
         }, "strip", z.ZodTypeAny, {
+            interestedIn?: "everyone" | "men" | "women";
             maxDistance?: number;
             ageMin?: number;
             ageMax?: number;
-            interestedIn?: "everyone" | "men" | "women";
         }, {
+            interestedIn?: "everyone" | "men" | "women";
             maxDistance?: number;
             ageMin?: number;
             ageMax?: number;
-            interestedIn?: "everyone" | "men" | "women";
         }>;
     }, "strip", z.ZodTypeAny, {
         bio?: string;
@@ -175,10 +175,10 @@ export declare const schemas: {
         interests?: string[];
         photos?: string[];
         preferences?: {
+            interestedIn?: "everyone" | "men" | "women";
             maxDistance?: number;
             ageMin?: number;
             ageMax?: number;
-            interestedIn?: "everyone" | "men" | "women";
         };
     }, {
         bio?: string;
@@ -192,10 +192,10 @@ export declare const schemas: {
         interests?: string[];
         photos?: string[];
         preferences?: {
+            interestedIn?: "everyone" | "men" | "women";
             maxDistance?: number;
             ageMin?: number;
             ageMax?: number;
-            interestedIn?: "everyone" | "men" | "women";
         };
     }>;
     datingProfileUpdate: z.ZodObject<{
@@ -208,49 +208,49 @@ export declare const schemas: {
             maxDistance: z.ZodOptional<z.ZodNumber>;
             interestedIn: z.ZodOptional<z.ZodEnum<["men", "women", "everyone"]>>;
         }, "strip", z.ZodTypeAny, {
+            interestedIn?: "everyone" | "men" | "women";
             maxDistance?: number;
             ageMin?: number;
             ageMax?: number;
-            interestedIn?: "everyone" | "men" | "women";
         }, {
+            interestedIn?: "everyone" | "men" | "women";
             maxDistance?: number;
             ageMin?: number;
             ageMax?: number;
-            interestedIn?: "everyone" | "men" | "women";
         }>>;
         isActive: z.ZodOptional<z.ZodBoolean>;
     }, "strip", z.ZodTypeAny, {
-        bio?: string;
         isActive?: boolean;
+        bio?: string;
         interests?: string[];
         photos?: string[];
         preferences?: {
+            interestedIn?: "everyone" | "men" | "women";
             maxDistance?: number;
             ageMin?: number;
             ageMax?: number;
-            interestedIn?: "everyone" | "men" | "women";
         };
     }, {
-        bio?: string;
         isActive?: boolean;
+        bio?: string;
         interests?: string[];
         photos?: string[];
         preferences?: {
+            interestedIn?: "everyone" | "men" | "women";
             maxDistance?: number;
             ageMin?: number;
             ageMax?: number;
-            interestedIn?: "everyone" | "men" | "women";
         };
     }>;
     swipe: z.ZodObject<{
         swipedUserId: z.ZodString;
         action: z.ZodEnum<["like", "pass", "superlike"]>;
     }, "strip", z.ZodTypeAny, {
-        swipedUserId?: string;
         action?: "like" | "pass" | "superlike";
+        swipedUserId?: string;
     }, {
-        swipedUserId?: string;
         action?: "like" | "pass" | "superlike";
+        swipedUserId?: string;
     }>;
     dateRequest: z.ZodObject<{
         toUserId: z.ZodString;
@@ -302,15 +302,15 @@ export declare const schemas: {
         reason: z.ZodString;
         description: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
-        targetId?: string;
-        targetType?: "user" | "post" | "comment" | "message";
-        reason?: string;
         description?: string;
+        reason?: string;
+        targetId?: string;
+        targetType?: "message" | "user" | "post" | "comment";
     }, {
-        targetId?: string;
-        targetType?: "user" | "post" | "comment" | "message";
-        reason?: string;
         description?: string;
+        reason?: string;
+        targetId?: string;
+        targetType?: "message" | "user" | "post" | "comment";
     }>;
     passwordReset: z.ZodObject<{
         email: z.ZodString;
@@ -323,11 +323,11 @@ export declare const schemas: {
         token: z.ZodString;
         newPassword: z.ZodString;
     }, "strip", z.ZodTypeAny, {
-        newPassword?: string;
         token?: string;
+        newPassword?: string;
     }, {
-        newPassword?: string;
         token?: string;
+        newPassword?: string;
     }>;
     emailVerification: z.ZodObject<{
         token: z.ZodString;

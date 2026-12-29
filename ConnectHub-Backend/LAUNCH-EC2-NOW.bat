@@ -25,7 +25,7 @@ echo.
 echo [1/5] Creating security group "lynkapp-backend-sg"...
 aws ec2 create-security-group ^
   --group-name lynkapp-backend-sg ^
-  --description "LynkApp Backend — API port 5000 + SSH 22 + HTTP 80 + HTTPS 443" ^
+  --description "LynkApp Backend - API port 5000 + SSH 22 + HTTP 80 + HTTPS 443" ^
   --region us-east-1 ^
   --query "GroupId" ^
   --output text > sg-id.txt 2>sg-error.txt
@@ -40,6 +40,12 @@ if %errorlevel% neq 0 (
 )
 
 set /p SG_ID=<sg-id.txt
+for /f "tokens=1" %%a in ("%SG_ID%") do set SG_ID=%%a
+if "%SG_ID%"=="" (
+    echo  ERROR: Could not create or locate security group lynkapp-backend-sg.
+    type sg-error.txt 2>nul
+    exit /b 1
+)
 echo  Security Group ID: %SG_ID%
 
 :: Add inbound rules (errors are OK if rules already exist)
@@ -76,12 +82,12 @@ echo.
 
 :: ── STEP 3: Launch EC2 Instance ───────────────────────────────
 echo [3/5] Launching EC2 t3.small instance...
-echo  AMI: ami-0c02fb55956c7d316 (Amazon Linux 2023, us-east-1)
+echo  AMI: Latest Amazon Linux 2023 (us-east-1 via SSM)
 echo  This takes about 60-90 seconds to become available.
 echo.
 
 aws ec2 run-instances ^
-  --image-id ami-0c02fb55956c7d316 ^
+  --image-id resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 ^
   --instance-type t3.small ^
   --key-name lynkapp-key ^
   --security-group-ids %SG_ID% ^
@@ -101,9 +107,10 @@ set /p INSTANCE_ID=<instance-id.txt
 echo  Instance ID: %INSTANCE_ID%
 echo.
 
-:: ── STEP 4: Wait for public IP ───────────────────────────────
-echo [4/5] Waiting 30 seconds for instance to get a public IP...
-timeout /t 30 /nobreak >nul
+:: ── STEP 4: Wait for instance running + public IP ─────────────
+echo [4/5] Waiting for EC2 instance to enter running state...
+aws ec2 wait instance-running --instance-ids %INSTANCE_ID% --region us-east-1
+timeout /t 10 /nobreak >nul
 
 aws ec2 describe-instances ^
   --instance-ids %INSTANCE_ID% ^

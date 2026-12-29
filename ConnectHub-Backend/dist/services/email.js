@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendBulkEmails = exports.sendEmail = void 0;
+exports.sendWelcomeEmail = exports.sendEmailVerification = exports.sendPasswordResetEmail = exports.sendBulkEmails = exports.sendEmail = void 0;
 const nodemailer_1 = __importDefault(require("nodemailer"));
 const logger_1 = __importDefault(require("../config/logger"));
 const createTransporter = () => {
@@ -158,5 +158,48 @@ const sendBulkEmails = async (emails) => {
     }
 };
 exports.sendBulkEmails = sendBulkEmails;
-exports.default = { sendEmail: exports.sendEmail, sendBulkEmails: exports.sendBulkEmails };
+const sendPasswordResetEmail = async (email, name, resetToken) => {
+    const resetLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth.html?reset=${resetToken}`;
+    await (0, exports.sendEmail)({
+        to: email,
+        subject: 'Reset Your ConnectHub Password',
+        template: 'password-reset',
+        data: {
+            name,
+            resetLink
+        }
+    });
+};
+exports.sendPasswordResetEmail = sendPasswordResetEmail;
+const sendEmailVerification = async (email, name, verificationToken) => {
+    const verificationLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/verify?token=${verificationToken}`;
+    await (0, exports.sendEmail)({
+        to: email,
+        subject: 'Verify Your ConnectHub Email',
+        template: 'email-verification',
+        data: {
+            name,
+            verificationLink
+        }
+    });
+};
+exports.sendEmailVerification = sendEmailVerification;
+const sendWelcomeEmail = async (email, name) => {
+    await (0, exports.sendEmail)({
+        to: email,
+        subject: 'Welcome to ConnectHub! 🎉',
+        template: 'welcome',
+        data: {
+            name
+        }
+    });
+};
+exports.sendWelcomeEmail = sendWelcomeEmail;
+exports.default = {
+    sendEmail: exports.sendEmail,
+    sendBulkEmails: exports.sendBulkEmails,
+    sendPasswordResetEmail: exports.sendPasswordResetEmail,
+    sendEmailVerification: exports.sendEmailVerification,
+    sendWelcomeEmail: exports.sendWelcomeEmail
+};
 //# sourceMappingURL=email.js.map

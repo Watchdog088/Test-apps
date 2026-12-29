@@ -568,5 +568,266 @@ router.get('/:postId/comments', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+router.post('/:postId/share', auth_1.authenticate, async (req, res) => {
+    try {
+        const { postId } = req.params;
+        const userId = req.user?.uid || req.user?.id;
+        const post = await database_1.prisma.post.findUnique({ where: { id: postId } });
+        if (!post)
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        await database_1.prisma.postEngagement.create({
+            data: { postId, userId, type: 'share' },
+        });
+        await database_1.prisma.post.update({
+            where: { id: postId },
+            data: { sharesCount: { increment: 1 } },
+        });
+        logger_1.default.info(`Post ${postId} shared by ${userId}`);
+        return res.json({ success: true, message: 'Post shared successfully' });
+    }
+    catch (error) {
+        logger_1.default.error('Share post error:', error);
+        return res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+});
+router.post('/:postId/save', auth_1.authenticate, async (req, res) => {
+    try {
+        const { postId } = req.params;
+        const userId = req.user?.uid || req.user?.id;
+        const post = await database_1.prisma.post.findUnique({ where: { id: postId } });
+        if (!post)
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        const existing = await database_1.prisma.postEngagement.findUnique({
+            where: { postId_userId_type: { postId, userId, type: 'save' } },
+        });
+        if (existing) {
+            await database_1.prisma.postEngagement.delete({ where: { id: existing.id } });
+            await database_1.prisma.post.update({ where: { id: postId }, data: { savesCount: { decrement: 1 } } });
+            return res.json({ success: true, isSaved: false, message: 'Post removed from saved' });
+        }
+        else {
+            await database_1.prisma.postEngagement.create({ data: { postId, userId, type: 'save' } });
+            await database_1.prisma.post.update({ where: { id: postId }, data: { savesCount: { increment: 1 } } });
+            return res.json({ success: true, isSaved: true, message: 'Post saved successfully' });
+        }
+    }
+    catch (error) {
+        logger_1.default.error('Save post error:', error);
+        return res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+});
+router.get('/:postId/likes', auth_1.authenticate, async (req, res) => {
+    try {
+        const { postId } = req.params;
+        const page = parseInt(req.query.page) || 1;
+        const limit = Math.min(parseInt(req.query.limit) || 20, 50);
+        const skip = (page - 1) * limit;
+        const post = await database_1.prisma.post.findUnique({ where: { id: postId }, select: { id: true } });
+        if (!post)
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        const engagements = await database_1.prisma.postEngagement.findMany({
+            where: { postId, type: 'like' },
+            include: {
+                user: {
+                    select: { id: true, username: true, firstName: true, lastName: true, avatar: true, isVerified: true },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+            skip,
+            take: limit,
+        });
+        return res.json({
+            success: true,
+            data: {
+                users: engagements.map((e) => e.user),
+                pagination: { currentPage: page, hasMore: engagements.length === limit },
+            },
+        });
+    }
+    catch (error) {
+        logger_1.default.error('Get post likes error:', error);
+        return res.status(500).json({ success: false, message: 'Internal server error' });
+    }
+});
+router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, res) => {
+    try {
+        const { postId, commentId } = req.params;
+        const requesterId = req.user?.uid || req.user?.id;
+        if (!requesterId) {
+            return res.status(401).json({ success: false, message: 'Unauthorised' });
+        }
+        const post = await database_1.prisma.post.findUnique({
+            where: { id: postId },
+            select: { id: true, userId: true },
+        });
+        if (!post) {
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        }
+        const comment = await database_1.prisma.comment.findUnique({
+            where: { id: commentId },
+            select: { id: true, userId: true, postId: true },
+        });
+        if (!comment || comment.postId !== postId) {
+            return res.status(404).json({ success: false, message: 'Comment not found' });
+        }
+        const isCommentAuthor = comment.userId === requesterId;
+        const isPostOwner = post.userId === requesterId;
+        const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin === true;
+        if (!isCommentAuthor && !isPostOwner && !isAdmin) {
+            return res.status(403).json({
+                success: false,
+                message: 'You do not have permission to delete this comment',
+            });
+        }
+        await database_1.prisma.comment.delete({ where: { id: commentId } });
+        try {
+            await database_1.prisma.post.update({
+                where: { id: postId },
+                data: { commentCount: { decrement: 1 } },
+            });
+        }
+        catch (_) { }
+        logger_1.default.info(`Comment ${commentId} deleted by ${requesterId} (author=${isCommentAuthor}, postOwner=${isPostOwner}, admin=${isAdmin})`);
+        return res.json({
+            success: true,
+            message: 'Comment deleted successfully',
+            commentId,
+            postId,
+        });
+    }
+    catch (error) {
+        logger_1.default.error('Delete comment error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error',
+        });
+    }
+});
+router.post('/:postId/share', auth_1.authenticate, async (req, res) => {
+    try {
+        const { postId } = req.params;
+        const userId = req.user.id;
+        const post = await database_1.prisma.post.findUnique({ where: { id: postId } });
+        if (!post)
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        await database_1.prisma.postEngagement.upsert({
+            where: { userId_postId: { userId, postId } },
+            update: { shared: true, updatedAt: new Date() },
+            create: { userId, postId, shared: true },
+        }).catch(() => {
+            return database_1.prisma.postEngagement.create({ data: { userId, postId, shared: true } });
+        });
+        const updated = await database_1.prisma.post.update({
+            where: { id: postId },
+            data: { sharesCount: { increment: 1 } },
+            select: { id: true, sharesCount: true },
+        });
+        return res.json({ success: true, sharesCount: updated.sharesCount });
+    }
+    catch (err) {
+        logger_1.default.error('[POST /posts/:postId/share]', err.message);
+        return res.status(500).json({ success: false, message: 'Failed to share post' });
+    }
+});
+router.post('/:postId/save', auth_1.authenticate, async (req, res) => {
+    try {
+        const { postId } = req.params;
+        const userId = req.user.id;
+        const post = await database_1.prisma.post.findUnique({ where: { id: postId } });
+        if (!post)
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        const existing = await database_1.prisma.postEngagement.findFirst({
+            where: { userId, postId },
+        });
+        const isSaved = existing?.saved === true;
+        if (existing) {
+            await database_1.prisma.postEngagement.update({
+                where: { id: existing.id },
+                data: { saved: !isSaved, updatedAt: new Date() },
+            });
+        }
+        else {
+            await database_1.prisma.postEngagement.create({
+                data: { userId, postId, saved: true },
+            });
+        }
+        const updated = await database_1.prisma.post.update({
+            where: { id: postId },
+            data: { savesCount: { increment: isSaved ? -1 : 1 } },
+            select: { id: true, savesCount: true },
+        });
+        return res.json({ success: true, saved: !isSaved, savesCount: Math.max(0, updated.savesCount) });
+    }
+    catch (err) {
+        logger_1.default.error('[POST /posts/:postId/save]', err.message);
+        return res.status(500).json({ success: false, message: 'Failed to save post' });
+    }
+});
+router.get('/:postId/likes', auth_1.authenticate, async (req, res) => {
+    try {
+        const { postId } = req.params;
+        const page = parseInt(String(req.query.page || '1'));
+        const limit = parseInt(String(req.query.limit || '20'));
+        const skip = (page - 1) * limit;
+        const post = await database_1.prisma.post.findUnique({ where: { id: postId }, select: { id: true, likesCount: true } });
+        if (!post)
+            return res.status(404).json({ success: false, message: 'Post not found' });
+        const engagements = await database_1.prisma.postEngagement.findMany({
+            where: { postId, liked: true },
+            skip,
+            take: limit,
+            orderBy: { createdAt: 'desc' },
+            include: {
+                user: {
+                    select: { id: true, username: true, firstName: true, lastName: true, avatar: true, isVerified: true },
+                },
+            },
+        });
+        const users = engagements.map((e) => e.user).filter(Boolean);
+        return res.json({
+            success: true,
+            data: users,
+            total: post.likesCount,
+            page,
+            totalPages: Math.ceil(post.likesCount / limit),
+        });
+    }
+    catch (err) {
+        logger_1.default.error('[GET /posts/:postId/likes]', err.message);
+        return res.status(500).json({ success: false, message: 'Failed to fetch likes' });
+    }
+});
+router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, res) => {
+    try {
+        const { postId, commentId } = req.params;
+        const requesterId = req.user.id;
+        const requesterRole = req.user.role || 'user';
+        const comment = await database_1.prisma.comment.findUnique({
+            where: { id: commentId },
+            select: { id: true, userId: true, postId: true },
+        });
+        if (!comment)
+            return res.status(404).json({ success: false, message: 'Comment not found' });
+        if (comment.postId !== postId)
+            return res.status(400).json({ success: false, message: 'Comment does not belong to this post' });
+        const post = await database_1.prisma.post.findUnique({ where: { id: postId }, select: { userId: true } });
+        const isOwner = comment.userId === requesterId;
+        const isPostOwner = post?.userId === requesterId;
+        const isAdmin = ['admin', 'moderator'].includes(requesterRole);
+        if (!isOwner && !isPostOwner && !isAdmin) {
+            return res.status(403).json({ success: false, message: 'You do not have permission to delete this comment' });
+        }
+        await database_1.prisma.comment.delete({ where: { id: commentId } });
+        await database_1.prisma.post.update({
+            where: { id: postId },
+            data: { commentsCount: { decrement: 1 } },
+        }).catch(() => { });
+        return res.json({ success: true, message: 'Comment deleted' });
+    }
+    catch (err) {
+        logger_1.default.error('[DELETE /posts/:postId/comments/:commentId]', err.message);
+        return res.status(500).json({ success: false, message: 'Failed to delete comment' });
+    }
+});
 exports.default = router;
 //# sourceMappingURL=posts.js.map

@@ -763,23 +763,3 @@ export const protectedStack = [
   ...securityStack,
   JWTAuth.middleware,                       // Layer 3
 ];
-
-/**
- * Export all security components
- */
-export {
-  DDoSProtection,
-  IPFilter,
-  InputSanitizer,
-  JWTAuth,
-  TwoFactorAuth,
-  RBAC,
-  EncryptionService,
-  OwnershipGuard,
-  PrivacyGuard,
-  AuditLogger,
-  SecurityMonitor,
-  ThreatDetection,
-  AdvancedRateLimit,
-  SQLInjectionPrevention
-};

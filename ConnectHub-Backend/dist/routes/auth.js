@@ -16,11 +16,19 @@ const registerValidation = [
     (0, express_validator_1.body)('email').isEmail().withMessage('Valid email is required'),
     (0, express_validator_1.body)('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     (0, express_validator_1.body)('firstName').optional().isLength({ min: 1, max: 50 }).withMessage('First name must be 1-50 characters'),
-    (0, express_validator_1.body)('lastName').optional().isLength({ min: 1, max: 50 }).withMessage('Last name must be 1-50 characters')
+    (0, express_validator_1.body)('lastName').optional().isLength({ min: 1, max: 50 }).withMessage('Last name must be 1-50 characters'),
+    (0, express_validator_1.body)('datingEnabled').optional().isBoolean().withMessage('Dating enabled must be a boolean value')
 ];
 const loginValidation = [
     (0, express_validator_1.body)('email').isEmail().withMessage('Valid email is required'),
     (0, express_validator_1.body)('password').isLength({ min: 1 }).withMessage('Password is required')
+];
+const forgotPasswordValidation = [
+    (0, express_validator_1.body)('email').isEmail().withMessage('Valid email is required')
+];
+const resetPasswordValidation = [
+    (0, express_validator_1.body)('token').isLength({ min: 1 }).withMessage('Reset token is required'),
+    (0, express_validator_1.body)('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
 ];
 const generateTokens = (userId) => {
     const accessToken = jsonwebtoken_1.default.sign({ userId }, process.env.JWT_SECRET || 'fallback-secret', { expiresIn: '7d' });
@@ -36,7 +44,7 @@ router.post('/register', registerValidation, async (req, res) => {
                 errors: errors.array()
             });
         }
-        const { username, email, password, firstName, lastName } = req.body;
+        const { username, email, password, firstName, lastName, datingEnabled } = req.body;
         const existingUser = await database_1.prisma.user.findFirst({
             where: {
                 OR: [
@@ -61,9 +69,7 @@ router.post('/register', registerValidation, async (req, res) => {
                 passwordHash: hashedPassword,
                 firstName: firstName || null,
                 lastName: lastName || null,
-                refreshToken,
                 isVerified: false,
-                isActive: true,
                 lastActiveAt: new Date()
             }
         });
@@ -126,7 +132,6 @@ router.post('/login', loginValidation, async (req, res) => {
         await database_1.prisma.user.update({
             where: { id: user.id },
             data: {
-                refreshToken,
                 lastActiveAt: new Date()
             }
         });
@@ -213,6 +218,111 @@ router.post('/logout', auth_1.authenticate, async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Internal server error during logout'
+        });
+    }
+});
+router.post('/forgot-password', forgotPasswordValidation, async (req, res) => {
+    try {
+        const errors = (0, express_validator_1.validationResult)(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                errors: errors.array()
+            });
+        }
+        const { email } = req.body;
+        const user = await database_1.prisma.user.findUnique({
+            where: { email }
+        });
+        if (user) {
+            const resetToken = jsonwebtoken_1.default.sign({
+                userId: user.id,
+                type: 'password_reset',
+                timestamp: Date.now()
+            }, process.env.JWT_SECRET || 'fallback-secret', { expiresIn: '1h' });
+            try {
+                const emailService = require('../services/email');
+                await emailService.sendPasswordResetEmail(user.email, user.firstName || user.username, resetToken);
+                logger_1.default.info(`Password reset email sent to: ${email}`);
+            }
+            catch (emailError) {
+                logger_1.default.error('Failed to send password reset email:', emailError);
+            }
+        }
+        res.status(200).json({
+            success: true,
+            message: 'If an account with that email exists, a password reset link has been sent.'
+        });
+    }
+    catch (error) {
+        logger_1.default.error('Forgot password error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Internal server error'
+        });
+    }
+});
+router.post('/reset-password', resetPasswordValidation, async (req, res) => {
+    try {
+        const errors = (0, express_validator_1.validationResult)(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                errors: errors.array()
+            });
+        }
+        const { token, password } = req.body;
+        try {
+            const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+            if (decoded.type !== 'password_reset') {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid reset token'
+                });
+            }
+            const tokenAge = Date.now() - decoded.timestamp;
+            if (tokenAge > 60 * 60 * 1000) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Reset token has expired'
+                });
+            }
+            const user = await database_1.prisma.user.findUnique({
+                where: { id: decoded.userId }
+            });
+            if (!user) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid reset token'
+                });
+            }
+            const saltRounds = parseInt(process.env.BCRYPT_ROUNDS || '12');
+            const hashedPassword = await bcryptjs_1.default.hash(password, saltRounds);
+            await database_1.prisma.user.update({
+                where: { id: user.id },
+                data: {
+                    passwordHash: hashedPassword,
+                    refreshToken: null
+                }
+            });
+            logger_1.default.info(`Password reset successful for user: ${user.email}`);
+            res.status(200).json({
+                success: true,
+                message: 'Password reset successful. Please log in with your new password.'
+            });
+        }
+        catch (jwtError) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid or expired reset token'
+            });
+        }
+    }
+    catch (error) {
+        logger_1.default.error('Reset password error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Internal server error'
         });
     }
 });
