@@ -31,9 +31,20 @@ export default function LiveModerationPage() {
   const [subscriberOnly, setSubscriberOnly] = useState(false);
   const [togglingSubscriber, setTogglingSubscriber] = useState(false);
 
+  // Fallback to creator's activeStreamId when ?stream= param is omitted
+  useEffect(() => {
+    if (streamId || !uid) return;
+    const unsub = onSnapshot(doc(db, 'users', uid), snap => {
+      const activeId = snap.data()?.activeStreamId;
+      if (activeId) setStreamId(activeId);
+      else setLoading(false);
+    });
+    return () => unsub();
+  }, [streamId, uid]);
+
   // Load stream
   useEffect(() => {
-    if (!streamId) { setLoading(false); return; }
+    if (!streamId) return;
     const unsub = onSnapshot(doc(db, 'streams', streamId), snap => {
       if (snap.exists()) {
         const data = snap.data();
@@ -56,7 +67,7 @@ export default function LiveModerationPage() {
     getDocs(q).then(snap => setMessages(snap.docs.slice(0, 50).map(d => ({ id: d.id, ...d.data() }))));
   }, [streamId]);
 
-  const isStreamer = stream?.uid === uid;
+  const isStreamer = stream?.uid === uid || stream?.hostId === uid;
 
   // REC-5.11: Toggle subscriber-only chat
   const toggleSubscriberOnly = useCallback(async () => {

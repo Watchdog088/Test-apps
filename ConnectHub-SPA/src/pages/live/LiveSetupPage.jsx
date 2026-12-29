@@ -16,7 +16,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  doc, addDoc, setDoc, updateDoc, collection, serverTimestamp,
+  doc, addDoc, setDoc, updateDoc, onSnapshot, collection, serverTimestamp,
 } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, auth, storage } from '@/firebase/config';
@@ -432,6 +432,18 @@ export default function LiveSetupPage() {
     };
   }, [camGranted]);
 
+  // Sync real-time viewerCount from Firestore streams/{streamId} while live
+  useEffect(() => {
+    if (!isStreaming || !streamId) return;
+    const unsub = onSnapshot(doc(db, 'streams', streamId), snap => {
+      if (snap.exists()) {
+        const d = snap.data();
+        setViewerCount(Math.max(0, Number(d.viewerCount || 0)));
+      }
+    });
+    return () => unsub();
+  }, [isStreaming, streamId]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -631,7 +643,7 @@ export default function LiveSetupPage() {
                 style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'10px', padding:'10px', color:'#f1f5f9', fontSize:'12px', fontWeight:600, cursor:'pointer' }}>
                 👁 Watch View
               </button>
-              <button onClick={() => navigate('/live/moderation')}
+              <button onClick={() => navigate(`/live/moderation?stream=${streamId}`)}
                 style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'10px', padding:'10px', color:'#f1f5f9', fontSize:'12px', fontWeight:600, cursor:'pointer' }}>
                 🛡️ Moderation
               </button>

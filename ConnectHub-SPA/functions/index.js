@@ -433,6 +433,84 @@ exports.weeklyCreatorPayouts = functions.pubsub
     return null;
   });
 
+// ─── 6. onStreamCreate — Notify followers when a creator goes LIVE ───────────
+exports.onStreamCreate = functions.firestore
+  .document('streams/{streamId}')
+  .onCreate(async (snap, context) => {
+    const stream = snap.data();
+    const streamId = context.params.streamId;
+    if (!stream || (stream.status !== 'live' && !stream.isLive)) return null;
+
+    const hostUid = stream.hostId || stream.uid || stream.userId;
+    if (!hostUid) return null;
+
+    const hostSnap = await db.collection('users').doc(hostUid).get();
+    const hostData = hostSnap.exists ? hostSnap.data() : {};
+    const creatorName = stream.userName || hostData.displayName || hostData.username || 'A creator';
+    const streamTitle = stream.title || 'Live now on LynkApp!';
+
+    // Gather followers from both users/{hostUid}/followers subcollection and followers array
+    const followerSet = new Set();
+    if (Array.isArray(hostData.followers)) {
+      hostData.followers.forEach((f) => { if (f && f !== hostUid) followerSet.add(f); });
+    }
+    try {
+      const subSnap = await db.collection('users').doc(hostUid).collection('followers').limit(500).get();
+      subSnap.docs.forEach((d) => { if (d.id && d.id !== hostUid) followerSet.add(d.id); });
+    } catch (_) { /* subcollection optional */ }
+
+    const followers = Array.from(followerSet).slice(0, 500);
+    if (followers.length === 0) {
+      console.log(`[onStreamCreate] Stream ${streamId} by ${hostUid} — 0 followers to notify.`);
+      return null;
+    }
+
+    const title = `🔴 ${creatorName} is LIVE!`;
+    const body = streamTitle.slice(0, 100);
+    const actionUrl = `/live/watch/${streamId}`;
+
+    // 1. Write in-app notifications in chunks of 400
+    for (let i = 0; i < followers.length; i += 400) {
+      const chunk = followers.slice(i, i + 400);
+      const batch = db.batch();
+      chunk.forEach((followerUid) => {
+        const ref = db.collection('notifications').doc();
+        batch.set(ref, {
+          recipientId: followerUid,
+          userId: followerUid,
+          senderId: hostUid,
+          fromUid: hostUid,
+          fromName: creatorName,
+          fromAvatar: hostData.photoURL || hostData.avatar || stream.hostAvatar || null,
+          type: 'live_stream',
+          title,
+          message: body,
+          streamId,
+          actionUrl,
+          read: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      });
+      await batch.commit();
+    }
+
+    // 2. Send push via OneSignal + FCM
+    await Promise.all([
+      sendOneSignalPush({
+        userIds: followers,
+        title,
+        body,
+        data: { type: 'live_stream', streamId, hostUid, url: actionUrl },
+      }),
+      ...followers.slice(0, 50).map((fUid) =>
+        sendFcmPushToUser(fUid, title, body, { type: 'live_stream', streamId, url: actionUrl }).catch(() => {})
+      ),
+    ]);
+
+    console.log(`[onStreamCreate] Notified ${followers.length} follower(s) for stream ${streamId}`);
+    return null;
+  });
+
 // ─── Keep any previously defined functions below this line ────────────────────
 // (admin role setter, etc.)
 try {

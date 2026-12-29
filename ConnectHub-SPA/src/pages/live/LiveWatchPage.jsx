@@ -188,6 +188,28 @@ export default function LiveWatchPage() {
   const isStreamer = stream?.uid === uid || stream?.hostId === uid;
   const fmt = n => n >= 1000 ? `${(n/1000).toFixed(1)}K` : String(n || 0);
   const viewerRtcRef = useRef(null);
+  const lastChatSentRef = useRef(0);
+  const viewerCountedRef = useRef(false);
+
+  // Track real-time concurrent viewerCount on join/leave (works for MediaMTX WHEP/HLS + P2P)
+  useEffect(() => {
+    if (!streamId || !uid || !stream || stream.status !== 'live' || isStreamer) return;
+    if (viewerCountedRef.current) return;
+    viewerCountedRef.current = true;
+    const sRef = doc(db, 'streams', streamId);
+    updateDoc(sRef, { viewerCount: increment(1) }).catch(() => {});
+
+    const leave = () => {
+      if (!viewerCountedRef.current) return;
+      viewerCountedRef.current = false;
+      updateDoc(sRef, { viewerCount: increment(-1) }).catch(() => {});
+    };
+    window.addEventListener('beforeunload', leave);
+    return () => {
+      window.removeEventListener('beforeunload', leave);
+      leave();
+    };
+  }, [streamId, uid, stream?.status, isStreamer]);
 
   // Load stream doc — BUG-OPEN-04 FIX: also set reactions here to eliminate double listener
   useEffect(() => {
@@ -466,12 +488,26 @@ export default function LiveWatchPage() {
   // Cleanup guest stream on unmount
   useEffect(() => () => { guestStream?.getTracks().forEach(t => t.stop()); }, [guestStream]);
 
-  // Send chat
+  // Send chat (enforces bannedUsers, subscriberOnlyChat, blockedWords, and slowMode)
   const sendMessage = useCallback(async () => {
     if (!chatMsg.trim() || sending || !uid) return;
     if (stream?.bannedUsers?.includes(uid)) { showToast('You are banned from this chat'); return; }
-    if (stream?.subscriberOnlyChat && !followingIds.has(stream.uid)) {
+    if (stream?.subscriberOnlyChat && !isStreamer && !followingIds.has(stream.uid)) {
       showToast('🔒 This chat is for subscribers only'); return;
+    }
+    const slowSec = Number(stream?.slowMode || 0);
+    if (slowSec > 0 && !isStreamer) {
+      const elapsed = (Date.now() - lastChatSentRef.current) / 1000;
+      if (elapsed < slowSec) {
+        showToast(`🐢 Slow mode: wait ${Math.ceil(slowSec - elapsed)}s`);
+        return;
+      }
+    }
+    const blocked = Array.isArray(stream?.blockedWords) ? stream.blockedWords : [];
+    const lowerText = chatMsg.toLowerCase();
+    if (!isStreamer && blocked.some(w => w && lowerText.includes(String(w).toLowerCase()))) {
+      showToast('🚫 Message contains a blocked word');
+      return;
     }
     setSending(true);
     try {
@@ -480,10 +516,11 @@ export default function LiveWatchPage() {
         userName: auth.currentUser?.displayName || 'Viewer',
         timestamp: serverTimestamp(),
       });
+      lastChatSentRef.current = Date.now();
       setChatMsg('');
     } catch { showToast('Failed to send message'); }
     finally { setSending(false); }
-  }, [chatMsg, sending, uid, stream, streamId, followingIds, showToast]);
+  }, [chatMsg, sending, uid, stream, streamId, followingIds, isStreamer, showToast]);
 
   const handleKeyDown = useCallback(e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
@@ -905,6 +942,11 @@ export default function LiveWatchPage() {
             padding:'5px 10px', fontSize:'11px', color:'white', cursor:'pointer', flexShrink:0, fontWeight:700 }}>
           🎁 Gift
         </button>
+        <button onClick={() => navigate(`/live/gifts/${streamId}`)}
+          style={{ background:'#1e293b', border:'1px solid #f59e0b55', borderRadius:'20px',
+            padding:'5px 10px', fontSize:'11px', color:'#fbbf24', cursor:'pointer', flexShrink:0, fontWeight:700 }}>
+          🏆 Top Gifters
+        </button>
       </div>
 
       {/* Stream info + follow */}
@@ -997,7 +1039,7 @@ export default function LiveWatchPage() {
               color:'#94a3b8', fontSize:'11px', cursor:'pointer', fontWeight:600 }}>
             📊 {showPollCreator ? 'Cancel Poll' : 'Create Poll'}
           </button>
-          <button onClick={() => navigate('/live/moderation')}
+          <button onClick={() => navigate(`/live/moderation?stream=${streamId}`)}
             style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'8px', padding:'6px 12px',
               color:'#94a3b8', fontSize:'11px', cursor:'pointer', fontWeight:600 }}>
             🛡️ Moderation
@@ -1029,6 +1071,36 @@ export default function LiveWatchPage() {
                 padding:'6px 14px', color:'white', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
               Launch Poll
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Live Gift Goal Progress Bar (TikTok Live / Twitch style) */}
+      {stream?.activeGiftGoal?.target > 0 && (
+        <div style={{ margin:'8px 16px 0', background:'linear-gradient(135deg,rgba(245,158,11,0.12),rgba(239,68,68,0.12))',
+          border:'1px solid rgba(245,158,11,0.35)', borderRadius:'10px', padding:'8px 12px' }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'5px', gap:'8px' }}>
+            <span style={{ color:'#f1f5f9', fontSize:'12px', fontWeight:700, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+              🎯 {stream.activeGiftGoal.title || 'Stream Goal'}
+            </span>
+            <span style={{ color:'#fbbf24', fontSize:'11px', fontWeight:800, flexShrink:0 }}>
+              🪙 {fmt(stream.totalGifts || 0)} / {fmt(stream.activeGiftGoal.target)}
+            </span>
+            {!isStreamer && (
+              <button onClick={() => setShowGiftModal(true)}
+                style={{ background:'linear-gradient(135deg,#f59e0b,#ef4444)', border:'none', borderRadius:'99px',
+                  padding:'3px 9px', color:'white', fontSize:'10px', fontWeight:800, cursor:'pointer', flexShrink:0 }}>
+                🎁 Help
+              </button>
+            )}
+          </div>
+          <div style={{ background:'#0f172a', borderRadius:'99px', height:'6px', overflow:'hidden' }}>
+            <div style={{
+              height:'100%', borderRadius:'99px',
+              background:'linear-gradient(90deg,#f59e0b,#ef4444)',
+              width:`${Math.min(100, ((stream.totalGifts || 0) / stream.activeGiftGoal.target) * 100).toFixed(1)}%`,
+              transition:'width 0.4s ease',
+            }} />
           </div>
         </div>
       )}

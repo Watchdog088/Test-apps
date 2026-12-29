@@ -46,23 +46,23 @@ export default function LiveGiftsLeaderboardPage() {
       .finally(() => setLoading(false));
   }, [streamId]);
 
-  // Real-time gifts listener — aggregate by sender
+  // Real-time gifts listener — aggregate by sender (matches /api/v1/wallet/send-gift fields)
   useEffect(() => {
     if (!streamId) return;
     const q = query(
       collection(db, 'streams', streamId, 'gifts'),
-      orderBy('sentAt', 'desc'),
+      orderBy('timestamp', 'desc'),
     );
     return onSnapshot(q, snap => {
       const raw = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-      // Aggregate by senderId
       const agg = {};
       let total = 0;
       raw.forEach(g => {
-        const key = g.senderId;
+        const key = g.uid || g.senderId || 'anonymous';
+        const name = g.userName || g.senderName || 'Anonymous';
         if (!agg[key]) {
-          agg[key] = { senderId: key, senderName: g.senderName || 'Anonymous', totalCoins: 0, giftCount: 0, lastEmoji: '🎁' };
+          agg[key] = { senderId: key, senderName: name, totalCoins: 0, giftCount: 0, lastEmoji: '🎁' };
         }
         agg[key].totalCoins += (g.amount || 0);
         agg[key].giftCount += 1;
