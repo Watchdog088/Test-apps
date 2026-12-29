@@ -6,14 +6,14 @@
 
 import crypto from 'crypto';
 
-// ── Mux credentials (read from .env, never hardcoded) ─────────────
-const MUX_TOKEN_ID     = process.env.MUX_TOKEN_ID     || '';
-const MUX_TOKEN_SECRET = process.env.MUX_TOKEN_SECRET || '';
-const MUX_WEBHOOK_SECRET = process.env.MUX_WEBHOOK_SIGNING_SECRET || '';
+// ── Mux credentials (read dynamically so dotenv load order never breaks them) ──
+const getMuxTokenId = () => process.env.MUX_TOKEN_ID || '';
+const getMuxTokenSecret = () => process.env.MUX_TOKEN_SECRET || '';
+const getMuxWebhookSecret = () => process.env.MUX_WEBHOOK_SIGNING_SECRET || '';
 
 // Basic auth header for Mux API
 function muxAuthHeader(): string {
-  const encoded = Buffer.from(`${MUX_TOKEN_ID}:${MUX_TOKEN_SECRET}`).toString('base64');
+  const encoded = Buffer.from(`${getMuxTokenId()}:${getMuxTokenSecret()}`).toString('base64');
   return `Basic ${encoded}`;
 }
 
@@ -37,7 +37,7 @@ export interface MuxVOD {
 
 // ── Create a new live stream ───────────────────────────────────────
 export async function createMuxStream(title: string): Promise<MuxStream> {
-  if (!MUX_TOKEN_ID || !MUX_TOKEN_SECRET) {
+  if (!getMuxTokenId() || !getMuxTokenSecret()) {
     throw new Error('Mux credentials not configured. Set MUX_TOKEN_ID and MUX_TOKEN_SECRET in .env');
   }
 
@@ -52,8 +52,8 @@ export async function createMuxStream(title: string): Promise<MuxStream> {
       new_asset_settings: {
         playback_policy: ['public'],
       },
-      reduced_latency: true,
-      metadata: { title },
+      latency_mode: 'low',
+      passthrough: JSON.stringify({ title: title.slice(0, 120) }),
     }),
   });
 
@@ -78,7 +78,7 @@ export async function createMuxStream(title: string): Promise<MuxStream> {
 
 // ── End (disable) a live stream ────────────────────────────────────
 export async function endMuxStream(muxStreamId: string): Promise<void> {
-  if (!MUX_TOKEN_ID) return;
+  if (!getMuxTokenId()) return;
 
   await fetch(`https://api.mux.com/video/v1/live-streams/${muxStreamId}/complete`, {
     method: 'PUT',
@@ -88,7 +88,7 @@ export async function endMuxStream(muxStreamId: string): Promise<void> {
 
 // ── Delete a stream (cleanup) ──────────────────────────────────────
 export async function deleteMuxStream(muxStreamId: string): Promise<void> {
-  if (!MUX_TOKEN_ID) return;
+  if (!getMuxTokenId()) return;
 
   await fetch(`https://api.mux.com/video/v1/live-streams/${muxStreamId}`, {
     method: 'DELETE',
@@ -98,7 +98,7 @@ export async function deleteMuxStream(muxStreamId: string): Promise<void> {
 
 // ── Get VOD asset from a completed stream ──────────────────────────
 export async function getMuxVOD(muxStreamId: string): Promise<MuxVOD | null> {
-  if (!MUX_TOKEN_ID) return null;
+  if (!getMuxTokenId()) return null;
 
   const response = await fetch(`https://api.mux.com/video/v1/live-streams/${muxStreamId}`, {
     headers: { 'Authorization': muxAuthHeader() },
@@ -129,16 +129,29 @@ export async function getMuxVOD(muxStreamId: string): Promise<MuxVOD | null> {
   };
 }
 
+// ── List currently active Mux live streams (native fetch, no extra SDK) ──
+export async function listActiveMuxStreams(): Promise<any[]> {
+  if (!getMuxTokenId() || !getMuxTokenSecret()) return [];
+  const res = await fetch('https://api.mux.com/video/v1/live-streams?limit=50', {
+    headers: { 'Authorization': muxAuthHeader() },
+  });
+  if (!res.ok) return [];
+  const json = await res.json() as any;
+  return (json.data || []).filter((s: any) => s.status === 'active');
+}
+
 // ── Verify Mux webhook signature ───────────────────────────────────
 export function verifyMuxWebhook(rawBody: string, signatureHeader: string): boolean {
-  if (!MUX_WEBHOOK_SECRET) return true; // skip verification if not configured
+  const secret = getMuxWebhookSecret();
+  if (!secret) return true; // skip verification if not configured
 
   try {
-    const [timestampPart, signaturePart] = signatureHeader.split(',');
-    const timestamp  = timestampPart.split('=')[1];
-    const signature  = signaturePart.split('=')[1];
+    const parts = signatureHeader.split(',');
+    const timestamp = parts.find(p => p.startsWith('t='))?.split('=')[1];
+    const signature = parts.find(p => p.startsWith('v1='))?.split('=')[1];
+    if (!timestamp || !signature) return false;
     const payload    = `${timestamp}.${rawBody}`;
-    const expected   = crypto.createHmac('sha256', MUX_WEBHOOK_SECRET).update(payload).digest('hex');
+    const expected   = crypto.createHmac('sha256', secret).update(payload).digest('hex');
     return crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));
   } catch {
     return false;
@@ -147,5 +160,5 @@ export function verifyMuxWebhook(rawBody: string, signatureHeader: string): bool
 
 // ── Check if Mux is configured ─────────────────────────────────────
 export function isMuxConfigured(): boolean {
-  return Boolean(MUX_TOKEN_ID && MUX_TOKEN_SECRET);
+  return Boolean(getMuxTokenId() && getMuxTokenSecret());
 }

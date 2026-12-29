@@ -17,5 +17,6 @@ export declare function createMuxStream(title: string): Promise<MuxStream>;
 export declare function endMuxStream(muxStreamId: string): Promise<void>;
 export declare function deleteMuxStream(muxStreamId: string): Promise<void>;
 export declare function getMuxVOD(muxStreamId: string): Promise<MuxVOD | null>;
+export declare function listActiveMuxStreams(): Promise<any[]>;
 export declare function verifyMuxWebhook(rawBody: string, signatureHeader: string): boolean;
 export declare function isMuxConfigured(): boolean;

@@ -1,8 +1,31 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
+const app_1 = require("firebase-admin/app");
+const firestore_1 = require("firebase-admin/firestore");
+const path_1 = __importDefault(require("path"));
+const fs_1 = __importDefault(require("fs"));
 const auth_middleware_1 = require("../middleware/auth.middleware");
 const mux_service_1 = require("../services/mux-service");
+function getFirestore() {
+    try {
+        if (!(0, app_1.getApps)().length) {
+            const saPath = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_PATH || path_1.default.join(__dirname, '../../serviceAccountKey.json');
+            if (fs_1.default.existsSync(saPath))
+                (0, app_1.initializeApp)({ credential: (0, app_1.cert)(require(saPath)) });
+            else
+                (0, app_1.initializeApp)({ credential: (0, app_1.applicationDefault)() });
+        }
+        return (0, firestore_1.getFirestore)();
+    }
+    catch (err) {
+        console.warn('[streaming] Firestore init failed:', err?.message);
+        return null;
+    }
+}
 const router = (0, express_1.Router)();
 router.post('/create', auth_middleware_1.authMiddleware, async (req, res) => {
     try {
@@ -76,16 +99,53 @@ router.post('/webhook/mux', async (req, res) => {
         }
         const event = Buffer.isBuffer(req.body) ? JSON.parse(rawBody) : req.body;
         console.log(`[mux-webhook] Event: ${event.type} | Stream: ${event.data?.id}`);
-        switch (event.type) {
-            case 'video.live_stream.active':
-                break;
-            case 'video.live_stream.idle':
-                break;
-            case 'video.asset.ready':
-                console.log(`[mux-webhook] VOD ready: assetId=${event.data?.id}`);
-                break;
-            default:
-                break;
+        const db = getFirestore();
+        const muxStreamId = event.data?.live_stream_id || event.data?.id;
+        if (db && muxStreamId) {
+            const snap = await db.collection('streams').where('muxStreamId', '==', muxStreamId).limit(3).get();
+            if (!snap.empty) {
+                const batch = db.batch();
+                if (event.type === 'video.live_stream.active') {
+                    const playbackId = event.data?.playback_ids?.[0]?.id;
+                    snap.docs.forEach((docSnap) => {
+                        batch.update(docSnap.ref, {
+                            status: 'live',
+                            isLive: true,
+                            muxStatus: 'active',
+                            ...(playbackId ? { playbackId, streamUrl: `https://stream.mux.com/${playbackId}.m3u8` } : {}),
+                            updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                        });
+                    });
+                    await batch.commit();
+                }
+                else if (event.type === 'video.live_stream.idle' || event.type === 'video.live_stream.disabled') {
+                    snap.docs.forEach((docSnap) => {
+                        batch.update(docSnap.ref, {
+                            status: 'ended',
+                            isLive: false,
+                            muxStatus: 'idle',
+                            endedAt: firestore_1.FieldValue.serverTimestamp(),
+                            updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                        });
+                    });
+                    await batch.commit();
+                }
+                else if (event.type === 'video.asset.ready') {
+                    const vodPlaybackId = event.data?.playback_ids?.[0]?.id || '';
+                    const vodUrl = vodPlaybackId ? `https://stream.mux.com/${vodPlaybackId}.m3u8` : '';
+                    snap.docs.forEach((docSnap) => {
+                        batch.update(docSnap.ref, {
+                            vodAssetId: event.data?.id || null,
+                            vodPlaybackId,
+                            vodUrl,
+                            durationSeconds: Math.round(event.data?.duration || 0),
+                            updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                        });
+                    });
+                    await batch.commit();
+                    console.log(`[mux-webhook] VOD saved for muxStreamId=${muxStreamId}: ${vodUrl}`);
+                }
+            }
         }
         return res.json({ received: true });
     }
@@ -94,77 +154,28 @@ router.post('/webhook/mux', async (req, res) => {
         return res.status(500).json({ error: 'Webhook processing failed' });
     }
 });
-router.get('/active', async (req, res) => {
+router.get('/active', async (_req, res) => {
     try {
         if (!(0, mux_service_1.isMuxConfigured)()) {
             return res.json({
                 success: true,
-                data: {
-                    streams: [],
-                    total: 0,
-                    source: 'demo',
-                    message: 'Mux not configured — no live streams available',
-                },
+                data: { streams: [], total: 0, source: 'unconfigured' },
             });
         }
-        const Mux = require('@mux/mux-node');
-        const muxClient = new Mux(process.env.MUX_TOKEN_ID, process.env.MUX_TOKEN_SECRET);
-        const { data: liveStreams } = await muxClient.video.liveStreams.list({
-            status: 'active',
-        });
-        const streams = (liveStreams || []).map((s) => ({
+        const liveStreams = await (0, mux_service_1.listActiveMuxStreams)();
+        const streams = liveStreams.map((s) => ({
             id: s.id,
             playbackId: s.playback_ids?.[0]?.id || null,
-            thumbnailUrl: s.playback_ids?.[0]?.id
-                ? `https://image.mux.com/${s.playback_ids[0].id}/thumbnail.jpg?time=0`
-                : null,
-            streamKey: undefined,
+            playbackUrl: s.playback_ids?.[0]?.id ? `https://stream.mux.com/${s.playback_ids[0].id}.m3u8` : null,
+            thumbnailUrl: s.playback_ids?.[0]?.id ? `https://image.mux.com/${s.playback_ids[0].id}/thumbnail.jpg?time=0` : null,
             status: s.status,
             createdAt: s.created_at,
-            latencyMode: s.latency_mode || 'standard',
-            reconnectWindow: s.reconnect_window || 60,
-            maxContinuousDuration: s.max_continuous_duration || 43200,
-            title: s.passthrough ? (() => {
-                try {
-                    return JSON.parse(s.passthrough).title;
-                }
-                catch {
-                    return null;
-                }
-            })() : null,
-            userId: s.passthrough ? (() => {
-                try {
-                    return JSON.parse(s.passthrough).userId;
-                }
-                catch {
-                    return null;
-                }
-            })() : null,
-            category: s.passthrough ? (() => {
-                try {
-                    return JSON.parse(s.passthrough).category;
-                }
-                catch {
-                    return null;
-                }
-            })() : null,
         }));
-        return res.json({
-            success: true,
-            data: {
-                streams,
-                total: streams.length,
-                source: 'mux',
-            },
-        });
+        return res.json({ success: true, data: { streams, total: streams.length, source: 'mux' } });
     }
     catch (err) {
         console.error('[streaming/active]', err.message);
-        return res.status(500).json({
-            success: false,
-            error: 'Failed to fetch active streams',
-            detail: process.env.NODE_ENV === 'development' ? err.message : undefined,
-        });
+        return res.status(500).json({ success: false, error: 'Failed to fetch active streams' });
     }
 });
 router.get('/status', (req, res) => {

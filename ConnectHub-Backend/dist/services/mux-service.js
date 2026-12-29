@@ -7,18 +7,19 @@ exports.createMuxStream = createMuxStream;
 exports.endMuxStream = endMuxStream;
 exports.deleteMuxStream = deleteMuxStream;
 exports.getMuxVOD = getMuxVOD;
+exports.listActiveMuxStreams = listActiveMuxStreams;
 exports.verifyMuxWebhook = verifyMuxWebhook;
 exports.isMuxConfigured = isMuxConfigured;
 const crypto_1 = __importDefault(require("crypto"));
-const MUX_TOKEN_ID = process.env.MUX_TOKEN_ID || '';
-const MUX_TOKEN_SECRET = process.env.MUX_TOKEN_SECRET || '';
-const MUX_WEBHOOK_SECRET = process.env.MUX_WEBHOOK_SIGNING_SECRET || '';
+const getMuxTokenId = () => process.env.MUX_TOKEN_ID || '';
+const getMuxTokenSecret = () => process.env.MUX_TOKEN_SECRET || '';
+const getMuxWebhookSecret = () => process.env.MUX_WEBHOOK_SIGNING_SECRET || '';
 function muxAuthHeader() {
-    const encoded = Buffer.from(`${MUX_TOKEN_ID}:${MUX_TOKEN_SECRET}`).toString('base64');
+    const encoded = Buffer.from(`${getMuxTokenId()}:${getMuxTokenSecret()}`).toString('base64');
     return `Basic ${encoded}`;
 }
 async function createMuxStream(title) {
-    if (!MUX_TOKEN_ID || !MUX_TOKEN_SECRET) {
+    if (!getMuxTokenId() || !getMuxTokenSecret()) {
         throw new Error('Mux credentials not configured. Set MUX_TOKEN_ID and MUX_TOKEN_SECRET in .env');
     }
     const response = await fetch('https://api.mux.com/video/v1/live-streams', {
@@ -53,7 +54,7 @@ async function createMuxStream(title) {
     };
 }
 async function endMuxStream(muxStreamId) {
-    if (!MUX_TOKEN_ID)
+    if (!getMuxTokenId())
         return;
     await fetch(`https://api.mux.com/video/v1/live-streams/${muxStreamId}/complete`, {
         method: 'PUT',
@@ -61,7 +62,7 @@ async function endMuxStream(muxStreamId) {
     });
 }
 async function deleteMuxStream(muxStreamId) {
-    if (!MUX_TOKEN_ID)
+    if (!getMuxTokenId())
         return;
     await fetch(`https://api.mux.com/video/v1/live-streams/${muxStreamId}`, {
         method: 'DELETE',
@@ -69,7 +70,7 @@ async function deleteMuxStream(muxStreamId) {
     });
 }
 async function getMuxVOD(muxStreamId) {
-    if (!MUX_TOKEN_ID)
+    if (!getMuxTokenId())
         return null;
     const response = await fetch(`https://api.mux.com/video/v1/live-streams/${muxStreamId}`, {
         headers: { 'Authorization': muxAuthHeader() },
@@ -96,15 +97,29 @@ async function getMuxVOD(muxStreamId) {
         status: asset.status,
     };
 }
+async function listActiveMuxStreams() {
+    if (!getMuxTokenId() || !getMuxTokenSecret())
+        return [];
+    const res = await fetch('https://api.mux.com/video/v1/live-streams?limit=50', {
+        headers: { 'Authorization': muxAuthHeader() },
+    });
+    if (!res.ok)
+        return [];
+    const json = await res.json();
+    return (json.data || []).filter((s) => s.status === 'active');
+}
 function verifyMuxWebhook(rawBody, signatureHeader) {
-    if (!MUX_WEBHOOK_SECRET)
+    const secret = getMuxWebhookSecret();
+    if (!secret)
         return true;
     try {
-        const [timestampPart, signaturePart] = signatureHeader.split(',');
-        const timestamp = timestampPart.split('=')[1];
-        const signature = signaturePart.split('=')[1];
+        const parts = signatureHeader.split(',');
+        const timestamp = parts.find(p => p.startsWith('t='))?.split('=')[1];
+        const signature = parts.find(p => p.startsWith('v1='))?.split('=')[1];
+        if (!timestamp || !signature)
+            return false;
         const payload = `${timestamp}.${rawBody}`;
-        const expected = crypto_1.default.createHmac('sha256', MUX_WEBHOOK_SECRET).update(payload).digest('hex');
+        const expected = crypto_1.default.createHmac('sha256', secret).update(payload).digest('hex');
         return crypto_1.default.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));
     }
     catch {
@@ -112,6 +127,6 @@ function verifyMuxWebhook(rawBody, signatureHeader) {
     }
 }
 function isMuxConfigured() {
-    return Boolean(MUX_TOKEN_ID && MUX_TOKEN_SECRET);
+    return Boolean(getMuxTokenId() && getMuxTokenSecret());
 }
 //# sourceMappingURL=mux-service.js.map

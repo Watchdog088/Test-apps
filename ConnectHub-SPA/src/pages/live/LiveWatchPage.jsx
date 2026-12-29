@@ -22,6 +22,7 @@ import {
   where, getDocs, limit,
 } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
+import { joinViewerWebRTCBroadcast } from '@/services/live-webrtc-signaling';
 import useAppStore from '@store/useAppStore';
 
 const GIFT_AMOUNTS = [10, 50, 100, 500];
@@ -180,8 +181,9 @@ export default function LiveWatchPage() {
   const [guestStream, setGuestStream] = useState(null);
   const guestVideoRef = useRef(null);
 
-  const isStreamer = stream?.uid === uid;
+  const isStreamer = stream?.uid === uid || stream?.hostId === uid;
   const fmt = n => n >= 1000 ? `${(n/1000).toFixed(1)}K` : String(n || 0);
+  const viewerRtcRef = useRef(null);
 
   // Load stream doc — BUG-OPEN-04 FIX: also set reactions here to eliminate double listener
   useEffect(() => {
@@ -199,25 +201,64 @@ export default function LiveWatchPage() {
     return () => unsub();
   }, [streamId]);
 
-  // C-1: HLS.js — load CDN dynamically, fall back to native for Safari
+  // C-1 + WebRTC: Play Mux HLS (.m3u8) when active/VOD, OR join live in-browser WebRTC broadcast
   useEffect(() => {
-    if (!stream?.streamUrl || !videoRef.current) return;
+    if (!stream || !videoRef.current) return;
     const video = videoRef.current;
+
+    const playbackUrl = stream.status === 'ended'
+      ? (stream.vodUrl || null)
+      : (stream.muxStatus === 'active' || stream.broadcastMode === 'rtmp' ? stream.streamUrl : null);
+
+    // Mode A: In-browser live WebRTC stream (host streaming directly from webcam)
+    if (!playbackUrl && stream.status === 'live' && uid && !isStreamer) {
+      let active = true;
+      joinViewerWebRTCBroadcast(
+        streamId,
+        uid,
+        (remoteStream) => {
+          if (!active || !videoRef.current) return;
+          setVideoError(false);
+          setReconnecting(false);
+          videoRef.current.srcObject = remoteStream;
+          videoRef.current.play().catch(() => {});
+        },
+        (state) => {
+          if (!active) return;
+          if (state === 'connecting') setReconnecting(true);
+          else if (state === 'connected') { setReconnecting(false); setVideoError(false); }
+          else if (state === 'failed') setVideoError(true);
+        }
+      ).then((handle) => {
+        if (!active) handle.stop();
+        else viewerRtcRef.current = handle;
+      }).catch(() => {});
+
+      return () => {
+        active = false;
+        viewerRtcRef.current?.stop?.();
+        viewerRtcRef.current = null;
+        if (videoRef.current) videoRef.current.srcObject = null;
+      };
+    }
+
+    // Mode B: Mux HLS (.m3u8) live or VOD playback via hls.js
+    const urlToPlay = playbackUrl || stream.streamUrl;
+    if (!urlToPlay) return;
 
     const setupHls = (Hls) => {
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
-      const isHlsUrl = stream.streamUrl.includes('.m3u8');
+      const isHlsUrl = urlToPlay.includes('.m3u8');
       if (isHlsUrl && Hls.isSupported()) {
         const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
-        hls.loadSource(stream.streamUrl);
+        hls.loadSource(urlToPlay);
         hls.attachMedia(video);
         hls.on(Hls.Events.ERROR, (_, data) => { if (data.fatal) handleVideoError(); });
         hlsRef.current = hls;
       } else if (isHlsUrl && video.canPlayType('application/vnd.apple.mpegurl')) {
-        // Safari native HLS
-        video.src = stream.streamUrl;
+        video.src = urlToPlay;
       } else {
-        video.src = stream.streamUrl;
+        video.src = urlToPlay;
       }
       video.play().catch(() => {});
     };
@@ -225,7 +266,6 @@ export default function LiveWatchPage() {
     if (window.Hls) {
       setupHls(window.Hls);
     } else {
-      // Load hls.js from CDN
       const existing = document.getElementById('hlsjs-cdn');
       if (existing) {
         existing.onload = () => setupHls(window.Hls);
@@ -235,14 +275,14 @@ export default function LiveWatchPage() {
       script.id = 'hlsjs-cdn';
       script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js';
       script.onload = () => setupHls(window.Hls);
-      script.onerror = () => { video.src = stream.streamUrl; video.play().catch(() => {}); };
+      script.onerror = () => { video.src = urlToPlay; video.play().catch(() => {}); };
       document.head.appendChild(script);
     }
 
     return () => {
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
     };
-  }, [stream?.streamUrl]);
+  }, [stream?.streamUrl, stream?.vodUrl, stream?.muxStatus, stream?.broadcastMode, stream?.status, streamId, uid, isStreamer]);
 
   // Load chat messages
   useEffect(() => {

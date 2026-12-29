@@ -238,6 +238,38 @@ service cloud.firestore {
           isAdmin()
         );
       }
+
+      match /polls/{pollId} {
+        allow read: if isAuth();
+        allow create, update: if isAuth();
+        allow delete: if isAuth() && (
+          get(/databases/$(database)/documents/streams/$(streamId)).data.get('uid', '') == request.auth.uid ||
+          get(/databases/$(database)/documents/streams/$(streamId)).data.get('hostId', '') == request.auth.uid ||
+          isAdmin()
+        );
+      }
+
+      match /webrtcSignals/{viewerUid} {
+        allow read, write: if isAuth() && (
+          request.auth.uid == viewerUid ||
+          get(/databases/$(database)/documents/streams/$(streamId)).data.get('uid', '') == request.auth.uid ||
+          get(/databases/$(database)/documents/streams/$(streamId)).data.get('hostId', '') == request.auth.uid ||
+          isAdmin()
+        );
+        match /{subCol}/{candId} {
+          allow read, write: if isAuth() && (
+            request.auth.uid == viewerUid ||
+            get(/databases/$(database)/documents/streams/$(streamId)).data.get('uid', '') == request.auth.uid ||
+            get(/databases/$(database)/documents/streams/$(streamId)).data.get('hostId', '') == request.auth.uid ||
+            isAdmin()
+          );
+        }
+      }
+    }
+
+    match /watchParties/{roomId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isAuth() && (resource.data.get('hostUid', '') == request.auth.uid || isAdmin());
     }
 
     match /livestreams/{streamId} {

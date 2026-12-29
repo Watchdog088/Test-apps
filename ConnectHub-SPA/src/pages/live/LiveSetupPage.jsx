@@ -20,7 +20,8 @@ import {
 } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, auth, storage } from '@/firebase/config';
-import { LivestreamWebRTC as livestreamWebRTC } from '@/services/livestream-webrtc';
+import apiClient from '@/services/api-client';
+import { startHostWebRTCBroadcast } from '@/services/live-webrtc-signaling';
 import useAppStore from '@store/useAppStore';
 
 const CATEGORIES = ['Gaming','Music','Just Chatting','Sports','Education','Art','Cooking','Tech','Fitness','Other'];
@@ -56,6 +57,8 @@ export default function LiveSetupPage() {
   const videoPreviewRef   = useRef(null);
   const statsIntervalRef  = useRef(null);
   const streamDocRef      = useRef(null);
+  const hostRtcRef        = useRef(null);
+  const muxStreamIdRef    = useRef(null);
   const thumbnailTakenRef = useRef(false);
   // BUG-OPEN-01: endStream ref so performRaid (defined above) can call it safely
   const endStreamRef      = useRef(null);
@@ -78,6 +81,8 @@ export default function LiveSetupPage() {
   const [quality,          setQuality]          = useState(null); // { label, color, bitrate, lossRate }
   const [showTemplates,    setShowTemplates]    = useState(false);
   const [viewerCount,      setViewerCount]      = useState(0);
+  const [muxInfo,          setMuxInfo]          = useState(null); // { muxStreamId, rtmpUrl, streamKey, playbackUrl }
+  const [showStreamKey,    setShowStreamKey]    = useState(false);
   // REC-5.7: Category emoji picker
   const [showCatPicker,    setShowCatPicker]    = useState(false);
   // REC-5.4: Guest invite
@@ -197,7 +202,7 @@ export default function LiveSetupPage() {
   const startQualityMonitoring = useCallback(() => {
     statsIntervalRef.current = setInterval(async () => {
       try {
-        const stats = await livestreamWebRTC.getStats?.();
+        const stats = await hostRtcRef.current?.getStats?.();
         if (!stats) return;
         let totalBitrate = 0;
         let packetsLost = 0;
@@ -251,20 +256,62 @@ export default function LiveSetupPage() {
     if (!camGranted) { showToast('Camera access required'); return; }
     setIsStarting(true);
     try {
-      // BUG-S04: Deduplicate tags
       const tags = [...new Set(tagsInput.split(',').map(t => t.trim().toLowerCase()).filter(Boolean))];
-      // Create Firestore stream doc
+      const catSlug = category.toLowerCase().replace(/\s+/g, '');
+
+      // 1. Provision real Mux live stream (RTMP ingest + HLS playback + auto VOD)
+      let mux = null;
+      try {
+        mux = await apiClient.post('/streaming/create', {
+          title: title.trim(),
+          category: catSlug,
+          tags,
+        });
+        if (mux?.muxStreamId) {
+          muxStreamIdRef.current = mux.muxStreamId;
+          setMuxInfo(mux);
+        }
+      } catch (muxErr) {
+        console.warn('[LiveSetup] Mux provisioning unavailable, using WebRTC browser broadcast:', muxErr?.message);
+      }
+
+      // 2. Create public Firestore stream doc (NEVER write streamKey to public doc!)
       const docRef = await addDoc(collection(db, 'streams'), {
-        uid, title: title.trim(), description: description.trim(),
-        category, tags, status: 'live',
-        startedAt: serverTimestamp(), viewerCount: 0,
+        uid,
+        hostId: uid,
+        userId: uid,
+        userName: auth.currentUser?.displayName || auth.currentUser?.email?.split('@')[0] || 'Streamer',
+        hostAvatar: auth.currentUser?.photoURL || null,
+        title: title.trim(),
+        description: description.trim(),
+        category: catSlug,
+        categoryLabel: category,
+        tags,
+        status: 'live',
+        isLive: true,
+        broadcastMode: 'browser',
+        muxStreamId: mux?.muxStreamId || null,
+        playbackId: mux?.playbackId || null,
+        streamUrl: mux?.playbackUrl || null,
+        muxStatus: mux ? 'idle' : null,
+        startedAt: serverTimestamp(),
+        viewerCount: 0,
         thumbnailUrl: null,
       });
       streamDocRef.current = docRef;
       setStreamId(docRef.id);
 
-      await livestreamWebRTC.startStream?.({ streamId: docRef.id });
+      // 3. Start real 1-to-many WebRTC webcam broadcast via Firestore signaling + TURN
+      const mediaStream = videoPreviewRef.current?.srcObject;
+      if (mediaStream) {
+        hostRtcRef.current = await startHostWebRTCBroadcast(docRef.id, mediaStream, (count) => {
+          setViewerCount(count);
+          updateDoc(docRef, { viewerCount: count }).catch(() => {});
+        });
+      }
+
       setIsStreaming(true);
+      isStreamingRef.current = true;
       startQualityMonitoring();
       captureAutoThumbnail(docRef.id);
       showToast('🔴 You are live!');
@@ -276,15 +323,21 @@ export default function LiveSetupPage() {
     }
   }, [title, description, category, tagsInput, uid, camGranted, showToast, startQualityMonitoring, captureAutoThumbnail]);
 
-  // BUG-S05: CRITICAL — destroy() cleans up camera LED + WebRTC
+  // BUG-S05: CRITICAL — clean up WebRTC, Mux stream, camera LED, and Firestore
   const endStream = useCallback(async () => {
     setIsStopping(true);
     try {
-      // Stop quality monitoring
       if (statsIntervalRef.current) { clearInterval(statsIntervalRef.current); statsIntervalRef.current = null; }
 
-      // BUG-S05: Destroy WebRTC + stop all camera tracks
-      await livestreamWebRTC.destroy?.();
+      // Tear down WebRTC peer connections & Firestore signaling listeners
+      hostRtcRef.current?.stop?.();
+      hostRtcRef.current = null;
+
+      // Signal Mux to complete live stream & trigger VOD generation
+      if (muxStreamIdRef.current) {
+        apiClient.put(`/streaming/${muxStreamIdRef.current}/end`, {}).catch(() => {});
+        muxStreamIdRef.current = null;
+      }
 
       // Stop preview video tracks (camera LED off)
       const video = videoPreviewRef.current;
@@ -296,12 +349,16 @@ export default function LiveSetupPage() {
       // Update Firestore
       if (streamDocRef.current) {
         await updateDoc(streamDocRef.current, {
-          status: 'ended', endedAt: serverTimestamp(),
+          status: 'ended',
+          isLive: false,
+          endedAt: serverTimestamp(),
         });
       }
 
       setIsStreaming(false);
+      isStreamingRef.current = false;
       setStreamId(null);
+      setMuxInfo(null);
       setQuality(null);
       thumbnailTakenRef.current = false;
       showToast('Stream ended');
@@ -518,6 +575,33 @@ export default function LiveSetupPage() {
           </>
         ) : (
           <div style={{ display:'flex', flexDirection:'column', gap:'8px' }}>
+            {/* Mux RTMP / OBS Stream Key panel (private to creator — never written to public Firestore) */}
+            {muxInfo?.streamKey && (
+              <div style={{ background:'#0f172a', border:'1px solid #334155', borderRadius:'12px', padding:'12px' }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'6px' }}>
+                  <span style={{ fontSize:'11px', fontWeight:700, color:'#a5b4fc', textTransform:'uppercase' }}>📡 OBS / RTMP Broadcast (Optional HD)</span>
+                  <button onClick={() => setShowStreamKey(v => !v)} style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'11px', cursor:'pointer' }}>
+                    {showStreamKey ? '🙈 Hide Key' : '👁 Show Key'}
+                  </button>
+                </div>
+                <div style={{ fontSize:'11px', color:'#94a3b8', marginBottom:'6px' }}>
+                  Browser webcam is live now. Want OBS/Streamlabs HD? Paste these into OBS:
+                </div>
+                <div style={{ display:'flex', gap:'6px', marginBottom:'6px' }}>
+                  <input readOnly value={muxInfo.rtmpUrl || 'rtmps://global-live.mux.com:443/app'}
+                    style={{ flex:1, background:'#1e293b', border:'1px solid #334155', borderRadius:'6px', padding:'6px 8px', color:'#e2e8f0', fontSize:'11px' }} />
+                  <button onClick={() => { navigator.clipboard?.writeText(muxInfo.rtmpUrl || 'rtmps://global-live.mux.com:443/app'); showToast('RTMP URL copied!'); }}
+                    style={{ background:'#334155', border:'none', borderRadius:'6px', padding:'6px 10px', color:'#f1f5f9', fontSize:'11px', fontWeight:700, cursor:'pointer' }}>Copy</button>
+                </div>
+                <div style={{ display:'flex', gap:'6px' }}>
+                  <input readOnly type={showStreamKey ? 'text' : 'password'} value={muxInfo.streamKey}
+                    style={{ flex:1, background:'#1e293b', border:'1px solid #334155', borderRadius:'6px', padding:'6px 8px', color:'#e2e8f0', fontSize:'11px' }} />
+                  <button onClick={() => { navigator.clipboard?.writeText(muxInfo.streamKey); showToast('Stream Key copied! Keep it private.'); }}
+                    style={{ background:'#6366f1', border:'none', borderRadius:'6px', padding:'6px 10px', color:'white', fontSize:'11px', fontWeight:700, cursor:'pointer' }}>Copy Key</button>
+                </div>
+              </div>
+            )}
+
             {/* Live controls */}
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'8px' }}>
               <button onClick={() => navigate(`/live/watch/${streamId}`)}
