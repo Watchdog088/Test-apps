@@ -46,7 +46,7 @@ const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET |
 const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '';
 
 // ─── Stripe backend proxy ────────────────────────────────────────────────────
-const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.connecthub.com/v1';
+const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.lynkapp.net/api/v1';
 
 // ─── OneSignal ───────────────────────────────────────────────────────────────
 const ONESIGNAL_APP_ID  = import.meta.env.VITE_ONESIGNAL_APP_ID  || '00c74474-9140-4f10-b8a9-a94e836e43ac';

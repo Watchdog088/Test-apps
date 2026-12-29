@@ -9,7 +9,7 @@
 import { getAuth } from 'firebase/auth';
 
 // ─── Base URL ──────────────────────────────────────────────────────────────
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lynkapp.net/api';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.lynkapp.net/api/v1';
 
 // ─── Core fetch wrapper ────────────────────────────────────────────────────
 async function request(method, path, body = null, requiresAuth = true) {

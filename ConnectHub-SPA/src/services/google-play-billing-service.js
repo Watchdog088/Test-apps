@@ -172,8 +172,8 @@ async function verifyPurchaseWithBackend({ productId, transactionId, purchaseTok
 
     if (!apiRequest) {
       // Fallback: direct fetch to backend
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'https://api.lynkapp.com';
-      const response = await fetch(`${backendUrl}/api/billing/verify-purchase`, {
+      const backendUrl = import.meta.env.VITE_API_BASE_URL || 'https://api.lynkapp.net/api/v1';
+      const response = await fetch(`${backendUrl}/billing/verify-purchase`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ productId, transactionId, purchaseToken, userId, platform }),

@@ -11,6 +11,8 @@
       "lynkapp-c7db1.firebaseapp.com",
       "*.lynkapp.com",
       "lynkapp.com",
+      "*.lynkapp.net",
+      "lynkapp.net",
       "*.firebase.google.com",
       "*.googleapis.com",
       "*.firebaseio.com",
