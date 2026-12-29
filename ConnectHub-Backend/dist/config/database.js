@@ -6,15 +6,15 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.prisma = exports.closeDB = exports.getDB = exports.connectDB = void 0;
 const client_1 = require("@prisma/client");
 const logger_1 = __importDefault(require("./logger"));
-let prisma;
+const prisma = new client_1.PrismaClient({
+    log: process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['error'],
+});
+exports.prisma = prisma;
 const connectDB = async () => {
     try {
-        exports.prisma = prisma = new client_1.PrismaClient({
-            log: process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['error'],
-        });
         await prisma.$connect();
         await prisma.$queryRaw `SELECT 1`;
-        logger_1.default.info('✅ Database connected successfully (SQLite with Prisma)');
+        logger_1.default.info('✅ Database connected successfully (PostgreSQL with Prisma)');
     }
     catch (error) {
         logger_1.default.error('❌ Database connection error:', error);
@@ -23,17 +23,12 @@ const connectDB = async () => {
 };
 exports.connectDB = connectDB;
 const getDB = () => {
-    if (!prisma) {
-        throw new Error('Database not initialized. Call connectDB first.');
-    }
     return prisma;
 };
 exports.getDB = getDB;
 const closeDB = async () => {
-    if (prisma) {
-        await prisma.$disconnect();
-        logger_1.default.info('✅ Database connection closed');
-    }
+    await prisma.$disconnect();
+    logger_1.default.info('✅ Database connection closed');
 };
 exports.closeDB = closeDB;
 //# sourceMappingURL=database.js.map
