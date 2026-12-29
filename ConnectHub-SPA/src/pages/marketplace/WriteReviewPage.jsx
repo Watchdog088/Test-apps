@@ -13,7 +13,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { submitReviewToFirestore, uploadPhotos } from '../../services/marketplace-backend-service.js';
+import { submitReviewToFirestore, uploadPhotos, getOrderByIdFromFirestore } from '../../services/marketplace-backend-service.js';
+import { auth } from '@fb/config';
 
 const REVIEW_TAGS = ['Fast shipping', 'As described', 'Great quality', 'Excellent seller', 'Well packaged', 'Would buy again', 'Great deal', 'Authentic item'];
 
@@ -53,13 +54,19 @@ export default function WriteReviewPage() {
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2800); };
 
-  // Load order from localStorage
+  // Load order from Firestore (with localStorage cache fallback)
   useEffect(() => {
-    try {
-      const orders = JSON.parse(localStorage.getItem('mkt_orders') || '[]');
-      const found  = orders.find(o => o.id === orderId);
-      setOrder(found || null);
-    } catch {}
+    let cancelled = false;
+    (async () => {
+      const remote = await getOrderByIdFromFirestore(orderId);
+      if (!cancelled && remote) { setOrder(remote); return; }
+      try {
+        const orders = JSON.parse(localStorage.getItem('mkt_orders') || '[]');
+        const found = orders.find(o => o.id === orderId);
+        if (!cancelled) setOrder(found || null);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
   }, [orderId]);
 
   function toggleTag(tag) {
@@ -97,7 +104,7 @@ export default function WriteReviewPage() {
       text: reviewText.trim(),
       tags: Array.from(selectedTags),
       photoUrls: photos,
-      reviewer: 'You',
+      reviewer: auth?.currentUser?.displayName || 'Verified Buyer',
       time: 'just now',
       createdAt: new Date().toISOString(),
     };

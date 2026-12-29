@@ -23,6 +23,7 @@ import {
   serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 // ─── Firebase init (re-use existing app if already initialised) ──────────────
 const FB_CONFIG = {
@@ -35,8 +36,9 @@ const FB_CONFIG = {
 };
 
 const firebaseApp = getApps().length ? getApps()[0] : initializeApp(FB_CONFIG);
-const db   = getFirestore(firebaseApp);
-const auth = getAuth(firebaseApp);
+const db      = getFirestore(firebaseApp);
+const auth    = getAuth(firebaseApp);
+const storage = getStorage(firebaseApp);
 
 // ─── Cloudinary ──────────────────────────────────────────────────────────────
 const CLOUDINARY_CLOUD_NAME    = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME    || 'do6ue7mgf';
@@ -151,8 +153,18 @@ export async function uploadPhotos(files = [], onProgress = () => {}) {
       const data = await res.json();
       urls.push(data.secure_url);
     } catch {
-      // Fallback: keep blob URL for demo if Cloudinary not configured
-      urls.push(URL.createObjectURL(file));
+      // Fallback: upload to Firebase Storage so URLs persist across devices & reloads
+      try {
+        const userId = auth.currentUser?.uid || 'anon';
+        const safeName = (file.name || 'photo.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+        const pathRef = storageRef(storage, `marketplace/${userId}/${Date.now()}_${i}_${safeName}`);
+        await uploadBytes(pathRef, file);
+        const dlUrl = await getDownloadURL(pathRef);
+        urls.push(dlUrl);
+      } catch (storageErr) {
+        console.error('[Marketplace] Both Cloudinary & Firebase Storage upload failed:', storageErr);
+        throw new Error('Photo upload failed. Please try a smaller image or check your connection.');
+      }
     }
     onProgress(Math.round(((i + 1) / total) * 100));
   }
@@ -183,43 +195,134 @@ export async function loadCartFromFirestore(fallbackLocalStorage = []) {
   }
 }
 
-// ORDERS
+// ORDERS — unified top-level `marketplace_orders` collection (shared by buyers, sellers & Stripe webhooks)
 export async function saveOrderToFirestore(order) {
-  const userId = uid();
-  const ordersCol = collection(db, 'users', userId, 'marketplace_orders');
-  const docRef = await addDoc(ordersCol, { ...order, createdAt: serverTimestamp() });
-  return { ...order, firestoreId: docRef.id };
+  const user = auth.currentUser;
+  const buyerId = order.buyerId || user?.uid;
+  if (!buyerId) throw new Error('Sign in required to save order');
+
+  const items = Array.isArray(order.items) ? order.items : [];
+  const sellerIds = Array.from(new Set(
+    items.map(i => i.sellerId).filter(Boolean).concat(order.sellerId ? [order.sellerId] : [])
+  ));
+  const payload = {
+    ...order,
+    buyerId,
+    buyerName: order.buyerName || user?.displayName || user?.email?.split('@')[0] || 'Buyer',
+    sellerId: order.sellerId || sellerIds[0] || '',
+    sellerIds,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  const docId = order.id || `ORD-${Date.now()}`;
+  const orderRef = doc(db, 'marketplace_orders', docId);
+  await setDoc(orderRef, payload, { merge: true });
+  return { ...payload, id: docId, firestoreId: docId };
 }
 
 export async function loadOrdersFromFirestore(fallback = []) {
   try {
-    const userId = uid();
+    const userId = auth.currentUser?.uid;
+    if (!userId) return fallback;
     const snap = await getDocs(
-      query(collection(db, 'users', userId, 'marketplace_orders'), orderBy('createdAt', 'desc'))
+      query(collection(db, 'marketplace_orders'), where('buyerId', '==', userId), limit(50))
     );
-    if (snap.empty) return fallback;
-    return snap.docs.map(d => ({ ...d.data(), firestoreId: d.id }));
-  } catch {
+    const list = snap.docs
+      .map(d => ({ ...d.data(), id: d.id, firestoreId: d.id }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    return list.length ? list : fallback;
+  } catch (e) {
+    console.warn('[Marketplace] loadOrdersFromFirestore error:', e);
     return fallback;
   }
 }
 
-export async function updateOrderStatusInFirestore(firestoreId, status) {
+export async function loadSellerOrdersFromFirestore() {
   try {
-    const userId = uid();
-    const ref = doc(db, 'users', userId, 'marketplace_orders', firestoreId);
-    await updateDoc(ref, { status, updatedAt: serverTimestamp() });
+    const userId = auth.currentUser?.uid;
+    if (!userId) return [];
+    const [byArr, bySingle] = await Promise.all([
+      getDocs(query(collection(db, 'marketplace_orders'), where('sellerIds', 'array-contains', userId), limit(50))).catch(() => ({ docs: [] })),
+      getDocs(query(collection(db, 'marketplace_orders'), where('sellerId', '==', userId), limit(50))).catch(() => ({ docs: [] })),
+    ]);
+    const map = new Map();
+    [...byArr.docs, ...bySingle.docs].forEach(d => map.set(d.id, { ...d.data(), id: d.id, firestoreId: d.id }));
+    return Array.from(map.values()).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
   } catch (e) {
-    console.warn('updateOrderStatus failed', e);
+    console.warn('[Marketplace] loadSellerOrdersFromFirestore error:', e);
+    return [];
   }
 }
 
-export async function cancelOrderInFirestore(firestoreId) {
+export async function getOrderByIdFromFirestore(orderId) {
   try {
-    const userId = uid();
-    await deleteDoc(doc(db, 'users', userId, 'marketplace_orders', firestoreId));
+    if (!orderId) return null;
+    const snap = await getDoc(doc(db, 'marketplace_orders', orderId));
+    return snap.exists() ? { ...snap.data(), id: snap.id, firestoreId: snap.id } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function updateOrderStatusInFirestore(orderId, status, extra = {}) {
+  try {
+    const ref = doc(db, 'marketplace_orders', orderId);
+    await updateDoc(ref, { status, ...extra, updatedAt: serverTimestamp() });
+    return true;
+  } catch (e) {
+    console.warn('updateOrderStatus failed', e);
+    return false;
+  }
+}
+
+export async function cancelOrderInFirestore(orderId) {
+  try {
+    await updateDoc(doc(db, 'marketplace_orders', orderId), { status: 'Cancelled', updatedAt: serverTimestamp() });
+    return true;
   } catch (e) {
     console.warn('cancelOrder failed', e);
+    return false;
+  }
+}
+
+export async function getMyListingsFromFirestore(targetUid = null) {
+  try {
+    const userId = targetUid || auth.currentUser?.uid;
+    if (!userId) return [];
+    const snap = await getDocs(
+      query(collection(db, 'marketplace_listings'), where('sellerId', '==', userId), limit(50))
+    );
+    return snap.docs
+      .map(d => ({ ...d.data(), id: d.id }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  } catch (e) {
+    console.warn('[Marketplace] getMyListingsFromFirestore error:', e);
+    return [];
+  }
+}
+
+export async function getListingByIdFromFirestore(listingId) {
+  try {
+    if (!listingId) return null;
+    const snap = await getDoc(doc(db, 'marketplace_listings', String(listingId)));
+    return snap.exists() ? { ...snap.data(), id: snap.id } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getListingReviewsFromFirestore(listingId) {
+  try {
+    if (!listingId) return [];
+    const snap = await getDocs(
+      query(collection(db, 'marketplace_listings', String(listingId), 'reviews'), limit(50))
+    );
+    return snap.docs
+      .map(d => ({ ...d.data(), id: d.id }))
+      .sort((a, b) => (b.submittedAt?.seconds || 0) - (a.submittedAt?.seconds || 0));
+  } catch {
+    return [];
   }
 }
 
@@ -462,22 +565,35 @@ export function getTrackingLink(trackingCode) {
 // Listings — write helpers (BE-01 companion)
 // ============================================================================
 export async function publishListing(listingData) {
-  try {
-    const userId = uid();
-    const col = collection(db, 'marketplace_listings');
-    const docRef = await addDoc(col, {
-      ...listingData,
-      sellerId: userId,
-      sold: false,
-      views: 0,
-      likes: 0,
-      createdAt: serverTimestamp(),
-    });
-    return { ...listingData, id: docRef.id, source: 'firestore' };
-  } catch {
-    // Fallback: return with temp id
-    return { ...listingData, id: Date.now(), source: 'local' };
-  }
+  const user = auth.currentUser;
+  const userId = user?.uid || uid();
+  const sellerName = listingData.seller || user?.displayName || user?.email?.split('@')[0] || 'LynkApp Seller';
+  const images = Array.isArray(listingData.images) && listingData.images.length
+    ? listingData.images
+    : (listingData.photoUrl ? [listingData.photoUrl] : []);
+  const payload = {
+    ...listingData,
+    desc: listingData.desc || listingData.description || '',
+    description: listingData.description || listingData.desc || '',
+    sellerId: userId,
+    seller: sellerName,
+    sellerName,
+    sellerPhoto: user?.photoURL || null,
+    images,
+    photoUrl: images[0] || listingData.photoUrl || '',
+    hasPhotos: images.length > 0,
+    sold: false,
+    status: 'active',
+    views: 0,
+    viewCount: 0,
+    likes: 0,
+    listedAt: new Date().toISOString(),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  const col = collection(db, 'marketplace_listings');
+  const docRef = await addDoc(col, payload);
+  return { ...payload, id: docRef.id, source: 'firestore' };
 }
 
 export async function updateListing(listingId, updates) {

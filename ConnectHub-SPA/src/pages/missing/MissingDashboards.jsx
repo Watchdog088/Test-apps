@@ -275,14 +275,33 @@ export function OrderDetailPage() {
 
   useEffect(() => {
     if (!orderId) return;
-    getDoc(doc(db, 'orders', orderId)).then(d => {
-      if (d.exists()) setOrder({ id: d.id, ...d.data() });
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    let cancelled = false;
+    (async () => {
+      try {
+        let snap = await getDoc(doc(db, 'marketplace_orders', orderId)).catch(() => null);
+        if (!snap?.exists?.()) {
+          snap = await getDoc(doc(db, 'orders', orderId)).catch(() => null);
+        }
+        if (!cancelled && snap?.exists?.()) {
+          setOrder({ id: snap.id, ...snap.data() });
+          setLoading(false);
+          return;
+        }
+        try {
+          const local = JSON.parse(localStorage.getItem('mkt_orders') || '[]');
+          const found = local.find(o => o.id === orderId);
+          if (!cancelled && found) setOrder(found);
+        } catch {}
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [orderId]);
 
-  const steps = ['Order Placed', 'Payment Confirmed', 'Shipped', 'Out for Delivery', 'Delivered'];
-  const currentStep = order?.status === 'delivered' ? 4 : order?.status === 'shipped' ? 2 : order?.status === 'paid' ? 1 : 0;
+  const steps = ['Order Placed', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered'];
+  const statusLc = String(order?.status || '').toLowerCase();
+  const currentStep = statusLc === 'delivered' ? 4 : statusLc === 'out for delivery' ? 3 : (statusLc === 'shipped' || statusLc === 'in transit') ? 2 : (statusLc === 'confirmed' || statusLc === 'paid' || statusLc === 'packed') ? 1 : 0;
 
   if (loading) return <div style={{ ...S.page, display:'flex', alignItems:'center', justifyContent:'center' }}><div style={{ fontSize:32 }}>⏳</div></div>;
   if (!order) return <div style={{ ...S.page, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:10 }}>
@@ -318,28 +337,28 @@ export function OrderDetailPage() {
       </div>
 
       {/* Tracking */}
-      {order.trackingNumber && (
+      {(order.trackingCode || order.trackingNumber) && (
         <div style={S.card}>
           <div style={S.label}>Tracking Number</div>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-            <div style={{ ...S.value, fontSize:14 }}>{order.trackingNumber}</div>
-            <button style={S.outlineBtn} onClick={() => window.open(`https://www.google.com/search?q=${order.carrier}+tracking+${order.trackingNumber}`, '_blank')}>Track 🔗</button>
+            <div style={{ ...S.value, fontSize:14 }}>{order.trackingCode || order.trackingNumber}</div>
+            <button style={S.outlineBtn} onClick={() => window.open(`https://www.google.com/search?q=${encodeURIComponent((order.carrier || '') + ' tracking ' + (order.trackingCode || order.trackingNumber))}`, '_blank')}>Track 🔗</button>
           </div>
           {order.carrier && <div style={{ fontSize:13, color:'#666', marginTop:4 }}>Carrier: {order.carrier}</div>}
-          {order.estimatedDelivery && <div style={{ fontSize:13, color:'#22c55e', marginTop:4 }}>Est. Delivery: {order.estimatedDelivery}</div>}
+          {(order.deliveryEst || order.estimatedDelivery) && <div style={{ fontSize:13, color:'#22c55e', marginTop:4 }}>Est. Delivery: {order.deliveryEst || order.estimatedDelivery}</div>}
         </div>
       )}
 
       {/* Items */}
       <div style={S.sectionTitle}>Items Ordered</div>
       <div style={S.card}>
-        {(order.items||[{name: order.productName||'Item', quantity:1, price: order.amount}]).map((item,i) => (
+        {(order.items||[{title: order.productName||'Item', qty:1, price: order.total || order.amount}]).map((item,i) => (
           <div key={i} style={S.row}>
             <div>
-              <div style={{ fontWeight:600 }}>{item.name}</div>
-              <div style={{ fontSize:12, color:'#666' }}>Qty: {item.quantity||1}</div>
+              <div style={{ fontWeight:600 }}>{item.title || item.name}</div>
+              <div style={{ fontSize:12, color:'#666' }}>Qty: {item.qty || item.quantity || 1}</div>
             </div>
-            <div style={{ fontWeight:700, color:'#22c55e' }}>${item.price?.toFixed(2)||'0.00'}</div>
+            <div style={{ fontWeight:700, color:'#22c55e' }}>${Number(item.price || 0).toFixed(2)}</div>
           </div>
         ))}
         <div style={{ ...S.row, borderBottom:'none' }}>

@@ -290,15 +290,47 @@ router.post('/webhook/stripe', async (req, res) => {
                 const orderSnap = await db.collection('marketplace_orders').where('stripePaymentId', '==', pi.id).limit(5).get();
                 if (!orderSnap.empty) {
                     const batch = db.batch();
-                    orderSnap.docs.forEach((docSnap) => {
-                        batch.update(docSnap.ref, {
+                    for (const docSnap of orderSnap.docs) {
+                        const orderData = docSnap.data() || {};
+                        const updates = {
                             status: 'Confirmed',
                             paidAt: new Date().toISOString(),
                             paidAmountCents: pi.amount,
                             paymentCurrency: pi.currency,
                             updatedAt: firestore_1.FieldValue.serverTimestamp(),
-                        });
-                    });
+                        };
+                        if (!orderData.sellerCredited) {
+                            const items = Array.isArray(orderData.items) ? orderData.items : [];
+                            const sellerTotals = {};
+                            for (const it of items) {
+                                const sUid = it.sellerId || orderData.sellerId;
+                                const lineTotal = Number(it.price || 0) * Number(it.qty || 1);
+                                if (sUid && sUid !== 'anonymous' && lineTotal > 0) {
+                                    sellerTotals[sUid] = (sellerTotals[sUid] || 0) + lineTotal;
+                                }
+                                if (typeof it.id === 'string' && it.id.length > 10) {
+                                    batch.set(db.collection('marketplace_listings').doc(it.id), {
+                                        sold: true,
+                                        status: 'sold',
+                                        soldTo: orderData.buyerId || null,
+                                        soldAt: firestore_1.FieldValue.serverTimestamp(),
+                                    }, { merge: true });
+                                }
+                            }
+                            for (const [sUid, grossUsd] of Object.entries(sellerTotals)) {
+                                const netUsd = Math.round(grossUsd * 0.90 * 100) / 100;
+                                batch.set(db.collection('users').doc(sUid), {
+                                    availableEarningsUsd: firestore_1.FieldValue.increment(netUsd),
+                                    totalEarnings: firestore_1.FieldValue.increment(netUsd),
+                                    marketplaceSalesCount: firestore_1.FieldValue.increment(1),
+                                    updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                                }, { merge: true });
+                            }
+                            updates.sellerCredited = true;
+                            updates.platformFeePct = 10;
+                        }
+                        batch.update(docSnap.ref, updates);
+                    }
                     await batch.commit();
                     console.log(`[stripe-webhook] Updated ${orderSnap.size} marketplace order(s) → Confirmed (${pi.id})`);
                 }

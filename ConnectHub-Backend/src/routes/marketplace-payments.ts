@@ -63,13 +63,49 @@ async function updateOrderStatusByPaymentIntent(
     }
 
     const batch = db.batch();
-    snap.docs.forEach(docSnap => {
-      batch.update(docSnap.ref, {
+    for (const docSnap of snap.docs) {
+      const orderData = docSnap.data() || {};
+      const updates: Record<string, unknown> = {
         status,
         ...extra,
         updatedAt: FieldValue.serverTimestamp(),
-      });
-    });
+      };
+
+      // Idempotently credit seller(s) 90% of item subtotal when payment succeeds
+      if (status === 'Confirmed' && !orderData.sellerCredited) {
+        const items: any[] = Array.isArray(orderData.items) ? orderData.items : [];
+        const sellerTotals: Record<string, number> = {};
+        for (const it of items) {
+          const sUid = it.sellerId || orderData.sellerId;
+          const lineTotal = Number(it.price || 0) * Number(it.qty || 1);
+          if (sUid && sUid !== 'anonymous' && lineTotal > 0) {
+            sellerTotals[sUid] = (sellerTotals[sUid] || 0) + lineTotal;
+          }
+          // Mark Firestore listing sold if it looks like a Firestore doc ID
+          if (typeof it.id === 'string' && it.id.length > 10) {
+            batch.set(db.collection('marketplace_listings').doc(it.id), {
+              sold: true,
+              status: 'sold',
+              soldTo: orderData.buyerId || null,
+              soldAt: FieldValue.serverTimestamp(),
+            }, { merge: true });
+          }
+        }
+        for (const [sUid, grossUsd] of Object.entries(sellerTotals)) {
+          const netUsd = Math.round(grossUsd * 0.90 * 100) / 100; // 90% seller / 10% platform fee
+          batch.set(db.collection('users').doc(sUid), {
+            availableEarningsUsd: FieldValue.increment(netUsd),
+            totalEarnings: FieldValue.increment(netUsd),
+            marketplaceSalesCount: FieldValue.increment(1),
+            updatedAt: FieldValue.serverTimestamp(),
+          }, { merge: true });
+        }
+        updates.sellerCredited = true;
+        updates.platformFeePct = 10;
+      }
+
+      batch.update(docSnap.ref, updates);
+    }
     await batch.commit();
     console.log(`[Webhook] Updated ${snap.size} order(s) → status: ${status}`);
   } catch (err) {

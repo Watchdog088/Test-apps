@@ -9,12 +9,15 @@ import { uploadPhotos, publishListing } from '../../services/marketplace-backend
 const BLANK = { photoUrl:'', title:'', category:'', condition:'', description:'',
                 price:'', acceptsOffers:false, shipping:'standard', localPickup:false };
 
-export default function CreateListingWizard({ open, onClose }) {
+export default function CreateListingWizard({ open, onClose, onPublish }) {
   const [step, setStep]           = useState(1);
   const [draft, setDraft]         = useState(BLANK);
   const [published, setPublished] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishErr, setPublishErr] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadPct, setUploadPct] = useState(0);
+  const [uploadErr, setUploadErr] = useState('');
   const photoInputRef             = useRef(null);
 
   if (!open) return null;
@@ -100,13 +103,17 @@ export default function CreateListingWizard({ open, onClose }) {
                   const files = Array.from(e.target.files || []).slice(0, 8);
                   if (!files.length) return;
                   setUploading(true);
+                  setUploadErr('');
                   setUploadPct(0);
-                  // Immediate local preview from first file
-                  set('photoUrl', URL.createObjectURL(files[0]));
                   try {
                     const urls = await uploadPhotos(files, (pct) => setUploadPct(pct));
-                    if (urls?.[0]) set('photoUrl', urls[0]);
-                  } catch { /* keep blob URL as fallback */ }
+                    if (urls?.length) {
+                      set('photoUrl', urls[0]);
+                      set('images', urls);
+                    }
+                  } catch (err) {
+                    setUploadErr(err?.message || 'Photo upload failed — please try again.');
+                  }
                   setUploading(false);
                   setUploadPct(100);
                 }}
@@ -137,8 +144,13 @@ export default function CreateListingWizard({ open, onClose }) {
                 )}
               </div>
 
+              {uploadErr && (
+                <div style={{ color:'#ef4444', fontSize:'12px', marginBottom:'10px', background:'rgba(239,68,68,0.1)', padding:'8px 10px', borderRadius:'8px' }}>
+                  ⚠️ {uploadErr}
+                </div>
+              )}
               <div style={{ color:'#64748b', fontSize:'11px', marginBottom:'16px' }}>
-                Photos are uploaded securely via Cloudinary. First photo becomes the cover image.
+                Photos are uploaded securely via Cloudinary / Firebase Storage. First photo becomes the cover image.
               </div>
               <button style={{ ...S.nextBtn, opacity: uploading ? 0.5 : 1 }} disabled={uploading} onClick={() => setStep(2)}>
                 {uploading ? '⏳ Uploading…' : 'Next: Item Details →'}
@@ -265,27 +277,42 @@ export default function CreateListingWizard({ open, onClose }) {
                   {draft.description && <div style={{ fontSize:'13px', color:'#94a3b8', lineHeight:'1.5' }}>{draft.description.slice(0,120)}{draft.description.length > 120 ? '…' : ''}</div>}
                 </div>
               </div>
+              {publishErr && (
+                <div style={{ color:'#ef4444', fontSize:'12px', marginBottom:'12px', background:'rgba(239,68,68,0.1)', padding:'10px', borderRadius:'10px' }}>
+                  ⚠️ {publishErr}
+                </div>
+              )}
               <div style={S.row}>
                 <button style={S.backBtn} onClick={() => setStep(3)}>← Edit</button>
-                <button style={{ flex:2, background:'linear-gradient(135deg,#10b981,#6366f1)', border:'none', borderRadius:'14px', padding:'12px', color:'white', fontWeight:700, fontSize:'15px', cursor:'pointer' }}
+                <button
+                  disabled={publishing}
+                  style={{ flex:2, background:'linear-gradient(135deg,#10b981,#6366f1)', border:'none', borderRadius:'14px', padding:'12px', color:'white', fontWeight:700, fontSize:'15px', cursor: publishing ? 'default' : 'pointer', opacity: publishing ? 0.65 : 1 }}
                   onClick={async () => {
+                    setPublishing(true);
+                    setPublishErr('');
                     try {
-                      await publishListing({
-                        title: draft.title,
-                        description: draft.description,
+                      const created = await publishListing({
+                        title: draft.title.trim(),
+                        description: draft.description.trim(),
                         category: draft.category,
                         condition: draft.condition,
                         price: parseFloat(draft.price),
                         photoUrl: draft.photoUrl,
+                        images: draft.images || (draft.photoUrl ? [draft.photoUrl] : []),
                         acceptsOffers: draft.acceptsOffers,
                         shipping: draft.shipping,
-                        localPickup: draft.localPickup,
+                        localPickup: draft.shipping === 'local' || draft.shipping === 'both',
                         status: 'active',
                       });
-                    } catch { /* Firestore error — still show success */ }
-                    setPublished(true);
+                      onPublish?.(created);
+                      setPublished(true);
+                    } catch (err) {
+                      setPublishErr(err?.message || 'Failed to publish listing. Please sign in and try again.');
+                    } finally {
+                      setPublishing(false);
+                    }
                   }}>
-                  🚀 Publish Listing
+                  {publishing ? '⏳ Publishing…' : '🚀 Publish Listing'}
                 </button>
               </div>
             </>

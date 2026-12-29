@@ -64,6 +64,7 @@ import MapViewModal from './MapViewModal';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   getListings,
+  getMyListingsFromFirestore,
   uploadPhotos,
   syncCartToFirestore,
   loadCartFromFirestore,
@@ -405,13 +406,13 @@ export default function MarketplacePage() {
   const [filterOpen, setFilterOpen]     = useState(false);
   const [visibleCount, setVisibleCount] = useState(8);
 
-  // ── Data state ───────────────────────────────────
+  // ── Data state (live Firestore first; clean empty defaults for user-owned lists) ──
   const [browseListings, setBrowseListings] = useState(SEED_LISTINGS);
-  const [myListings, setMyListings]         = useState(INITIAL_MY_LISTINGS);
-  const [sellerChats, setSellerChats]       = useState(INITIAL_CHATS);
-  const [chatThreads, setChatThreads]       = useState(INITIAL_THREADS);
-  const [notifications, setNotifications]   = useState(INITIAL_NOTIFICATIONS);
-  const [wishlist, setWishlist]             = useState(new Set([2,5]));
+  const [myListings, setMyListings]         = useState([]);
+  const [sellerChats, setSellerChats]       = useState([]);
+  const [chatThreads, setChatThreads]       = useState({});
+  const [notifications, setNotifications]   = useState([]);
+  const [wishlist, setWishlist]             = useState(new Set());
   const [cart, setCart]                     = useState(loadCart);
   const [orders, setOrders]                 = useState(loadOrders);
   const [localReviews, setLocalReviews]     = useState(SEED_REVIEWS);
@@ -423,17 +424,21 @@ export default function MarketplacePage() {
   // ── Loading state ────────────────────────────────
   const [isLoading, setIsLoading] = useState(true);
 
-  // BE-01: load listings from Firestore, fallback to SEED_LISTINGS
-  // R2: load cart from Firestore on mount
-  // R3: load orders from Firestore on mount
+  // BE-01: load real Firestore listings (getListings returns { listings, source })
+  // R2: load cart, myListings, and orders from Firestore on mount
   // H1: request GPS location for distance filter
   useEffect(()=>{
     let cancelled = false;
-    // Load listings
-    getListings().then(data=>{
-      if (!cancelled && data && data.length) setBrowseListings(data);
+    getListings({}, SEED_LISTINGS).then(res=>{
+      const list = Array.isArray(res) ? res : res?.listings;
+      if (!cancelled && list && list.length) setBrowseListings(list);
     }).catch(()=>{}).finally(()=>{ if(!cancelled) setIsLoading(false); });
     const fallback = setTimeout(()=>{ if(!cancelled) setIsLoading(false); }, 1500);
+
+    // Load current user's own Firestore listings
+    getMyListingsFromFirestore().then(mine=>{
+      if (!cancelled && Array.isArray(mine)) setMyListings(mine);
+    }).catch(()=>{});
 
     // R2: sync cart from Firestore (overrides localStorage if Firestore has fresher data)
     loadCartFromFirestore().then(firestoreCart=>{
@@ -1638,10 +1643,12 @@ export default function MarketplacePage() {
               </div>
               {o.deliveryEst&&<div style={{fontSize:'11px',color:'#6366f1',marginTop:'4px'}}>🗓️ Est. delivery: {o.deliveryEst}</div>}
               {/* BE-09: Tracking link */}
-              <div style={{fontSize:'11px',color:'#64748b',marginTop:'2px'}}>
-                🔑 <a href={getTrackingLink(o.trackingCode)} target="_blank" rel="noopener noreferrer"
-                  style={{color:'#6366f1',textDecoration:'none'}}>{o.trackingCode}</a> · {o.placedAt}
-              </div>
+              {o.trackingCode && (
+                <div style={{fontSize:'11px',color:'#64748b',marginTop:'2px'}}>
+                  🔑 <a href={getTrackingLink(o.trackingCode)?.url || '#'} target="_blank" rel="noopener noreferrer"
+                    style={{color:'#6366f1',textDecoration:'none'}}>{o.trackingCode}</a> · {o.placedAt}
+                </div>
+              )}
               <div style={{display:'flex',gap:'8px',marginTop:'10px'}}>
                 {o.status!=='Delivered'&&(
                   <button onClick={()=>setCancelConfirm(o.id)} style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(239,68,68,0.1)',border:'1px solid #ef4444',color:'#fca5a5',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>Cancel</button>
@@ -2099,7 +2106,7 @@ export default function MarketplacePage() {
                   <span style={{fontWeight:800,fontSize:'20px',color:'#f1f5f9'}}>${cartTotal}</span>
                 </div>
                 <div style={{padding:'0 20px'}}>
-                  <button style={S.btn()} onClick={()=>{setCartOpen(false);setCheckoutOpen(true);setCheckoutStep('shipping');}}>
+                  <button style={S.btn()} onClick={()=>{setCartOpen(false);navigate('/marketplace/checkout');}}>
                     Checkout — ${cartTotal}
                   </button>
                 </div>
@@ -2768,11 +2775,19 @@ export default function MarketplacePage() {
       {/* ════════ M10: CREATE LISTING WIZARD ════════ */}
       <CreateListingWizard open={wizardOpen} onClose={()=>setWizardOpen(false)}
         onPublish={(listing)=>{
-          const newListing={...listing,id:Date.now(),listedAt:new Date().toISOString(),sold:false,views:0,likes:0,seller:'You',verified:false};
-          setBrowseListings(prev=>[newListing,...prev]);
-          setMyListings(prev=>[newListing,...prev]);
+          const newListing={
+            ...listing,
+            id: listing.id || Date.now(),
+            listedAt: listing.listedAt || new Date().toISOString(),
+            sold: false,
+            views: 0,
+            likes: 0,
+            seller: listing.seller || listing.sellerName || 'You',
+          };
+          setBrowseListings(prev=>[newListing,...prev.filter(x=>x.id!==newListing.id)]);
+          setMyListings(prev=>[newListing,...prev.filter(x=>x.id!==newListing.id)]);
           setWizardOpen(false);
-          showToast('🚀 Listing published!');
+          showToast('🚀 Listing published to Marketplace!');
         }}/>
 
       {/* ════════ M26: MAP VIEW MODAL ════════ */}

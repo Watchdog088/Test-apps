@@ -108,6 +108,7 @@ const AdminStreamsMonitorPage = lazy(() => import('./pages/admin/AdminStreamsMon
 const AdminPayoutsPage        = lazy(() => import('./pages/admin/AdminPayoutsPage'));
 const BuyCoinsPage            = lazy(() => import('./pages/wallet/BuyCoinsPage'));
 const StripeConnectReturnPage = lazy(() => import('./pages/wallet/StripeConnectReturnPage'));
+const CreateListingPage       = lazy(() => import('./pages/marketplace/CreateListingPage'));
 const PhoneAuthPage           = lazy(() => import('./pages/auth/PhoneAuthPage'));
 const CreatorEarningsPage     = lazy(() => import('./pages/creator/CreatorExtraPages').then(m => ({ default: m.CreatorEarningsPage })));
 const CreatorContentPage      = lazy(() => import('./pages/creator/CreatorExtraPages').then(m => ({ default: m.CreatorContentPage })));
@@ -507,6 +508,7 @@ export default function App() {
             {/* Event detail */}
             <Route path="events/:id"            element={<EventDetailPage />} />
             {/* Marketplace detail pages */}
+            <Route path="marketplace/listing/create"  element={<CreateListingPage />} />
             <Route path="marketplace/product/:id"     element={<ProductDetailPage />} />
             <Route path="marketplace/orders"          element={<MyOrdersPage />} />
             <Route path="marketplace/seller/dashboard" element={<SellerDashboardPage />} />

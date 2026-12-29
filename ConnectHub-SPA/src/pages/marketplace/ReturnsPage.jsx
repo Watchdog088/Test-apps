@@ -12,17 +12,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { uploadPhotos } from '../../services/marketplace-backend-service.js';
-import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-
-const app = getApps().length ? getApps()[0] : initializeApp({
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'connecthub-demo',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
-});
-const db = getFirestore(app);
+import { uploadPhotos, loadOrdersFromFirestore } from '../../services/marketplace-backend-service.js';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '@fb/config';
 
 const RETURN_REASONS = [
   'Item not as described',
@@ -72,10 +64,13 @@ export default function ReturnsPage() {
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2800); };
 
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem('mkt_orders') || '[]');
-      setOrders(stored);
-    } catch {}
+    let cancelled = false;
+    let stored = [];
+    try { stored = JSON.parse(localStorage.getItem('mkt_orders') || '[]'); } catch {}
+    loadOrdersFromFirestore(stored).then(list => {
+      if (!cancelled) setOrders(Array.isArray(list) ? list : []);
+    });
+    return () => { cancelled = true; };
   }, []);
 
   const selectedOrder = orders.find(o => o.id === selectedOrderId);
@@ -107,6 +102,8 @@ export default function ReturnsPage() {
     const returnReq = {
       caseNumber: caseNum,
       orderId: selectedOrderId,
+      buyerId: auth?.currentUser?.uid || selectedOrder?.buyerId || '',
+      sellerId: selectedOrder?.sellerId || selectedOrder?.items?.[0]?.sellerId || '',
       orderItems: selectedOrder?.items || [],
       orderTotal: selectedOrder?.total || 0,
       reason,

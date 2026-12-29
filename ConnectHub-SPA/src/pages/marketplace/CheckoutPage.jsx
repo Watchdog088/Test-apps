@@ -20,8 +20,10 @@ import {
   createPaymentIntent,
   confirmCardPayment,
   saveOrderToFirestore,
+  syncCartToFirestore,
   fetchShippingRates,
 } from '../../services/marketplace-backend-service.js';
+import { auth } from '@fb/config';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 function loadCart() {
@@ -137,9 +139,9 @@ export default function CheckoutPage() {
     }
   }
 
-  // Mount Stripe Elements Card field when card payment is selected on Payment/Review step
+  // Mount Stripe Elements Card field on the Review & Pay step so typed card digits persist cleanly through submit
   useEffect(() => {
-    if (payMethod !== 'card' || (step !== 'payment' && step !== 'review')) return;
+    if (payMethod !== 'card' || step !== 'review') return;
     const pk = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
     if (!pk || typeof window === 'undefined' || !window.Stripe || !cardContainerRef.current) return;
     if (stripeCardRef.current) return; // already mounted
@@ -174,6 +176,11 @@ export default function CheckoutPage() {
 
   // ── Place Order ─────────────────────────────────────────────────────────────
   async function placeOrder() {
+    const isLocalPickup = (shippingRates[selectedShipping]?.label || '').toLowerCase().includes('local');
+    if (payMethod === 'cash' && !isLocalPickup) {
+      showToast('❌ Cash on Pickup requires selecting Local Pickup shipping.');
+      return;
+    }
     if (payMethod === 'card') {
       if (!cardName.trim()) {
         showToast('❌ Please enter cardholder name');
@@ -186,16 +193,32 @@ export default function CheckoutPage() {
     }
     setProcessing(true);
 
+    const currentUser = auth?.currentUser;
+    const orderItems = cart.map(c => ({
+      title: c.listing.title,
+      price: c.listing.price,
+      qty: c.qty,
+      id: c.listing.id,
+      seller: c.listing.seller || c.listing.sellerName || 'Seller',
+      sellerId: c.listing.sellerId || c.listing.sellerUid || '',
+      photoUrl: c.listing.photoUrl || c.listing.images?.[0] || '',
+    }));
+    const sellerIds = Array.from(new Set(orderItems.map(i => i.sellerId).filter(Boolean)));
+
     const order = {
       id: 'ORD-' + Date.now(),
-      items: cart.map(c => ({ title: c.listing.title, price: c.listing.price, qty: c.qty, id: c.listing.id, seller: c.listing.seller })),
+      buyerId: currentUser?.uid || '',
+      buyerName: currentUser?.displayName || shipping.name || 'Buyer',
+      sellerId: sellerIds[0] || '',
+      sellerIds,
+      items: orderItems,
       subtotal, shipCost, tax, total: grandTotal,
       shippingTo: `${shipping.city}, ${shipping.state}`,
       shippingAddress: shipping,
       payMethod,
-      status: 'Confirmed',
+      status: payMethod === 'card' ? 'Confirmed' : 'Pending Pickup',
       placedAt: new Date().toLocaleString(),
-      trackingCode: 'TRK-' + Math.floor(Math.random() * 900000 + 100000),
+      trackingCode: '',
       isGift, giftMsg: isGift ? giftMsg : '',
       specialInstructions,
       deliveryEst: deliveryEstimate(),
@@ -208,7 +231,7 @@ export default function CheckoutPage() {
         const pi = await createPaymentIntent({
           amountCents: Math.round(grandTotal * 100),
           currency: 'usd',
-          metadata: { orderId: order.id },
+          metadata: { orderId: order.id, sellerId: order.sellerId },
         });
         if (!pi?.clientSecret) {
           throw new Error('Could not create Stripe PaymentIntent.');
@@ -220,6 +243,7 @@ export default function CheckoutPage() {
           throw new Error(`Payment status: ${confirmed.status}`);
         }
         order.stripePaymentId = confirmed.paymentIntentId || pi.id;
+        order.paidAt = new Date().toISOString();
       } catch (err) {
         setProcessing(false);
         setCardError(err.message || 'Payment failed');
@@ -228,15 +252,20 @@ export default function CheckoutPage() {
       }
     }
 
-    // Save to Firestore
-    saveOrderToFirestore(order).catch((e) => console.warn('[Checkout] Firestore order save error:', e));
+    // Save to top-level Firestore `marketplace_orders` (awaited so webhooks & seller dashboard see it immediately)
+    try {
+      await saveOrderToFirestore(order);
+    } catch (e) {
+      console.warn('[Checkout] Firestore order save error:', e);
+    }
 
-    // Save to localStorage
+    // Save to localStorage cache
     const existing = loadOrders();
     saveOrders([order, ...existing]);
 
-    // Clear cart
+    // Clear cart in both localStorage & Firestore
     try { localStorage.setItem('mkt_cart', '[]'); } catch {}
+    syncCartToFirestore([]).catch(() => {});
 
     setProcessing(false);
     setReceiptOrder(order);
@@ -346,40 +375,29 @@ export default function CheckoutPage() {
         <>
           <div style={S.section}>
             <div style={S.secTitle}>💳 Payment Method</div>
-            {[['card', '💳 Credit / Debit Card'], ['paypal', '🅿️ PayPal'], ['cash', '💵 Cash on Pickup']].map(([val, label]) => (
-              <div key={val} style={S.payOpt(payMethod === val)} onClick={() => setPayMethod(val)}>
-                <div style={{ width: 18, height: 18, borderRadius: '50%', border: payMethod === val ? '2px solid #6366f1' : '2px solid rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {payMethod === val && <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#6366f1' }} />}
+            {[['card', '💳 Credit / Debit Card (Stripe)'], ['cash', '💵 Cash on Pickup (Local Pickup Only)']].map(([val, label]) => {
+              const isLocal = (shippingRates[selectedShipping]?.label || '').toLowerCase().includes('local');
+              const disabled = val === 'cash' && !isLocal;
+              return (
+                <div
+                  key={val}
+                  style={{ ...S.payOpt(payMethod === val), opacity: disabled ? 0.45 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}
+                  onClick={() => { if (!disabled) setPayMethod(val); else showToast('Select Local Pickup in Step 1 to pay Cash on Pickup'); }}
+                >
+                  <div style={{ width: 18, height: 18, borderRadius: '50%', border: payMethod === val ? '2px solid #6366f1' : '2px solid rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {payMethod === val && <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#6366f1' }} />}
+                  </div>
+                  <span style={{ fontWeight: 600 }}>{label}</span>
                 </div>
-                <span style={{ fontWeight: 600 }}>{label}</span>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {payMethod === 'card' && (
             <div style={S.section}>
-              <div style={S.secTitle}>🔒 Card Details (Secured by Stripe Elements)</div>
+              <div style={S.secTitle}>🔒 Cardholder Details</div>
               <input style={S.input} placeholder="Cardholder Name *" value={cardName} onChange={e => setCardName(e.target.value)} />
-              <div
-                ref={cardContainerRef}
-                style={{
-                  background: 'rgba(255,255,255,0.07)',
-                  border: `1px solid ${cardError ? '#ef4444' : 'rgba(255,255,255,0.12)'}`,
-                  borderRadius: 12,
-                  padding: '14px',
-                  marginBottom: 8,
-                }}
-              />
-              {cardError && <div style={S.errMsg}>{cardError}</div>}
-              <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>🔒 PCI-compliant Stripe Elements — card details go directly to Stripe and never touch our servers.</div>
-            </div>
-          )}
-
-          {payMethod === 'paypal' && (
-            <div style={{ ...S.section, textAlign: 'center', padding: 24 }}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>🅿️</div>
-              <div style={{ fontWeight: 700, marginBottom: 8 }}>PayPal Checkout</div>
-              <div style={{ color: '#64748b', fontSize: 13 }}>You'll be redirected to PayPal to complete your purchase securely.</div>
+              <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>🔒 You'll enter your card securely via Stripe Elements on the final Review &amp; Pay step.</div>
             </div>
           )}
 
@@ -387,7 +405,7 @@ export default function CheckoutPage() {
             <div style={{ ...S.section, textAlign: 'center', padding: 24 }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>💵</div>
               <div style={{ fontWeight: 700, marginBottom: 8 }}>Cash on Pickup</div>
-              <div style={{ color: '#64748b', fontSize: 13 }}>Coordinate a pickup time with the seller via messages. Bring exact cash.</div>
+              <div style={{ color: '#64748b', fontSize: 13 }}>Coordinate a public meetup time with the seller via messages. Bring exact cash.</div>
             </div>
           )}
 

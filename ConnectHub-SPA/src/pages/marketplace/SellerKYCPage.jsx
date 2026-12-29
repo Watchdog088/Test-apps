@@ -10,24 +10,24 @@
  * ✅ FIX-14: Step-by-step wizard: Personal Info → Document → Selfie → Submit
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { uploadPhotos } from '../../services/marketplace-backend-service.js';
-import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-
-// ── Firebase (reuse if already initialised) ───────────────────────────────────
-const FB_CONFIG = {
-  apiKey:     import.meta.env.VITE_FIREBASE_API_KEY     || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
-  projectId:  import.meta.env.VITE_FIREBASE_PROJECT_ID  || 'connecthub-demo',
-  appId:      import.meta.env.VITE_FIREBASE_APP_ID      || '',
-};
-const app = getApps().length ? getApps()[0] : initializeApp(FB_CONFIG);
-const db  = getFirestore(app);
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '@fb/config';
 
 async function submitKYCToFirestore(data) {
-  return addDoc(collection(db, 'kycSubmissions'), { ...data, submittedAt: serverTimestamp(), status: 'pending' });
+  const user = auth?.currentUser;
+  if (!user?.uid) throw new Error('Sign in required to submit verification.');
+  await setDoc(doc(db, 'kycSubmissions', user.uid), {
+    ...data,
+    uid: user.uid,
+    email: user.email || '',
+    displayName: user.displayName || data.fullName || '',
+    submittedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    status: 'pending',
+  }, { merge: true });
 }
 
 const S = {
@@ -66,9 +66,28 @@ export default function SellerKYCPage() {
   const [selfieUploading, setSelfieUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted]   = useState(false);
+  const [existingKyc, setExistingKyc] = useState(null);
   const [toast, setToast]           = useState('');
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2800); };
+
+  // Check existing KYC submission status on mount
+  useEffect(() => {
+    const uid = auth?.currentUser?.uid;
+    if (!uid || !db) return;
+    getDoc(doc(db, 'kycSubmissions', uid))
+      .then((snap) => {
+        if (snap.exists()) {
+          const d = snap.data();
+          setExistingKyc(d);
+          if (d.status === 'pending' || d.status === 'approved') {
+            setDocType(d.docType || 'Government ID');
+            setSubmitted(true);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // ── File handlers ──────────────────────────────────────────────────────────
   async function handleIdSelect(e) {
@@ -104,30 +123,31 @@ export default function SellerKYCPage() {
     const payload = { fullName, dob, address, docType, docNumber, idImageUrl: idPreview, selfieUrl: selfiePreview };
     try {
       await submitKYCToFirestore(payload);
-    } catch {
-      // Save to localStorage as fallback
-      try {
-        const stored = JSON.parse(localStorage.getItem('kyc_submissions') || '[]');
-        localStorage.setItem('kyc_submissions', JSON.stringify([...stored, { ...payload, id: Date.now() }]));
-      } catch {}
+      setExistingKyc({ ...payload, status: 'pending' });
+      setSubmitted(true);
+    } catch (err) {
+      showToast(`❌ ${err?.message || 'Could not submit verification. Please sign in and try again.'}`);
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
-    setSubmitted(true);
   }
 
   // ── Status display after submission ────────────────────────────────────────
   if (submitted) {
+    const isApproved = existingKyc?.status === 'approved';
     return (
       <div style={S.page}>
         <div style={S.hdr}><button style={S.back} onClick={() => navigate(-1)}>←</button><span style={S.title}>🔒 Seller Verification</span></div>
         <div style={{ padding: 32, textAlign: 'center' }}>
-          <div style={{ fontSize: 64, marginBottom: 16 }}>⏳</div>
-          <h2 style={{ color: '#f1f5f9', margin: '0 0 8px' }}>Verification Under Review</h2>
+          <div style={{ fontSize: 64, marginBottom: 16 }}>{isApproved ? '✅' : '⏳'}</div>
+          <h2 style={{ color: '#f1f5f9', margin: '0 0 8px' }}>{isApproved ? 'Seller Verified!' : 'Verification Under Review'}</h2>
           <p style={{ color: '#64748b', marginBottom: 24, maxWidth: 300, margin: '0 auto 24px' }}>
-            Your identity documents have been submitted. Our team typically reviews applications within 1-3 business days.
+            {isApproved
+              ? 'Your identity has been verified. Your listings now display the Verified Seller badge.'
+              : 'Your identity documents have been submitted. Our team typically reviews applications within 1-3 business days.'}
           </p>
           <div style={{ background: 'rgba(99,102,241,0.08)', borderRadius: 16, padding: 16, marginBottom: 24, textAlign: 'left', maxWidth: 320, margin: '0 auto 24px' }}>
-            {[['📄 Document', `${docType}`], ['🕐 Submitted', 'Just now'], ['📊 Status', '⏳ Pending Review'], ['📧 Notification', 'Email when approved']].map(([l, v]) => (
+            {[['📄 Document', `${docType}`], ['📊 Status', isApproved ? '✅ Approved' : '⏳ Pending Review'], ['📧 Notification', 'Email & in-app alert']].map(([l, v]) => (
               <div key={l} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: 14 }}>
                 <span style={{ color: '#94a3b8' }}>{l}</span>
                 <span style={{ fontWeight: 600 }}>{v}</span>
