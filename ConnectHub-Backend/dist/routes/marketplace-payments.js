@@ -1,50 +1,26 @@
 "use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const stripe_1 = __importDefault(require("stripe"));
-const admin = __importStar(require("firebase-admin"));
+const app_1 = require("firebase-admin/app");
+const firestore_1 = require("firebase-admin/firestore");
+const path_1 = __importDefault(require("path"));
+const fs_1 = __importDefault(require("fs"));
 function getFirestore() {
     try {
-        if (!admin.apps.length) {
-            admin.initializeApp({ credential: admin.credential.applicationDefault() });
+        if (!(0, app_1.getApps)().length) {
+            const saPath = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_PATH || path_1.default.join(__dirname, '../../serviceAccountKey.json');
+            if (fs_1.default.existsSync(saPath)) {
+                (0, app_1.initializeApp)({ credential: (0, app_1.cert)(require(saPath)) });
+            }
+            else {
+                (0, app_1.initializeApp)({ credential: (0, app_1.applicationDefault)() });
+            }
         }
-        return admin.firestore();
+        return (0, firestore_1.getFirestore)();
     }
     catch {
         return null;
@@ -71,7 +47,7 @@ async function updateOrderStatusByPaymentIntent(paymentIntentId, status, extra =
             batch.update(docSnap.ref, {
                 status,
                 ...extra,
-                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                updatedAt: firestore_1.FieldValue.serverTimestamp(),
             });
         });
         await batch.commit();
@@ -99,13 +75,18 @@ router.post('/intent', async (req, res, next) => {
         }
         const stripe = getStripe();
         const userId = req.user?.uid || 'anonymous';
-        const intent = await stripe.paymentIntents.create({
+        const intentParams = {
             amount: Math.round(amountCents),
             currency,
-            payment_method_types: [paymentMethodType],
             metadata: { ...metadata, userId, platform: 'connecthub_marketplace', created_at: new Date().toISOString() },
-            automatic_payment_methods: paymentMethodType === 'card' ? { enabled: true, allow_redirects: 'never' } : undefined,
-        });
+        };
+        if (paymentMethodType === 'card') {
+            intentParams.automatic_payment_methods = { enabled: true, allow_redirects: 'never' };
+        }
+        else {
+            intentParams.payment_method_types = [paymentMethodType];
+        }
+        const intent = await stripe.paymentIntents.create(intentParams);
         return res.json({ id: intent.id, client_secret: intent.client_secret, amount: intent.amount, currency: intent.currency, status: intent.status });
     }
     catch (err) {

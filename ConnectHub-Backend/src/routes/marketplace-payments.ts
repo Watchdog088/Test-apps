@@ -12,15 +12,23 @@
 
 import { Router, Request, Response, NextFunction } from 'express';
 import Stripe from 'stripe';
-import * as admin from 'firebase-admin';
+import { getApps, initializeApp, cert, applicationDefault } from 'firebase-admin/app';
+import { getFirestore as getAdminFirestore, FieldValue, Firestore } from 'firebase-admin/firestore';
+import path from 'path';
+import fs from 'fs';
 
 // ─── Firebase Admin — lazy init so server boots without creds configured ──────
-function getFirestore(): admin.firestore.Firestore | null {
+function getFirestore(): Firestore | null {
   try {
-    if (!admin.apps.length) {
-      admin.initializeApp({ credential: admin.credential.applicationDefault() });
+    if (!getApps().length) {
+      const saPath = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_PATH || path.join(__dirname, '../../serviceAccountKey.json');
+      if (fs.existsSync(saPath)) {
+        initializeApp({ credential: cert(require(saPath)) });
+      } else {
+        initializeApp({ credential: applicationDefault() });
+      }
     }
-    return admin.firestore();
+    return getAdminFirestore();
   } catch {
     return null;
   }
@@ -59,7 +67,7 @@ async function updateOrderStatusByPaymentIntent(
       batch.update(docSnap.ref, {
         status,
         ...extra,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
     });
     await batch.commit();
@@ -96,15 +104,18 @@ router.post('/intent', async (req: Request, res: Response, next: NextFunction) =
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const userId = (req as any).user?.uid || 'anonymous';
 
-    const intent = await stripe.paymentIntents.create({
+    // Stripe forbids sending BOTH payment_method_types and automatic_payment_methods together
+    const intentParams: any = {
       amount: Math.round(amountCents),
       currency,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      payment_method_types: [paymentMethodType] as any,
       metadata: { ...metadata, userId, platform: 'connecthub_marketplace', created_at: new Date().toISOString() },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      automatic_payment_methods: paymentMethodType === 'card' ? ({ enabled: true, allow_redirects: 'never' } as any) : undefined,
-    });
+    };
+    if (paymentMethodType === 'card') {
+      intentParams.automatic_payment_methods = { enabled: true, allow_redirects: 'never' };
+    } else {
+      intentParams.payment_method_types = [paymentMethodType];
+    }
+    const intent = await stripe.paymentIntents.create(intentParams);
 
     return res.json({ id: intent.id, client_secret: intent.client_secret, amount: intent.amount, currency: intent.currency, status: intent.status });
   } catch (err: unknown) {

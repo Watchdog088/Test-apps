@@ -87,6 +87,7 @@ const ALLOWED_ORIGINS = [
 ].filter(Boolean);
 const app = (0, express_1.default)();
 exports.app = app;
+app.set('trust proxy', 1);
 const httpServer = (0, http_1.createServer)(app);
 const io = new socket_io_1.Server(httpServer, {
     cors: {
@@ -116,6 +117,9 @@ app.use((0, cors_1.default)({
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
 }));
 app.use((0, compression_1.default)());
+app.use('/api/v1/wallet/webhook/stripe', express_1.default.raw({ type: 'application/json' }));
+app.use('/api/v1/marketplace/payments/webhook', express_1.default.raw({ type: 'application/json' }));
+app.use('/api/v1/streaming/webhook/mux', express_1.default.raw({ type: 'application/json' }));
 app.use(express_1.default.json({ limit: '50mb' }));
 app.use(express_1.default.urlencoded({ extended: true, limit: '50mb' }));
 app.use('/uploads', express_1.default.static(path_1.default.join(__dirname, '../uploads')));
@@ -156,6 +160,10 @@ app.use(`${V1}/health`, health_1.default);
 app.use(`${V1}/notifications/proxy`, notifications_proxy_1.default);
 app.use(`${V1}/streaming`, streaming_1.default);
 app.use(`${V1}/wallet`, wallet_1.default);
+app.post(`${V1}/marketplace/payments/webhook`, (req, res, next) => {
+    req.url = '/webhook';
+    return marketplace_payments_1.default(req, res, next);
+});
 app.use(`${V1}/users`, authMiddleware, users_1.default);
 app.use(`${V1}/posts`, authMiddleware, posts_1.default);
 app.use(`${V1}/messages`, authMiddleware, messages_1.default);

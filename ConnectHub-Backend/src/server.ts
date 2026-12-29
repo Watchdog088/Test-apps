@@ -117,6 +117,7 @@ const ALLOWED_ORIGINS = [
 
 // ── App & HTTP server ─────────────────────────────────────────────────────────
 const app: Express = express();
+app.set('trust proxy', 1); // behind Nginx reverse proxy (fixes express-rate-limit X-Forwarded-For)
 const httpServer = createServer(app);
 
 // ── Socket.IO ────────────────────────────────────────────────────────────────
@@ -147,6 +148,10 @@ app.use(cors({
 }));
 
 app.use(compression());
+// Webhook endpoints require raw JSON Buffer BEFORE express.json() for HMAC signature verification
+app.use('/api/v1/wallet/webhook/stripe', express.raw({ type: 'application/json' }));
+app.use('/api/v1/marketplace/payments/webhook', express.raw({ type: 'application/json' }));
+app.use('/api/v1/streaming/webhook/mux', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
@@ -202,6 +207,11 @@ app.use(`${V1}/notifications/proxy`, notificationsProxyRoutes);
 // Webhook routes — Stripe/Mux verify raw body, skip auth middleware
 app.use(`${V1}/streaming`, streamingRoutes);
 app.use(`${V1}/wallet`, walletRoutes);
+// Public Stripe marketplace webhook route (no authMiddleware — Stripe signs with stripe-signature)
+app.post(`${V1}/marketplace/payments/webhook`, (req, res, next) => {
+    req.url = '/webhook';
+    return (marketplacePaymentRoutes as any)(req, res, next);
+});
 
 // Auth-gated: core
 app.use(`${V1}/users`,    authMiddleware, userRoutes);

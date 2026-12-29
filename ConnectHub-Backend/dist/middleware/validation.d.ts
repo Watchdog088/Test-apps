@@ -284,14 +284,14 @@ export declare const schemas: {
     }, "strip", z.ZodTypeAny, {
         content?: string;
         conversationId?: string;
-        messageType?: "location" | "text" | "image" | "video" | "audio" | "file" | "date_request";
+        messageType?: "file" | "location" | "text" | "image" | "video" | "audio" | "date_request";
         mediaUrl?: string;
         replyToMessageId?: string;
         receiverId?: string;
     }, {
         content?: string;
         conversationId?: string;
-        messageType?: "location" | "text" | "image" | "video" | "audio" | "file" | "date_request";
+        messageType?: "file" | "location" | "text" | "image" | "video" | "audio" | "date_request";
         mediaUrl?: string;
         replyToMessageId?: string;
         receiverId?: string;
@@ -302,15 +302,15 @@ export declare const schemas: {
         reason: z.ZodString;
         description: z.ZodOptional<z.ZodString>;
     }, "strip", z.ZodTypeAny, {
-        description?: string;
         reason?: string;
+        description?: string;
         targetId?: string;
-        targetType?: "message" | "user" | "post" | "comment";
+        targetType?: "post" | "user" | "message" | "comment";
     }, {
-        description?: string;
         reason?: string;
+        description?: string;
         targetId?: string;
-        targetType?: "message" | "user" | "post" | "comment";
+        targetType?: "post" | "user" | "message" | "comment";
     }>;
     passwordReset: z.ZodObject<{
         email: z.ZodString;

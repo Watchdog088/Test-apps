@@ -70,11 +70,11 @@ router.get('/:muxStreamId/vod', auth_middleware_1.authMiddleware, async (req, re
 router.post('/webhook/mux', async (req, res) => {
     try {
         const signature = req.headers['mux-signature'] || '';
-        const rawBody = JSON.stringify(req.body);
+        const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body);
         if (!(0, mux_service_1.verifyMuxWebhook)(rawBody, signature)) {
             return res.status(401).json({ error: 'Invalid webhook signature' });
         }
-        const event = req.body;
+        const event = Buffer.isBuffer(req.body) ? JSON.parse(rawBody) : req.body;
         console.log(`[mux-webhook] Event: ${event.type} | Stream: ${event.data?.id}`);
         switch (event.type) {
             case 'video.live_stream.active':
