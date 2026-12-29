@@ -119,6 +119,107 @@ router.get('/connect/balance/:accountId', authMiddleware, async (req: Request, r
   }
 });
 
+// ── POST /api/v1/wallet/send-gift ─────────────────────────────────
+// Atomic coin transfer (70% creator / 30% platform split), stream totals, gift goal, chat banner & audit logs.
+router.post('/send-gift', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const senderUid = (req as any).user?.uid || (req as any).user?.id;
+    const { streamId, recipientUid, amount, giftName } = req.body || {};
+    const coins = Math.floor(Number(amount));
+    if (!senderUid) return res.status(401).json({ error: 'Unauthorized' });
+    if (!Number.isFinite(coins) || coins < 1 || coins > 100000) {
+      return res.status(400).json({ error: 'Gift amount must be between 1 and 100,000 coins' });
+    }
+    const db = getFirestore();
+    if (!db) return res.status(503).json({ error: 'Database unavailable' });
+
+    const grossUsd = Number((coins * 0.01).toFixed(2));
+    const creatorUsd = Number((grossUsd * 0.70).toFixed(2));
+    const platformUsd = Number((grossUsd - creatorUsd).toFixed(2));
+    const creatorCoins = Math.round(coins * 0.70);
+
+    const result = await db.runTransaction(async (tx) => {
+      const senderRef = db.collection('users').doc(senderUid);
+      const senderSnap = await tx.get(senderRef);
+      const senderData = senderSnap.exists ? (senderSnap.data() as any) : {};
+      const currentBalance = Number(senderData.coins || 0);
+      if (currentBalance < coins) {
+        const err: any = new Error('Insufficient coin balance');
+        err.statusCode = 402; err.code = 'INSUFFICIENT_COINS'; err.balance = currentBalance; err.required = coins;
+        throw err;
+      }
+
+      let targetUid = recipientUid || '';
+      let activeGoalId: string | null = null;
+      const streamRef = streamId ? db.collection('streams').doc(streamId) : null;
+      if (streamRef) {
+        const streamSnap = await tx.get(streamRef);
+        if (streamSnap.exists) {
+          const s = streamSnap.data() as any;
+          targetUid = targetUid || s.hostId || s.uid || s.userId || '';
+          activeGoalId = s.activeGiftGoal?.id || null;
+        }
+      }
+      if (!targetUid) { const err: any = new Error('Recipient creator not found'); err.statusCode = 400; throw err; }
+      if (targetUid === senderUid) { const err: any = new Error('You cannot send a gift to your own stream'); err.statusCode = 400; throw err; }
+
+      const hostRef = db.collection('users').doc(targetUid);
+      const senderName = senderData.displayName || senderData.username || (req as any).user?.email?.split('@')[0] || 'Viewer';
+      const giftId = `gift_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      tx.set(senderRef, { coins: FieldValue.increment(-coins), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      tx.set(hostRef, {
+        coins: FieldValue.increment(creatorCoins),
+        giftEarnings: FieldValue.increment(creatorUsd),
+        monthlyEarnings: FieldValue.increment(creatorUsd),
+        totalEarnings: FieldValue.increment(creatorUsd),
+        availableEarningsUsd: FieldValue.increment(creatorUsd),
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+
+      if (streamRef) {
+        tx.update(streamRef, { totalGifts: FieldValue.increment(coins), updatedAt: FieldValue.serverTimestamp() });
+        tx.set(streamRef.collection('gifts').doc(giftId), {
+          uid: senderUid, userName: senderName, recipientUid: targetUid,
+          amount: coins, creatorCoins, creatorUsd, platformUsd,
+          giftName: giftName || (coins >= 100 ? 'Diamond Gift' : 'Coin Gift'),
+          timestamp: FieldValue.serverTimestamp(),
+        });
+        tx.set(streamRef.collection('messages').doc(`msg_${giftId}`), {
+          type: 'gift', uid: senderUid, userName: senderName, giftAmount: coins,
+          text: `🎁 sent ${coins.toLocaleString()} coins!`, timestamp: FieldValue.serverTimestamp(),
+        });
+        if (activeGoalId) {
+          tx.set(hostRef.collection('giftGoals').doc(activeGoalId), {
+            currentAmount: FieldValue.increment(coins), updatedAt: FieldValue.serverTimestamp(),
+          }, { merge: true });
+        }
+      }
+
+      tx.set(db.collection('transactions').doc(`${giftId}_out`), {
+        uid: senderUid, counterpartyUid: targetUid, streamId: streamId || null,
+        type: 'gift_sent', coins: -coins, amountUsd: -grossUsd, status: 'completed', createdAt: FieldValue.serverTimestamp(),
+      });
+      tx.set(db.collection('transactions').doc(`${giftId}_in`), {
+        uid: targetUid, counterpartyUid: senderUid, streamId: streamId || null,
+        type: 'live_gift', coins: creatorCoins, grossCoins: coins, amountUsd: creatorUsd, platformFeeUsd: platformUsd,
+        status: 'completed', createdAt: FieldValue.serverTimestamp(),
+      });
+
+      return { giftId, newBalance: currentBalance - coins, coins, creatorCoins, creatorUsd, platformUsd };
+    });
+
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    if (err.statusCode === 402) {
+      return res.status(402).json({ error: err.message, code: 'INSUFFICIENT_COINS', balance: err.balance, required: err.required });
+    }
+    if (err.statusCode === 400) return res.status(400).json({ error: err.message });
+    console.error('[wallet/send-gift]', err.message);
+    return res.status(500).json({ error: 'Failed to process gift' });
+  }
+});
+
 // ── POST /api/v1/wallet/webhook/stripe ───────────────────────────
 // Stripe sends webhook events here (payment_intent.succeeded, etc.)
 // Must be publicly accessible — no authMiddleware.

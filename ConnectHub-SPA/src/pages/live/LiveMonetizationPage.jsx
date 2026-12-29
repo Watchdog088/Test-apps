@@ -57,11 +57,13 @@ export default function LiveMonetizationPage() {
       if (snap.exists()) {
         const data = snap.data();
         setProfile(data);
+        setCoinBalance(Number(data.coins || 0));
         setEarnings({
-          total: data.totalEarnings || 0,
-          thisMonth: data.monthlyEarnings || 0,
-          gifts: data.giftEarnings || 0,
-          subs: data.subEarnings || 0,
+          total: Number(data.totalEarnings || 0),
+          thisMonth: Number(data.monthlyEarnings || 0),
+          gifts: Number(data.giftEarnings || 0),
+          subs: Number(data.subEarnings || 0),
+          availableUsd: Number(data.availableEarningsUsd ?? data.totalEarnings ?? 0),
         });
         setStreamId(data.activeStreamId || null);
       }
@@ -178,24 +180,9 @@ export default function LiveMonetizationPage() {
     { key: 'coins',    label: '🪙 Buy Coins' },
   ];
 
-  // REC-6.16: Stripe-ready coin purchase handler
-  const purchaseCoins = async (pkg) => {
-    if (!uid) return;
-    setBuyingCoins(pkg.id);
-    try {
-      // Create a pending purchase record — backend (Cloud Function / Stripe webhook) fulfills it
-      await addDoc(collection(db, 'coinPurchases'), {
-        uid, packageId: pkg.id, coins: pkg.coins,
-        priceCents: Math.round(parseFloat(pkg.price.replace('$','')) * 100),
-        status: 'pending',
-        createdAt: serverTimestamp(),
-      });
-      // In production: redirect to Stripe Checkout URL returned by Cloud Function
-      // For now: simulate success with toast + UI balance update
-      showToast(`✅ ${pkg.coins.toLocaleString()} coins added! (Stripe checkout ready)`);
-      setCoinBalance(b => b + pkg.coins);
-    } catch { showToast('Purchase failed. Please try again.'); }
-    finally { setBuyingCoins(null); }
+  // Navigate to real Stripe Elements / Google Play coin checkout (/wallet/buy-coins)
+  const purchaseCoins = (pkg) => {
+    navigate('/wallet/buy-coins', { state: { selectedPackageId: pkg.id } });
   };
 
   return (
@@ -356,10 +343,10 @@ export default function LiveMonetizationPage() {
           <div style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px' }}>
               {[
-                { label:'Total Earned', value: fmtCoins(earnings.total), color:'#f59e0b' },
-                { label:'This Month', value: fmtCoins(earnings.thisMonth), color:'#4ade80' },
-                { label:'From Gifts', value: fmtCoins(earnings.gifts), color:'#ef4444' },
-                { label:'From Subs', value: fmtCoins(earnings.subs), color:'#818cf8' },
+                { label:'Total Earned', value: `$${(earnings.total || 0).toFixed(2)}`, color:'#f59e0b' },
+                { label:'This Month', value: `$${(earnings.thisMonth || 0).toFixed(2)}`, color:'#4ade80' },
+                { label:'From Gifts (70%)', value: `$${(earnings.gifts || 0).toFixed(2)}`, color:'#ef4444' },
+                { label:'Wallet Coins', value: fmtCoins(coinBalance), color:'#818cf8' },
               ].map(stat => (
                 <div key={stat.label} style={{ background:'#1e293b', borderRadius:'12px', padding:'12px', border:'1px solid #334155' }}>
                   <div style={{ color:'#64748b', fontSize:'11px', marginBottom:'4px' }}>{stat.label}</div>
@@ -371,7 +358,7 @@ export default function LiveMonetizationPage() {
             {/* Recent gifts */}
             <div style={{ background:'#1e293b', borderRadius:'14px', padding:'14px', border:'1px solid #334155' }}>
               <div style={{ color:'#f1f5f9', fontSize:'13px', fontWeight:700, marginBottom:'10px' }}>🎁 Recent Gifts</div>
-              {recentGifts.length === 0 && <div style={{ color:'#334155', fontSize:'12px' }}>No gifts yet</div>}
+              {recentGifts.length === 0 && <div style={{ color:'#64748b', fontSize:'12px' }}>No gifts received on active stream yet</div>}
               <div style={{ display:'flex', flexDirection:'column', gap:'8px' }}>
                 {recentGifts.map(gift => (
                   <div key={gift.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
@@ -390,35 +377,35 @@ export default function LiveMonetizationPage() {
           <div style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
             <div style={{ background:'linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.15))',
               border:'1px solid rgba(99,102,241,0.3)', borderRadius:'14px', padding:'16px', textAlign:'center' }}>
-              <div style={{ color:'#818cf8', fontSize:'12px', fontWeight:700, marginBottom:'4px' }}>Available Balance</div>
-              <div style={{ color:'#f1f5f9', fontWeight:800, fontSize:'28px' }}>{fmtCoins(earnings.total)}</div>
-              <div style={{ color:'#64748b', fontSize:'11px', marginTop:'2px' }}>= ${((earnings.total || 0) * 0.01).toFixed(2)} USD (100 coins = $1)</div>
+              <div style={{ color:'#818cf8', fontSize:'12px', fontWeight:700, marginBottom:'4px' }}>Available Creator Earnings</div>
+              <div style={{ color:'#f1f5f9', fontWeight:800, fontSize:'28px' }}>${(earnings.availableUsd ?? earnings.total ?? 0).toFixed(2)}</div>
+              <div style={{ color:'#94a3b8', fontSize:'11px', marginTop:'2px' }}>🪙 {coinBalance.toLocaleString()} coins in wallet · 70% creator share</div>
               <button
-                onClick={() => showToast('Payout request submitted! Processing in 3-5 business days.')}
+                onClick={() => navigate('/wallet')}
                 style={{ marginTop:'12px', background:'linear-gradient(135deg,#6366f1,#818cf8)', border:'none',
                   borderRadius:'12px', padding:'12px 24px', color:'white', fontWeight:800, fontSize:'14px', cursor:'pointer' }}>
-                💳 Request Payout
+                💳 Manage Stripe Payouts & Withdraw
               </button>
             </div>
 
             <div style={{ background:'#1e293b', borderRadius:'14px', padding:'14px', border:'1px solid #334155' }}>
-              <div style={{ color:'#f1f5f9', fontSize:'13px', fontWeight:700, marginBottom:'8px' }}>Payout Methods</div>
-              {['PayPal', 'Bank Transfer', 'Stripe'].map(method => (
-                <div key={method} style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
-                  padding:'10px 0', borderBottom:'1px solid #1e293b' }}>
-                  <span style={{ color:'#94a3b8', fontSize:'13px' }}>{method}</span>
-                  <button onClick={() => showToast(`Connect ${method} — coming soon`)}
-                    style={{ background:'#334155', border:'none', borderRadius:'8px', padding:'5px 12px',
-                      color:'#94a3b8', fontSize:'11px', cursor:'pointer' }}>
-                    Connect
-                  </button>
+              <div style={{ color:'#f1f5f9', fontSize:'13px', fontWeight:700, marginBottom:'8px' }}>Payout Account</div>
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 0' }}>
+                <div>
+                  <div style={{ color:'#f1f5f9', fontSize:'13px', fontWeight:700 }}>Stripe Connect Express</div>
+                  <div style={{ color:'#64748b', fontSize:'11px' }}>{profile?.stripeAccountId ? 'Connected to your bank / debit card' : 'Direct bank & debit payouts via Stripe'}</div>
                 </div>
-              ))}
+                <button onClick={() => navigate('/wallet')}
+                  style={{ background: profile?.stripeAccountId ? 'rgba(16,185,129,0.2)' : '#6366f1', border:'none', borderRadius:'8px', padding:'7px 14px',
+                    color: profile?.stripeAccountId ? '#10b981' : 'white', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
+                  {profile?.stripeAccountId ? '✓ Connected' : 'Connect'}
+                </button>
+              </div>
             </div>
 
             <div style={{ background:'rgba(245,158,11,0.08)', borderRadius:'12px', padding:'12px', border:'1px solid rgba(245,158,11,0.2)' }}>
               <div style={{ color:'#f59e0b', fontSize:'11px', lineHeight:'1.6' }}>
-                ⚠️ Minimum payout: 1,000 coins ($10) · Processing: 3–5 business days · Platform fee: 30%
+                ⚠️ Minimum payout: $10.00 · Processing: 2–3 business days via Stripe Connect · Creator share: 70% (30% platform fee)
               </div>
             </div>
           </div>

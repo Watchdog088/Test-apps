@@ -16,7 +16,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  doc, addDoc, updateDoc, collection, serverTimestamp,
+  doc, addDoc, setDoc, updateDoc, collection, serverTimestamp,
 } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, auth, storage } from '@/firebase/config';
@@ -318,6 +318,9 @@ export default function LiveSetupPage() {
       });
       streamDocRef.current = docRef;
       setStreamId(docRef.id);
+      if (uid) {
+        setDoc(doc(db, 'users', uid), { activeStreamId: docRef.id }, { merge: true }).catch(() => {});
+      }
 
       // 4. Fallback to P2P Firestore WebRTC signaling only if WHIP was unavailable
       if (!publishedViaWhip && mediaStream) {
@@ -370,6 +373,9 @@ export default function LiveSetupPage() {
           isLive: false,
           endedAt: serverTimestamp(),
         });
+      }
+      if (uid) {
+        setDoc(doc(db, 'users', uid), { activeStreamId: null }, { merge: true }).catch(() => {});
       }
 
       setIsStreaming(false);

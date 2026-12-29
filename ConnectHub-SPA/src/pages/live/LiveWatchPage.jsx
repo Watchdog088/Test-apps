@@ -22,6 +22,7 @@ import {
   where, getDocs, limit,
 } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
+import apiClient from '@/services/api-client';
 import { playWhepStream } from '@/services/mediamtx-client';
 import { joinViewerWebRTCBroadcast } from '@/services/live-webrtc-signaling';
 import useAppStore from '@store/useAppStore';
@@ -171,6 +172,8 @@ export default function LiveWatchPage() {
   // REC-6.14: Picture-in-Picture
   const [isPiP, setIsPiP] = useState(false);
   const [showGiftModal, setShowGiftModal] = useState(false);
+  const [coinBalance, setCoinBalance] = useState(0);
+  const [sendingGift, setSendingGift] = useState(false);
   const [showClipModal, setShowClipModal] = useState(false);
   const [clipTitle, setClipTitle] = useState('');
   const [clipCreating, setClipCreating] = useState(false);
@@ -331,11 +334,15 @@ export default function LiveWatchPage() {
 
   // BUG-OPEN-04: Reactions listener REMOVED — reactions now merged into main stream listener above
 
-  // Load viewer's OWN following (to know if viewer follows streamer)
+  // Load viewer's OWN following + live coin balance
   useEffect(() => {
     if (!uid) return;
     const unsub = onSnapshot(doc(db, 'users', uid), snap => {
-      if (snap.exists()) setFollowingIds(new Set(snap.data().following || []));
+      if (snap.exists()) {
+        const d = snap.data();
+        setFollowingIds(new Set(d.following || []));
+        setCoinBalance(Number(d.coins || 0));
+      }
     });
     return () => unsub();
   }, [uid]);
@@ -499,23 +506,38 @@ export default function LiveWatchPage() {
     } catch { showToast('Failed'); }
   };
 
-  // Gift
+  // Gift — atomic server-side coin transfer via /api/v1/wallet/send-gift (70/30 split)
   const sendGift = async amount => {
-    if (!uid || !streamId) return;
+    if (!uid || !streamId || sendingGift) return;
+    if (isStreamer) { showToast('You cannot send a gift to your own stream'); return; }
+    if (coinBalance < amount) {
+      showToast(`Need ${amount} coins (you have ${coinBalance}). Tap Buy Coins!`);
+      return;
+    }
+    setSendingGift(true);
     try {
-      await addDoc(collection(db, 'streams', streamId, 'gifts'), {
-        uid, amount, timestamp: serverTimestamp(),
-        userName: auth.currentUser?.displayName || 'Viewer',
+      const res = await apiClient.post('/wallet/send-gift', {
+        streamId,
+        recipientUid: stream?.hostId || stream?.uid || stream?.userId,
+        amount,
       });
-      await updateDoc(doc(db, 'streams', streamId), { totalGifts: increment(amount) });
+      if (typeof res?.newBalance === 'number') setCoinBalance(res.newBalance);
       showToast(`🎁 Sent ${amount} coins!`);
       setShowGiftModal(false);
       if (amount >= 100) {
         setShowConfetti(true);
-        // MISS-NEW-03 FIX: Play gift sound effect for large gifts
         try { new Audio('/sounds/gift.mp3').play(); } catch {}
       }
-    } catch { showToast('Gift failed'); }
+    } catch (err) {
+      const msg = err?.response?.data?.error || err?.message || 'Gift failed';
+      if (err?.response?.status === 402 || String(msg).toLowerCase().includes('insufficient')) {
+        showToast('Not enough coins! Tap Buy Coins below.');
+      } else {
+        showToast(msg);
+      }
+    } finally {
+      setSendingGift(false);
+    }
   };
 
   // Clip creation — includes streamStartTime for chat replay sync
@@ -1037,10 +1059,13 @@ export default function LiveWatchPage() {
             <div style={{ color:'#334155', fontSize:'12px', textAlign:'center', marginTop:'40px' }}>Chat will appear here</div>
           )}
           {messages.map(msg => (
-            <div key={msg.id} style={{ display:'flex', gap:'6px', alignItems:'flex-start' }}>
-              <div style={{ width:'24px', height:'24px', borderRadius:'50%', background:'#1e293b',
+            <div key={msg.id} style={{
+              display:'flex', gap:'6px', alignItems:'flex-start',
+              ...(msg.type === 'gift' ? { background:'linear-gradient(135deg,rgba(245,158,11,0.18),rgba(239,68,68,0.18))', border:'1px solid rgba(245,158,11,0.4)', borderRadius:'8px', padding:'6px 8px' } : {}),
+            }}>
+              <div style={{ width:'24px', height:'24px', borderRadius:'50%', background: msg.type === 'gift' ? '#f59e0b' : '#1e293b',
                 display:'flex', alignItems:'center', justifyContent:'center', fontSize:'11px', flexShrink:0 }}>
-                {msg.userName?.[0]?.toUpperCase() || 'V'}
+                {msg.type === 'gift' ? '🎁' : (msg.userName?.[0]?.toUpperCase() || 'V')}
               </div>
               <div style={{ flex:1 }}>
                 <span style={{ color:'#f59e0b', fontSize:'11px', fontWeight:700 }}>{msg.userName}</span>
@@ -1049,7 +1074,7 @@ export default function LiveWatchPage() {
                   <span style={{ fontSize:'9px', marginLeft:'3px', verticalAlign:'middle' }} title="Subscriber">⭐</span>
                 )}
                 <span style={{ color:'#94a3b8', fontSize:'11px' }}>: </span>
-                <span style={{ color:'#e2e8f0', fontSize:'12px' }}>{msg.text}</span>
+                <span style={{ color: msg.type === 'gift' ? '#fef08a' : '#e2e8f0', fontSize:'12px', fontWeight: msg.type === 'gift' ? 700 : 400 }}>{msg.text}</span>
               </div>
               {isStreamer && (
                 <button onClick={() => pinMessage(msg)}
@@ -1112,16 +1137,31 @@ export default function LiveWatchPage() {
         display:'flex', alignItems:'flex-end', justifyContent:'center' }}>
         <div onClick={e => e.stopPropagation()} style={{ background:'#1e293b', borderRadius:'20px 20px 0 0',
           padding:'20px 20px 36px', width:'100%', maxWidth:'420px' }}>
-          <div style={{ fontSize:'16px', fontWeight:800, color:'#f1f5f9', marginBottom:'12px', textAlign:'center' }}>🎁 Send a Gift</div>
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px' }}>
-            {GIFT_AMOUNTS.map(a => (
-              <button key={a} onClick={() => sendGift(a)}
-                style={{ background: a >= 100 ? 'linear-gradient(135deg,#f59e0b,#ef4444)' : '#334155',
-                  border:'none', borderRadius:'14px', padding:'14px', color:'white', fontWeight:800, fontSize:'15px', cursor:'pointer' }}>
-                {a >= 100 ? '💎' : '🪙'} {a} coins
-              </button>
-            ))}
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'12px' }}>
+            <span style={{ fontSize:'16px', fontWeight:800, color:'#f1f5f9' }}>🎁 Send a Gift</span>
+            <span style={{ fontSize:'12px', fontWeight:700, color:'#fbbf24', background:'rgba(245,158,11,0.15)', padding:'4px 10px', borderRadius:'99px' }}>
+              🪙 {coinBalance.toLocaleString()} coins
+            </span>
           </div>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px', marginBottom:'12px' }}>
+            {GIFT_AMOUNTS.map(a => {
+              const canAfford = coinBalance >= a;
+              return (
+                <button key={a} onClick={() => sendGift(a)} disabled={sendingGift}
+                  style={{ background: !canAfford ? '#0f172a' : (a >= 100 ? 'linear-gradient(135deg,#f59e0b,#ef4444)' : '#334155'),
+                    border: !canAfford ? '1px solid #334155' : 'none',
+                    borderRadius:'14px', padding:'14px', color: canAfford ? 'white' : '#64748b',
+                    fontWeight:800, fontSize:'15px', cursor: sendingGift ? 'wait' : 'pointer', opacity: sendingGift ? 0.6 : 1 }}>
+                  {a >= 100 ? '💎' : '🪙'} {a} coins
+                </button>
+              );
+            })}
+          </div>
+          <button onClick={() => { setShowGiftModal(false); navigate('/wallet/buy-coins'); }}
+            style={{ width:'100%', background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:'12px',
+              padding:'11px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer' }}>
+            🪙 Buy More Coins
+          </button>
         </div>
       </div>
     )}
