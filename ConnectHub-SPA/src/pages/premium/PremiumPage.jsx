@@ -1,33 +1,100 @@
 // PAGE 20 — PREMIUM PROFILE SCREEN (34 buttons per layout reference)
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
+import { db } from '../../firebase/config';
+import { useAuth } from '@hooks/useAuth';
 import useAppStore from '@store/useAppStore';
 
 const PREMIUM_FEATURES = [
-  { icon:'☁️', label:'Cloud Backup', desc:'Unlimited cloud storage for all media' },
-  { icon:'🚫', label:'Ad-Free', desc:'Zero ads, ever. Pure experience.' },
-  { icon:'🎖️', label:'Verified Badge', desc:'Blue tick on your profile' },
-  { icon:'🎨', label:'Custom Themes', desc:'Exclusive colors & dark modes' },
-  { icon:'📊', label:'Advanced Analytics', desc:'Full insights & audience data' },
-  { icon:'⬇️', label:'Offline Mode', desc:'Download content for offline viewing' },
-  { icon:'🔒', label:'Enhanced Privacy', desc:'Full incognito browsing mode' },
-  { icon:'⚡', label:'Priority Support', desc:'24/7 VIP support team access' },
-];
-
-const PRIVACY_ITEMS = [
-  { icon:'👁️', label:'Profile Views', desc:'See everyone who viewed you' },
-  { icon:'💾', label:'Data Control', desc:'Export & manage your data' },
-  { icon:'📍', label:'Location Privacy', desc:'Hide your location from others' },
-  { icon:'🚫', label:'Blocking Tools', desc:'Advanced blocking & filtering' },
-  { icon:'🕵️', label:'Incognito Mode', desc:'Browse without leaving a trace' },
+  { icon: '☁️', label: 'Cloud Backup', desc: 'Expanded cloud storage for media' },
+  { icon: '🚫', label: 'Ad-Free', desc: 'Reduced ads across LynkApp' },
+  { icon: '🎖️', label: 'Verified Badge', desc: 'Verified tick on your profile' },
+  { icon: '🎨', label: 'Custom Themes', desc: 'Saved accent themes' },
+  { icon: '📊', label: 'Advanced Analytics', desc: 'Live post & audience insights' },
+  { icon: '⬇️', label: 'Offline Mode', desc: 'PWA offline caching' },
+  { icon: '🔒', label: 'Enhanced Privacy', desc: 'Incognito & privacy tools' },
+  { icon: '⚡', label: 'Priority Support', desc: 'Fast-track support tickets' },
 ];
 
 export default function PremiumPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const showToast = useAppStore((s) => s.showToast);
   const [incognito, setIncognito] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState('purple');
   const [activeTab, setActiveTab] = useState('Features');
+  const [isPremium, setIsPremium] = useState(false);
+  const [planName, setPlanName] = useState('Free');
+  const [badges, setBadges] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user?.uid) { setLoading(false); return; }
+    let ok = true;
+    (async () => {
+      try {
+        const [uSnap, sSnap, pSnap] = await Promise.all([
+          getDoc(doc(db, 'users', user.uid)),
+          getDoc(doc(db, 'userSettings', user.uid)),
+          getDocs(query(collection(db, 'posts'), where('userId', '==', user.uid))),
+        ]);
+        if (!ok) return;
+        const u = uSnap.exists() ? uSnap.data() : {};
+        const s = sSnap.exists() ? sSnap.data() : {};
+        const pro = Boolean(u.isPremium || u.plan === 'pro' || u.subscriptionTier === 'pro');
+        setIsPremium(pro);
+        setPlanName(u.plan || u.subscriptionTier || (pro ? 'LynkApp Pro' : 'Free'));
+        setIncognito(Boolean(s.incognitoMode));
+        setSelectedTheme(s.profileTheme || 'purple');
+        const followers = Number(u.followersCount || (Array.isArray(u.followers) ? u.followers.length : 0));
+        setBadges([
+          { icon: '⭐', name: 'Beta Pioneer', unlocked: true },
+          { icon: '📝', name: 'First Post', unlocked: pSnap.size >= 1 },
+          { icon: '🔥', name: 'Active Creator', unlocked: pSnap.size >= 5 },
+          { icon: '🤝', name: 'Builder', unlocked: followers >= 5 },
+          { icon: '✅', name: 'Verified', unlocked: Boolean(u.isVerified || user.emailVerified) },
+          { icon: '💎', name: 'LynkApp Pro', unlocked: pro },
+        ]);
+      } catch (e) { console.warn('[PremiumPage]', e?.message); }
+      finally { if (ok) setLoading(false); }
+    })();
+    return () => { ok = false; };
+  }, [user?.uid, user?.emailVerified]);
+
+  const toggleIncognito = async () => {
+    const next = !incognito;
+    setIncognito(next);
+    if (!user?.uid) return;
+    try {
+      await setDoc(doc(db, 'userSettings', user.uid), { incognitoMode: next, updatedAt: serverTimestamp() }, { merge: true });
+      showToast(next ? 'Incognito enabled' : 'Incognito disabled', 'success');
+    } catch { setIncognito(!next); showToast('Could not save setting', 'error'); }
+  };
+
+  const applyTheme = async (t) => {
+    setSelectedTheme(t.id);
+    if (!user?.uid) return;
+    try {
+      await setDoc(doc(db, 'userSettings', user.uid), { profileTheme: t.id, updatedAt: serverTimestamp() }, { merge: true });
+      showToast(`${t.label} theme saved!`, 'success');
+    } catch { showToast('Could not save theme', 'error'); }
+  };
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/profile/${user?.uid || ''}`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'LynkApp', url });
+      else if (navigator.clipboard) { await navigator.clipboard.writeText(url); showToast('Profile link copied!', 'success'); }
+    } catch { /* cancelled */ }
+  };
+
+  const PRIVACY_ITEMS = [
+    { icon: '👁️', label: 'Account Privacy', desc: 'Control profile visibility', onClick: () => navigate('/settings') },
+    { icon: '💾', label: 'Data Control', desc: 'Export & manage your data', onClick: () => navigate('/settings/data-privacy') },
+    { icon: '🚫', label: 'Blocked Accounts', desc: 'Manage blocked users', onClick: () => navigate('/settings/blocked-users') },
+    { icon: '🕵️', label: 'Incognito Mode', desc: 'Saved to your account settings', isToggle: true },
+  ];
 
   const THEMES = [
     { id:'purple', color:'#6366f1', label:'Indigo' },
@@ -40,22 +107,23 @@ export default function PremiumPage() {
 
   return (
     <div style={{ background:'#0f172a', minHeight:'100vh', paddingBottom:'100px' }}>
-      {/* Header */}
       <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <span style={{ fontSize:'20px', fontWeight:700, color:'#f1f5f9' }}>✨ Premium</span>
-        <button onClick={() => showToast('Profile shared!')} style={{ background:'none', border:'none', fontSize:'20px', cursor:'pointer' }}>📤</button>
+        <button onClick={handleShare} style={{ background:'none', border:'none', fontSize:'20px', cursor:'pointer' }}>📤</button>
       </div>
 
       {/* Hero Upgrade Banner */}
       <div style={{ margin:'16px', background:'linear-gradient(135deg,#f59e0b,#ec4899,#6366f1)', borderRadius:'24px', padding:'28px 20px', textAlign:'center', position:'relative', overflow:'hidden' }}>
         <div style={{ fontSize:'48px', marginBottom:'8px' }}>✨</div>
         <div style={{ fontWeight:900, color:'white', fontSize:'24px' }}>LynkApp Pro</div>
-        <div style={{ color:'rgba(255,255,255,0.85)', fontSize:'14px', marginTop:'4px' }}>Unlock 15+ exclusive features</div>
+        <div style={{ color:'rgba(255,255,255,0.9)', fontSize:'14px', marginTop:'4px' }}>
+          {loading ? 'Checking plan...' : isPremium ? `Active Plan: ${planName}` : 'Current Plan: Free · Upgrade for Pro tools'}
+        </div>
         <div style={{ marginTop:'20px', display:'flex', gap:'12px', justifyContent:'center', flexWrap:'wrap' }}>
-          <button onClick={() => showToast('Opening upgrade...')} style={{ background:'white', color:'#6366f1', border:'none', borderRadius:'20px', padding:'12px 28px', fontWeight:800, fontSize:'15px', cursor:'pointer' }}>
-            ⬆️ Upgrade Now
+          <button onClick={() => navigate(isPremium ? '/premium/manage' : '/premium/checkout')} style={{ background:'white', color:'#6366f1', border:'none', borderRadius:'20px', padding:'12px 28px', fontWeight:800, fontSize:'15px', cursor:'pointer' }}>
+            {isPremium ? '⚙️ Manage Plan' : '⬆️ Upgrade Now'}
           </button>
-          <button onClick={() => showToast('Sharing profile...')} style={{ background:'rgba(255,255,255,0.2)', color:'white', border:'1px solid rgba(255,255,255,0.4)', borderRadius:'20px', padding:'12px 20px', fontWeight:600, fontSize:'14px', cursor:'pointer' }}>
+          <button onClick={handleShare} style={{ background:'rgba(255,255,255,0.2)', color:'white', border:'1px solid rgba(255,255,255,0.4)', borderRadius:'20px', padding:'12px 20px', fontWeight:600, fontSize:'14px', cursor:'pointer' }}>
             📤 Share
           </button>
         </div>
@@ -74,31 +142,19 @@ export default function PremiumPage() {
           <>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px', marginBottom:'16px' }}>
               {PREMIUM_FEATURES.map(f => (
-                <div key={f.label} onClick={() => showToast(`${f.label} — Premium feature`)} style={{ background:'#1e293b', borderRadius:'16px', padding:'14px', cursor:'pointer' }}>
+                <div key={f.label} style={{ background:'#1e293b', borderRadius:'16px', padding:'14px' }}>
                   <div style={{ fontSize:'24px', marginBottom:'6px' }}>{f.icon}</div>
                   <div style={{ fontWeight:700, color:'#f1f5f9', fontSize:'13px' }}>{f.label}</div>
                   <div style={{ color:'#64748b', fontSize:'11px', marginTop:'4px', lineHeight:'1.3' }}>{f.desc}</div>
                 </div>
               ))}
             </div>
-            <button onClick={() => showToast('Viewing all 15 features...')} style={{ width:'100%', background:'#1e293b', color:'#f59e0b', border:'1px solid #f59e0b33', borderRadius:'14px', padding:'13px', fontSize:'14px', fontWeight:700, cursor:'pointer' }}>
-              View All 15+ Features →
-            </button>
-
-            {/* VIP Support */}
             <div style={{ marginTop:'16px', background:'#1e293b', borderRadius:'16px', padding:'16px' }}>
-              <div style={{ fontWeight:700, color:'#f1f5f9', marginBottom:'12px' }}>🎧 VIP Support</div>
+              <div style={{ fontWeight:700, color:'#f1f5f9', marginBottom:'12px' }}>🎧 Priority Support</div>
               <div style={{ display:'flex', gap:'8px', flexWrap:'wrap' }}>
-                {[
-                  { icon:'💬', label:'Live Chat', action:'Opening VIP chat...' },
-                  { icon:'📞', label:'Call Us', action:'Calling VIP support...' },
-                  { icon:'📧', label:'Email', action:'Opening email...' },
-                  { icon:'🎫', label:'New Ticket', action:'Creating ticket...' },
-                ].map(s => (
-                  <button key={s.label} onClick={() => showToast(s.action)} style={{ background:'#0f172a', color:'#94a3b8', border:'1px solid #334155', borderRadius:'20px', padding:'8px 14px', fontSize:'12px', cursor:'pointer' }}>
-                    {s.icon} {s.label}
-                  </button>
-                ))}
+                <button onClick={() => navigate('/help/ticket')} style={{ background:'#0f172a', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'20px', padding:'8px 14px', fontSize:'12px', cursor:'pointer' }}>🎫 Submit Support Ticket</button>
+                <button onClick={() => navigate('/help')} style={{ background:'#0f172a', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'20px', padding:'8px 14px', fontSize:'12px', cursor:'pointer' }}>📚 Help Center</button>
+                <button onClick={() => navigate('/feedback')} style={{ background:'#0f172a', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'20px', padding:'8px 14px', fontSize:'12px', cursor:'pointer' }}>💡 Feedback</button>
               </div>
             </div>
           </>
@@ -107,19 +163,19 @@ export default function PremiumPage() {
         {/* Privacy Tab */}
         {activeTab === 'Privacy' && (
           <>
-            {PRIVACY_ITEMS.map((item, i) => (
-              <div key={item.label} style={{ display:'flex', alignItems:'center', gap:'14px', padding:'14px', background:'#1e293b', borderRadius:'14px', marginBottom:'8px', cursor:'pointer' }} onClick={() => showToast(`${item.label} settings`)}>
+            {PRIVACY_ITEMS.map((item) => (
+              <div key={item.label} style={{ display:'flex', alignItems:'center', gap:'14px', padding:'14px', background:'#1e293b', borderRadius:'14px', marginBottom:'8px', cursor:'pointer' }} onClick={item.isToggle ? toggleIncognito : item.onClick}>
                 <div style={{ width:'44px', height:'44px', borderRadius:'12px', background:'rgba(99,102,241,0.15)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'20px' }}>{item.icon}</div>
                 <div style={{ flex:1 }}>
                   <div style={{ fontWeight:700, color:'#f1f5f9', fontSize:'14px' }}>{item.label}</div>
                   <div style={{ color:'#64748b', fontSize:'12px', marginTop:'2px' }}>{item.desc}</div>
                 </div>
-                {item.icon === '🕵️' ? (
-                  <div onClick={e => { e.stopPropagation(); setIncognito(!incognito); }} style={{ width:'44px', height:'24px', borderRadius:'12px', background:incognito?'#6366f1':'#334155', cursor:'pointer', position:'relative', transition:'background 0.2s', flexShrink:0 }}>
+                {item.isToggle ? (
+                  <div style={{ width:'44px', height:'24px', borderRadius:'12px', background:incognito?'#6366f1':'#334155', position:'relative', transition:'background 0.2s', flexShrink:0 }}>
                     <div style={{ position:'absolute', top:'3px', left:incognito?'22px':'3px', width:'18px', height:'18px', borderRadius:'50%', background:'white', transition:'left 0.2s' }} />
                   </div>
                 ) : (
-                  <span style={{ color:'#334155', fontSize:'18px' }}>›</span>
+                  <span style={{ color:'#475569', fontSize:'18px' }}>›</span>
                 )}
               </div>
             ))}
@@ -129,23 +185,15 @@ export default function PremiumPage() {
         {/* Themes Tab */}
         {activeTab === 'Themes' && (
           <>
-            <div style={{ fontWeight:700, color:'#f1f5f9', marginBottom:'12px' }}>🎨 Profile Themes</div>
+            <div style={{ fontWeight:700, color:'#f1f5f9', marginBottom:'12px' }}>🎨 Profile Themes (Synced)</div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:'10px', marginBottom:'16px' }}>
               {THEMES.map(t => (
-                <div key={t.id} onClick={() => { setSelectedTheme(t.id); showToast(`${t.label} theme applied!`); }} style={{ background: selectedTheme===t.id ? t.color+'33' : '#1e293b', borderRadius:'14px', padding:'16px', display:'flex', flexDirection:'column', alignItems:'center', gap:'8px', cursor:'pointer', border: selectedTheme===t.id ? `2px solid ${t.color}` : '2px solid transparent' }}>
+                <div key={t.id} onClick={() => applyTheme(t)} style={{ background: selectedTheme===t.id ? t.color+'33' : '#1e293b', borderRadius:'14px', padding:'16px', display:'flex', flexDirection:'column', alignItems:'center', gap:'8px', cursor:'pointer', border: selectedTheme===t.id ? `2px solid ${t.color}` : '2px solid transparent' }}>
                   <div style={{ width:'36px', height:'36px', borderRadius:'50%', background:t.color }} />
                   <div style={{ color: selectedTheme===t.id ? t.color : '#94a3b8', fontSize:'12px', fontWeight:600 }}>{t.label}</div>
-                  {selectedTheme===t.id && <div style={{ fontSize:'14px' }}>✓</div>}
+                  {selectedTheme===t.id && <div style={{ fontSize:'14px', color:'#f1f5f9' }}>✓</div>}
                 </div>
               ))}
-            </div>
-            <div style={{ background:'#1e293b', borderRadius:'14px', padding:'14px', display:'flex', alignItems:'center', gap:'12px', cursor:'pointer' }} onClick={() => showToast('Opening badge collection...')}>
-              <div style={{ fontSize:'28px' }}>🎖️</div>
-              <div>
-                <div style={{ fontWeight:700, color:'#f1f5f9' }}>Badge Collection</div>
-                <div style={{ color:'#64748b', fontSize:'12px' }}>12 badges earned · 8 available</div>
-              </div>
-              <span style={{ marginLeft:'auto', color:'#334155', fontSize:'18px' }}>›</span>
             </div>
           </>
         )}
@@ -153,31 +201,23 @@ export default function PremiumPage() {
         {/* Badges Tab */}
         {activeTab === 'Badges' && (
           <>
-            <div style={{ fontWeight:700, color:'#f1f5f9', marginBottom:'12px' }}>🎖️ Your Badges</div>
+            <div style={{ fontWeight:700, color:'#f1f5f9', marginBottom:'12px' }}>🎖️ Your Badges ({badges.filter(b => b.unlocked).length}/{badges.length} earned)</div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:'10px' }}>
-              {['⭐ Early Bird','🔥 Hot Creator','💎 Diamond','🏆 Top Fan','🚀 Pioneer','🎯 Sharpshooter','🌟 Influencer','🥇 Champion','🎖️ Legend','🤝 Connector','💡 Innovator','🦅 Eagle Eye'].map((b, i) => (
-                <div key={b} onClick={() => showToast(`${b} badge details`)} style={{ background:'#1e293b', borderRadius:'14px', padding:'14px', textAlign:'center', cursor:'pointer', opacity: i < 8 ? 1 : 0.4 }}>
-                  <div style={{ fontSize:'28px' }}>{b.split(' ')[0]}</div>
-                  <div style={{ color:i < 8?'#f1f5f9':'#334155', fontSize:'11px', marginTop:'6px', fontWeight:600 }}>{b.split(' ').slice(1).join(' ')}</div>
-                  {i >= 8 && <div style={{ color:'#64748b', fontSize:'10px' }}>Premium</div>}
+              {badges.map((b) => (
+                <div key={b.name} style={{ background:'#1e293b', borderRadius:'14px', padding:'14px', textAlign:'center', opacity: b.unlocked ? 1 : 0.45 }}>
+                  <div style={{ fontSize:'28px' }}>{b.icon}</div>
+                  <div style={{ color:b.unlocked?'#f1f5f9':'#64748b', fontSize:'11px', marginTop:'6px', fontWeight:600 }}>{b.name}</div>
+                  <div style={{ color:b.unlocked?'#10b981':'#64748b', fontSize:'10px', marginTop:'2px' }}>{b.unlocked ? 'Earned' : 'Locked'}</div>
                 </div>
               ))}
             </div>
           </>
         )}
 
-        {/* Quick Tools (always visible) */}
+        {/* Quick Tools */}
         <div style={{ marginTop:'16px', display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px' }}>
-          {[
-            { icon:'💬', label:'VIP Chat', action:'Opening VIP chat...' },
-            { icon:'🎨', label:'Themes', action:() => setActiveTab('Themes') },
-            { icon:'🎖️', label:'Badges', action:() => setActiveTab('Badges') },
-            { icon:'📊', label:'Analytics', action:'Opening analytics...' },
-          ].map(q => (
-            <button key={q.label} onClick={() => typeof q.action === 'function' ? q.action() : showToast(q.action)} style={{ background:'#1e293b', color:'#94a3b8', border:'1px solid #334155', borderRadius:'14px', padding:'12px', fontSize:'13px', fontWeight:600, cursor:'pointer' }}>
-              {q.icon} {q.label}
-            </button>
-          ))}
+          <button onClick={() => navigate('/creator/analytics')} style={{ background:'#1e293b', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'14px', padding:'12px', fontSize:'13px', fontWeight:600, cursor:'pointer' }}>📊 Creator Analytics</button>
+          <button onClick={() => navigate('/wallet')} style={{ background:'#1e293b', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'14px', padding:'12px', fontSize:'13px', fontWeight:600, cursor:'pointer' }}>💰 Wallet & Coins</button>
         </div>
       </div>
     </div>

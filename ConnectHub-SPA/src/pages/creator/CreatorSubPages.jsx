@@ -1,10 +1,10 @@
 // src/pages/creator/CreatorSubPages.jsx
-// Creator analytics + monetization dashboards
-// Routes: /creator/analytics, /creator/monetization
-
-import React, { useState } from 'react';
+// Creator analytics + monetization dashboards (Wired to live Firestore)
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import useAppStore from '@store/useAppStore';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../../firebase/config';
+import { useAuth } from '@hooks/useAuth';
 
 function PageHeader({ title, emoji }) {
   const navigate = useNavigate();
@@ -16,31 +16,55 @@ function PageHeader({ title, emoji }) {
   );
 }
 
-// ─── CREATOR ANALYTICS ───────────────────────────────────
+const toMs = (ts) => !ts ? 0 : (typeof ts.toMillis === 'function' ? ts.toMillis() : (ts.seconds ? ts.seconds * 1000 : (new Date(ts).getTime() || 0)));
+
 export function CreatorAnalyticsPage() {
   const navigate = useNavigate();
-  const [period, setPeriod] = useState('7d');
+  const { user } = useAuth();
+  const [period, setPeriod] = useState('30d');
+  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState([]);
+  const [streams, setStreams] = useState([]);
+  const [followers, setFollowers] = useState(0);
 
+  useEffect(() => {
+    if (!user?.uid) { setLoading(false); return; }
+    let ok = true;
+    (async () => {
+      try {
+        const [uSnap, pSnap, sSnap] = await Promise.all([
+          getDoc(doc(db, 'users', user.uid)),
+          getDocs(query(collection(db, 'posts'), where('userId', '==', user.uid))),
+          getDocs(query(collection(db, 'streams'), where('hostId', '==', user.uid))),
+        ]);
+        if (!ok) return;
+        const u = uSnap.exists() ? uSnap.data() : {};
+        setFollowers(Number(u.followersCount || (Array.isArray(u.followers) ? u.followers.length : 0)));
+        setPosts(pSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setStreams(sSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      } catch (e) { console.warn('[CreatorAnalyticsPage]', e?.message); }
+      finally { if (ok) setLoading(false); }
+    })();
+    return () => { ok = false; };
+  }, [user?.uid]);
+
+  const days = period === '7d' ? 7 : period === '30d' ? 30 : period === '90d' ? 90 : 365;
+  const cutoff = Date.now() - days * 86400000;
+  const list = posts.filter((p) => { const ms = toMs(p.createdAt); return !ms || ms >= cutoff; });
+  const likes = list.reduce((s, p) => s + Number(p.likesCount ?? 0), 0);
+  const comments = list.reduce((s, p) => s + Number(p.commentsCount ?? 0), 0);
+  const views = list.reduce((s, p) => s + Number(p.viewsCount ?? p.views ?? 0), 0) + streams.reduce((s, x) => s + Number(x.viewerCount ?? x.peakViewers ?? 0), 0);
   const stats = [
-    { label: 'Total Views', val: '124.8K', icon: '👁️', change: '+18%' },
-    { label: 'New Followers', val: '2,847', icon: '👥', change: '+24%' },
-    { label: 'Reach', val: '89.2K', icon: '📡', change: '+11%' },
-    { label: 'Engagement', val: '8.4%', icon: '💬', change: '+2.1%' },
+    { label: 'Total Views', val: views.toLocaleString(), icon: '👁️', sub: `${streams.length} live streams` },
+    { label: 'Followers', val: followers.toLocaleString(), icon: '👥', sub: 'Total audience' },
+    { label: 'Posts', val: list.length.toLocaleString(), icon: '📝', sub: `Last ${days}d` },
+    { label: 'Interactions', val: (likes + comments).toLocaleString(), icon: '💬', sub: `${likes} likes · ${comments} comments` },
   ];
-
-  const TOP_POSTS = [
-    { id: 1, title: 'Golden Hour Photography Tips 🌅', views: '34.2K', likes: 2847, comments: 312 },
-    { id: 2, title: 'My Photography Gear Setup 📷', views: '28.5K', likes: 2103, comments: 218 },
-    { id: 3, title: 'Urban Street Photography Guide', views: '19.8K', likes: 1598, comments: 187 },
-  ];
-
-  const AUDIENCE = [
-    { country: '🇺🇸 United States', pct: 42 },
-    { country: '🇬🇧 United Kingdom', pct: 14 },
-    { country: '🇨🇦 Canada', pct: 11 },
-    { country: '🇦🇺 Australia', pct: 9 },
-    { country: '🌍 Other', pct: 24 },
-  ];
+  const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const buckets = [0, 0, 0, 0, 0, 0, 0];
+  list.forEach((p) => { const ms = toMs(p.createdAt); if (ms) buckets[new Date(ms).getDay()] += 1 + Number(p.likesCount ?? 0); });
+  const maxB = Math.max(1, ...buckets);
+  const topPosts = [...list].sort((a, b) => (Number(b.likesCount ?? 0) + Number(b.commentsCount ?? 0)) - (Number(a.likesCount ?? 0) + Number(a.commentsCount ?? 0))).slice(0, 5);
 
   return (
     <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
@@ -54,117 +78,124 @@ export function CreatorAnalyticsPage() {
       </div>
 
       <div style={{ padding: '0 16px' }}>
-        {/* Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
-          {stats.map(s => (
-            <div key={s.label} style={{ background: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: '14px', border: '1px solid rgba(255,255,255,0.07)' }}>
-              <div style={{ fontSize: 22, marginBottom: 4 }}>{s.icon}</div>
-              <div style={{ fontSize: 22, fontWeight: 900, color: '#f1f5f9' }}>{s.val}</div>
-              <div style={{ fontSize: 12, color: '#64748b' }}>{s.label}</div>
-              <div style={{ fontSize: 11, color: '#22c55e', marginTop: 2 }}>↑ {s.change}</div>
+        {loading ? <div style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>Loading live analytics...</div> : (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
+              {stats.map((s) => (
+                <div key={s.label} style={{ background: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.07)' }}>
+                  <div style={{ fontSize: 22, marginBottom: 4 }}>{s.icon}</div>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: '#f1f5f9' }}>{s.val}</div>
+                  <div style={{ fontSize: 12, color: '#94a3b8' }}>{s.label}</div>
+                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>{s.sub}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-
-        {/* Chart placeholder */}
-        <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 16, padding: '16px', border: '1px solid rgba(255,255,255,0.07)', marginBottom: 20, height: 140, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 90 }}>
-            {[40, 60, 45, 80, 65, 90, 75].map((h, i) => (
-              <div key={i} style={{ flex: 1, borderRadius: '4px 4px 0 0', background: `linear-gradient(to top, #6366f1, #ec4899)`, height: `${h}%`, opacity: 0.7 + (i * 0.04) }} />
+            <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 16, padding: 16, border: '1px solid rgba(255,255,255,0.07)', marginBottom: 20 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', marginBottom: 10 }}>Activity by Day of Week</div>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 80 }}>
+                {buckets.map((c, i) => <div key={dayLabels[i]} style={{ flex: 1, borderRadius: '4px 4px 0 0', background: 'linear-gradient(to top,#6366f1,#ec4899)', height: `${Math.max(8, Math.round((c / maxB) * 100))}%`, opacity: c > 0 ? 0.9 : 0.25 }} />)}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>{dayLabels.map((d) => <span key={d} style={{ fontSize: 10, color: '#64748b' }}>{d}</span>)}</div>
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 12 }}>🔥 Top Performing Posts</div>
+            {topPosts.length === 0 ? (
+              <div style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 16, padding: 24, textAlign: 'center', border: '1px solid rgba(255,255,255,0.07)' }}>
+                <div style={{ fontWeight: 700, color: '#f1f5f9', marginBottom: 6 }}>No posts in this period yet</div>
+                <button onClick={() => navigate('/post/create')} style={{ padding: '9px 20px', borderRadius: 18, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 13, cursor: 'pointer', marginTop: 6 }}>+ Create Post</button>
+              </div>
+            ) : topPosts.map((p, i) => (
+              <div key={p.id} onClick={() => navigate(`/post/${p.id}`)} style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', alignItems: 'center', cursor: 'pointer' }}>
+                <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg,#6366f1,#ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, color: 'white', flexShrink: 0 }}>#{i + 1}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#f1f5f9', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.text || p.content || 'Untitled Post'}</div>
+                  <div style={{ fontSize: 11, color: '#64748b' }}>❤️ {Number(p.likesCount ?? 0)} · 💬 {Number(p.commentsCount ?? 0)}</div>
+                </div>
+              </div>
             ))}
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d} style={{ fontSize: 10, color: '#475569' }}>{d}</span>)}
-          </div>
-        </div>
-
-        {/* Top Posts */}
-        <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 12 }}>🔥 Top Performing Posts</div>
-        {TOP_POSTS.map((p, i) => (
-          <div key={p.id} style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', alignItems: 'center' }}>
-            <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg,#6366f1,#ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, color: 'white', flexShrink: 0 }}>#{i + 1}</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#f1f5f9', marginBottom: 3 }}>{p.title}</div>
-              <div style={{ fontSize: 11, color: '#64748b' }}>👁️ {p.views} · ❤️ {p.likes.toLocaleString()} · 💬 {p.comments}</div>
-            </div>
-          </div>
-        ))}
-
-        {/* Audience */}
-        <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginTop: 20, marginBottom: 12 }}>🌍 Audience by Country</div>
-        {AUDIENCE.map(a => (
-          <div key={a.country} style={{ marginBottom: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-              <span style={{ fontSize: 13, color: '#f1f5f9' }}>{a.country}</span>
-              <span style={{ fontSize: 13, color: '#94a3b8', fontWeight: 700 }}>{a.pct}%</span>
-            </div>
-            <div style={{ height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.08)' }}>
-              <div style={{ width: `${a.pct}%`, height: '100%', borderRadius: 2, background: 'linear-gradient(135deg,#6366f1,#ec4899)' }} />
-            </div>
-          </div>
-        ))}
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-// ─── CREATOR MONETIZATION ────────────────────────────────
+// ─── CREATOR MONETIZATION (Wired to live Firestore + Stripe Wallet) ──
 export function CreatorMonetizationPage() {
   const navigate = useNavigate();
-  const showToast = useAppStore(s => s.showToast);
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [coins, setCoins] = useState(0);
+  const [stripeConnected, setStripeConnected] = useState(false);
+  const [t, setT] = useState({ total: 0, gifts: 0, sales: 0, tips: 0, payouts: 0 });
 
-  const earnings = [
-    { source: 'Ad Revenue', amount: '$284.50', icon: '📢', change: '+12%' },
-    { source: 'Subscriptions', amount: '$847.00', icon: '⭐', change: '+28%' },
-    { source: 'Tips & Gifts', amount: '$182.25', icon: '🎁', change: '+5%' },
-    { source: 'Live Donations', amount: '$124.00', icon: '📡', change: '+31%' },
-  ];
-
-  const total = '$1,437.75';
+  useEffect(() => {
+    if (!user?.uid) { setLoading(false); return; }
+    let ok = true;
+    (async () => {
+      try {
+        const [uSnap, txSnap, paySnap] = await Promise.all([
+          getDoc(doc(db, 'users', user.uid)),
+          getDocs(query(collection(db, 'transactions'), where('uid', '==', user.uid))),
+          getDocs(query(collection(db, 'payouts'), where('uid', '==', user.uid))),
+        ]);
+        if (!ok) return;
+        const u = uSnap.exists() ? uSnap.data() : {};
+        setCoins(Number(u.coins || 0));
+        setStripeConnected(Boolean(u.stripeAccountId));
+        let gifts = 0, sales = 0, tips = 0;
+        txSnap.docs.forEach((d) => {
+          const x = d.data();
+          const usd = x.amountUsd != null ? Number(x.amountUsd) : (x.amountCents ? Number(x.amountCents) / 100 : 0);
+          if (x.type === 'gift' || x.type === 'live_gift') gifts += usd;
+          else if (x.type === 'marketplace' || x.type === 'sale') sales += usd;
+          else if (x.type === 'tip' || x.type === 'subscription') tips += usd;
+        });
+        const payouts = paySnap.docs.reduce((s, d) => s + Number(d.data().amountUsd || 0), 0);
+        setT({ total: gifts + sales + tips, gifts, sales, tips, payouts });
+      } catch (e) { console.warn('[CreatorMonetizationPage]', e?.message); }
+      finally { if (ok) setLoading(false); }
+    })();
+    return () => { ok = false; };
+  }, [user?.uid]);
 
   return (
     <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
       <PageHeader title="Monetization" emoji="💰" />
-      <div style={{ padding: '16px' }}>
-
-        {/* Total Balance Card */}
-        <div style={{ background: 'linear-gradient(135deg,rgba(99,102,241,0.25),rgba(236,72,153,0.2))', borderRadius: 20, padding: '24px', border: '1px solid rgba(99,102,241,0.4)', textAlign: 'center', marginBottom: 20 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6 }}>Total Earnings This Month</div>
-          <div style={{ fontSize: 44, fontWeight: 900, color: '#f1f5f9', marginBottom: 16 }}>{total}</div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <button onClick={() => showToast('💳 Payout requested! 3-5 business days', 'success')} style={{ padding: '10px 22px', borderRadius: 22, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>💳 Withdraw</button>
-            <button onClick={() => navigate('/creator/analytics')} style={{ padding: '10px 22px', borderRadius: 22, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)', color: '#94a3b8', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>📊 Analytics</button>
+      <div style={{ padding: 16 }}>
+        <div style={{ background: 'linear-gradient(135deg,rgba(99,102,241,0.25),rgba(236,72,153,0.2))', borderRadius: 20, padding: 24, border: '1px solid rgba(99,102,241,0.4)', textAlign: 'center', marginBottom: 20 }}>
+          <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6 }}>Creator Earnings & Coin Balance</div>
+          <div style={{ fontSize: 40, fontWeight: 900, color: '#f1f5f9', marginBottom: 4 }}>{loading ? '...' : `$${t.total.toFixed(2)}`}</div>
+          <div style={{ fontSize: 13, color: '#fbbf24', fontWeight: 700, marginBottom: 16 }}>🪙 {coins.toLocaleString()} Coins in Wallet</div>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button onClick={() => navigate('/wallet')} style={{ padding: '10px 22px', borderRadius: 22, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{stripeConnected ? '💳 Manage Payouts' : '🏦 Connect Stripe Payouts'}</button>
+            <button onClick={() => navigate('/creator/analytics')} style={{ padding: '10px 22px', borderRadius: 22, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)', color: '#e2e8f0', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>📊 Analytics</button>
           </div>
         </div>
-
-        {/* Earnings Breakdown */}
         <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 12 }}>Revenue Sources</div>
-        {earnings.map(e => (
-          <div key={e.source} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+        {[
+          { source: 'Live Gifts', amount: `$${t.gifts.toFixed(2)}`, icon: '🎁' },
+          { source: 'Tips & Subscriptions', amount: `$${t.tips.toFixed(2)}`, icon: '⭐' },
+          { source: 'Marketplace Sales', amount: `$${t.sales.toFixed(2)}`, icon: '🛍️' },
+          { source: 'Payouts Sent', amount: `$${t.payouts.toFixed(2)}`, icon: '🏦' },
+        ].map((e) => (
+          <div key={e.source} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
             <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{e.icon}</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 14, color: '#f1f5f9' }}>{e.source}</div>
-              <div style={{ fontSize: 11, color: '#22c55e' }}>↑ {e.change} vs last month</div>
-            </div>
+            <div style={{ flex: 1, fontWeight: 700, fontSize: 14, color: '#f1f5f9' }}>{e.source}</div>
             <span style={{ fontWeight: 800, fontSize: 16, color: '#f1f5f9' }}>{e.amount}</span>
           </div>
         ))}
-
-        {/* Monetization Features */}
         <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginTop: 20, marginBottom: 12 }}>Monetization Tools</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           {[
-            { icon: '⭐', label: 'Subscriptions', desc: '847 subscribers', active: true },
-            { icon: '🎁', label: 'Tips', desc: 'Enable fan tips', active: true },
-            { icon: '📢', label: 'Ad Revenue', desc: 'Auto-ads enabled', active: true },
-            { icon: '🛍️', label: 'Merch', desc: 'Set up your store', active: false },
-          ].map(tool => (
-            <div key={tool.label} onClick={() => !tool.active && showToast(`${tool.label} setup coming soon!`, 'info')} style={{
-              background: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: '14px', border: `1px solid ${tool.active ? 'rgba(99,102,241,0.3)' : 'rgba(255,255,255,0.07)'}`, cursor: 'pointer',
-            }}>
+            { icon: '🏦', label: 'Stripe Payouts', desc: stripeConnected ? 'Connected' : 'Set up payouts', path: '/wallet' },
+            { icon: '🪙', label: 'Coins', desc: 'Buy or manage coins', path: '/wallet/buy-coins' },
+            { icon: '📡', label: 'Go Live', desc: 'Receive live gifts', path: '/live/setup' },
+            { icon: '🛍️', label: 'Marketplace', desc: 'Sell products', path: '/marketplace' },
+          ].map((tool) => (
+            <div key={tool.label} onClick={() => navigate(tool.path)} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 14, border: '1px solid rgba(99,102,241,0.25)', cursor: 'pointer' }}>
               <div style={{ fontSize: 24, marginBottom: 6 }}>{tool.icon}</div>
-              <div style={{ fontWeight: 700, fontSize: 13, color: '#f1f5f9', marginBottom: 2 }}>{tool.label}</div>
-              <div style={{ fontSize: 11, color: tool.active ? '#22c55e' : '#64748b' }}>{tool.active ? '✅ ' : ''}{tool.desc}</div>
+              <div style={{ fontWeight: 700, fontSize: 13, color: '#f1f5f9' }}>{tool.label}</div>
+              <div style={{ fontSize: 11, color: '#94a3b8' }}>{tool.desc}</div>
             </div>
           ))}
         </div>

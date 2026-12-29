@@ -3,9 +3,13 @@
 // Music Album, Media Video Player, Saved Collections — all in one file
 // Fixed: Added onError image fallbacks to prevent blank areas on broken external images (Jun 2026)
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../../firebase/config';
+import { useAuth } from '@hooks/useAuth';
 import useAppStore from '@store/useAppStore';
+import ComingSoonGate from '@components/common/ComingSoonGate';
 
 function PageHeader({ title, emoji, actions }) {
   const navigate = useNavigate();
@@ -18,215 +22,102 @@ function PageHeader({ title, emoji, actions }) {
   );
 }
 
-// ─── BUSINESS ANALYTICS ──────────────────────────────────
+// ─── BUSINESS ANALYTICS (Wired to live Firestore) ────────
 export function BusinessAnalyticsPage() {
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const [period, setPeriod] = useState('30d');
+  const [loading, setLoading] = useState(true);
+  const [m, setM] = useState({ followers: 0, posts: 0, likes: 0, stories: 0, listings: 0, chats: 0 });
+
+  useEffect(() => {
+    if (!user?.uid) { setLoading(false); return; }
+    let mounted = true;
+    (async () => {
+      try {
+        const [uSnap, pSnap, sSnap, lSnap, cSnap] = await Promise.all([
+          getDoc(doc(db, 'users', user.uid)),
+          getDocs(query(collection(db, 'posts'), where('userId', '==', user.uid))),
+          getDocs(query(collection(db, 'stories'), where('userId', '==', user.uid))),
+          getDocs(query(collection(db, 'marketplace_listings'), where('sellerId', '==', user.uid))).catch(() => ({ size: 0 })),
+          getDocs(query(collection(db, 'conversations'), where('participants', 'array-contains', user.uid))).catch(() => ({ size: 0 })),
+        ]);
+        if (!mounted) return;
+        const u = uSnap.exists() ? uSnap.data() : {};
+        const likes = pSnap.docs.reduce((sum, d) => sum + Number(d.data().likesCount ?? 0), 0);
+        setM({
+          followers: Number(u.followersCount || (Array.isArray(u.followers) ? u.followers.length : 0)),
+          posts: pSnap.size, likes, stories: sSnap.size,
+          listings: lSnap.size || 0, chats: cSnap.size || 0,
+        });
+      } catch (err) {
+        console.warn('[BusinessAnalyticsPage]', err?.message);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [user?.uid, period]);
+
   const stats = [
-    { label: 'Profile Views', val: '8,412', icon: '👁️', up: true },
-    { label: 'Website Clicks', val: '1,284', icon: '🔗', up: true },
-    { label: 'Messages', val: 47, icon: '💬', up: false },
-    { label: 'Followers', val: '12.4K', icon: '👥', up: true },
+    { label: 'Followers', val: m.followers.toLocaleString(), icon: '👥' },
+    { label: 'Posts', val: m.posts.toLocaleString(), icon: '📝' },
+    { label: 'Marketplace Listings', val: m.listings.toLocaleString(), icon: '🛍️' },
+    { label: 'Conversations', val: m.chats.toLocaleString(), icon: '💬' },
   ];
+  const maxBar = Math.max(1, m.posts, m.likes, m.stories, m.listings);
+
   return (
     <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
       <PageHeader title="Business Analytics" emoji="📊" />
       <div style={{ display: 'flex', gap: 8, padding: '12px 16px' }}>
-        {['7d', '30d', '90d'].map(p => (
+        {['7d', '30d', '90d'].map((p) => (
           <button key={p} onClick={() => setPeriod(p)} style={{ padding: '7px 16px', borderRadius: 22, fontSize: 12, fontWeight: 700, cursor: 'pointer', background: period === p ? 'linear-gradient(135deg,#6366f1,#ec4899)' : 'rgba(255,255,255,0.07)', border: 'none', color: period === p ? 'white' : '#64748b' }}>{p}</button>
         ))}
       </div>
       <div style={{ padding: '0 16px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
-          {stats.map(s => (
-            <div key={s.label} style={{ background: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: '14px', border: '1px solid rgba(255,255,255,0.07)' }}>
-              <div style={{ fontSize: 22, marginBottom: 4 }}>{s.icon}</div>
-              <div style={{ fontSize: 22, fontWeight: 900, color: '#f1f5f9' }}>{s.val}</div>
-              <div style={{ fontSize: 12, color: '#64748b' }}>{s.label}</div>
-              <div style={{ fontSize: 11, color: s.up ? '#22c55e' : '#ef4444', marginTop: 2 }}>{s.up ? '↑' : '↓'} vs last period</div>
+        {loading ? <div style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>Loading live analytics...</div> : (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
+              {stats.map((s) => (
+                <div key={s.label} style={{ background: 'rgba(255,255,255,0.05)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.07)' }}>
+                  <div style={{ fontSize: 22, marginBottom: 4 }}>{s.icon}</div>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: '#f1f5f9' }}>{s.val}</div>
+                  <div style={{ fontSize: 12, color: '#94a3b8' }}>{s.label}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 12 }}>📈 Engagement Breakdown</div>
-        {[['Post Reach', '8,412', 85], ['Story Views', '3,284', 60], ['Video Plays', '12,847', 100], ['Profile Visits', '1,847', 40]].map(([label, val, pct]) => (
-          <div key={label} style={{ marginBottom: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ fontSize: 13, color: '#f1f5f9' }}>{label}</span>
-              <span style={{ fontSize: 13, color: '#94a3b8', fontWeight: 700 }}>{val}</span>
-            </div>
-            <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.08)' }}>
-              <div style={{ width: `${pct}%`, height: '100%', borderRadius: 3, background: 'linear-gradient(135deg,#6366f1,#ec4899)' }} />
-            </div>
-          </div>
-        ))}
+            <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 12 }}>📈 Activity Breakdown</div>
+            {[['Post Likes', m.likes], ['Posts Published', m.posts], ['Stories Shared', m.stories], ['Listings Active', m.listings]].map(([label, val]) => (
+              <div key={label} style={{ marginBottom: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <span style={{ fontSize: 13, color: '#f1f5f9' }}>{label}</span>
+                  <span style={{ fontSize: 13, color: '#94a3b8', fontWeight: 700 }}>{Number(val).toLocaleString()}</span>
+                </div>
+                <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.08)' }}>
+                  <div style={{ width: `${val > 0 ? Math.max(8, Math.round((val / maxBar) * 100)) : 0}%`, height: '100%', borderRadius: 3, background: 'linear-gradient(135deg,#6366f1,#ec4899)' }} />
+                </div>
+              </div>
+            ))}
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-// ─── GAMING LIBRARY ──────────────────────────────────────
+// ─── GAMING LIBRARY (gated) ──────────────────────────────
 export function GamingLibraryPage() {
-  const navigate = useNavigate();
-  const showToast = useAppStore(s => s.showToast);
-  const games = [
-    { id: 'g1', title: 'Fortnite', genre: 'Battle Royale', hours: 284, lastPlayed: '2h ago', img: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=80', rating: 4.2 },
-    { id: 'g2', title: 'Minecraft', genre: 'Sandbox', hours: 1847, lastPlayed: '3d ago', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=80', rating: 4.8 },
-    { id: 'g3', title: 'Apex Legends', genre: 'Battle Royale', hours: 124, lastPlayed: '1w ago', img: 'https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=80', rating: 4.0 },
-    { id: 'g4', title: 'Call of Duty', genre: 'FPS', hours: 389, lastPlayed: '1d ago', img: 'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=80', rating: 4.1 },
-  ];
-  return (
-    <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
-      <PageHeader title="Game Library" emoji="🎮" />
-      <div style={{ padding: '14px 16px' }}>
-        <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-          {[{ label: 'Games', val: 4, icon: '🎮' }, { label: 'Hours', val: '2,644', icon: '⏱️' }, { label: 'Achievements', val: 87, icon: '🏆' }].map(s => (
-            <div key={s.label} style={{ flex: 1, background: 'rgba(255,255,255,0.05)', borderRadius: 14, padding: '12px', textAlign: 'center', border: '1px solid rgba(255,255,255,0.07)' }}>
-              <div style={{ fontSize: 20 }}>{s.icon}</div>
-              <div style={{ fontSize: 18, fontWeight: 900, color: '#f1f5f9' }}>{s.val}</div>
-              <div style={{ fontSize: 10, color: '#64748b' }}>{s.label}</div>
-            </div>
-          ))}
-        </div>
-        {games.map(g => (
-          <div key={g.id} onClick={() => showToast(`Opening ${g.title}...`, 'info')} style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer' }}>
-            <div style={{ width: 58, height: 58, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}>
-              <img
-                src={g.img}
-                alt={g.title}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                onError={e => { e.target.style.display = 'none'; e.target.parentNode.innerHTML = '<span style="font-size:28px;display:flex;align-items:center;justify-content:center;height:100%">🎮</span>'; }}
-              />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 14, color: '#f1f5f9', marginBottom: 2 }}>{g.title}</div>
-              <div style={{ fontSize: 12, color: '#64748b', marginBottom: 2 }}>{g.genre} · {g.hours}h played</div>
-              <div style={{ fontSize: 11, color: '#475569' }}>Last played {g.lastPlayed}</div>
-            </div>
-            <button onClick={e => { e.stopPropagation(); showToast(`Launching ${g.title}...`, 'success'); }} style={{ alignSelf: 'center', padding: '7px 14px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Play</button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <ComingSoonGate featureName="Game Library" icon="🎮" description="Game library sync and achievements are coming in a future update." />;
 }
 
-// ─── GAMING LEADERBOARD ──────────────────────────────────
+// ─── GAMING LEADERBOARD (gated) ──────────────────────────
 export function GamingLeaderboardPage() {
-  const navigate = useNavigate();
-  const [game, setGame] = useState('Fortnite');
-  const players = [
-    { rank: 1, name: 'ProGamer99', score: 48200, wins: 284, emoji: '🔥', crown: true },
-    { rank: 2, name: 'PixelKnight', score: 43100, wins: 241, emoji: '⚔️', crown: false },
-    { rank: 3, name: 'StarPlayer', score: 38900, wins: 198, emoji: '⭐', crown: false },
-    { rank: 4, name: 'NightOwl', score: 34200, wins: 172, emoji: '🦉', crown: false },
-    { rank: 5, name: 'You', score: 28400, wins: 124, emoji: '✨', crown: false, isMe: true },
-  ];
-  return (
-    <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
-      <PageHeader title="Leaderboard" emoji="🏆" />
-      <div style={{ display: 'flex', gap: 8, padding: '12px 16px', overflowX: 'auto' }}>
-        {['Fortnite', 'Apex Legends', 'Minecraft', 'Call of Duty'].map(g => (
-          <button key={g} onClick={() => setGame(g)} style={{ padding: '7px 14px', borderRadius: 22, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', background: game === g ? 'linear-gradient(135deg,#6366f1,#ec4899)' : 'rgba(255,255,255,0.07)', border: 'none', color: game === g ? 'white' : '#64748b' }}>{g}</button>
-        ))}
-      </div>
-      {/* Top 3 Podium */}
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 12, padding: '16px', marginBottom: 4 }}>
-        {[players[1], players[0], players[2]].map((p, i) => (
-          <div key={p.rank} style={{ textAlign: 'center', flex: 1 }}>
-            <div style={{ fontSize: 28, marginBottom: 4 }}>{p.emoji}</div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#f1f5f9', marginBottom: 6 }}>{p.name}</div>
-            <div style={{
-              borderRadius: '8px 8px 0 0', padding: '12px 8px', textAlign: 'center',
-              background: i === 1 ? 'linear-gradient(180deg,rgba(251,191,36,0.4),rgba(251,191,36,0.15))' : 'rgba(255,255,255,0.06)',
-              height: i === 1 ? 80 : i === 0 ? 60 : 40,
-              border: i === 1 ? '1px solid rgba(251,191,36,0.5)' : '1px solid rgba(255,255,255,0.07)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <div style={{ fontWeight: 900, fontSize: 18, color: i === 1 ? '#fbbf24' : '#94a3b8' }}>#{p.rank}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-      {/* Full List */}
-      <div style={{ padding: '0 16px' }}>
-        {players.map(p => (
-          <div key={p.rank} style={{
-            display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, marginBottom: 8,
-            background: p.isMe ? 'rgba(99,102,241,0.15)' : 'rgba(255,255,255,0.04)',
-            border: p.isMe ? '1px solid rgba(99,102,241,0.4)' : '1px solid rgba(255,255,255,0.06)',
-          }}>
-            <div style={{ width: 28, height: 28, borderRadius: '50%', background: p.rank <= 3 ? 'linear-gradient(135deg,#fbbf24,#f59e0b)' : 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13, color: p.rank <= 3 ? 'white' : '#94a3b8' }}>
-              {p.rank <= 3 ? ['🥇', '🥈', '🥉'][p.rank - 1] : `#${p.rank}`}
-            </div>
-            <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#6366f1,#ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>{p.emoji}</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 14, color: '#f1f5f9' }}>{p.name} {p.isMe && '(You)'}</div>
-              <div style={{ fontSize: 12, color: '#64748b' }}>{p.wins} wins</div>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontWeight: 700, fontSize: 14, color: '#f1f5f9' }}>{p.score.toLocaleString()}</div>
-              <div style={{ fontSize: 10, color: '#475569' }}>points</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <ComingSoonGate featureName="Gaming Leaderboard" icon="🏆" description="Community leaderboards and tournament rankings are coming in a future update." />;
 }
 
-// ─── MUSIC ARTIST PAGE ───────────────────────────────────
+// ─── MUSIC ARTIST PAGE (gated) ───────────────────────────
 export function MusicArtistPage() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const showToast = useAppStore(s => s.showToast);
-  const [following, setFollowing] = useState(false);
-
-  const ARTIST = { name: 'Jordan Maxwell', genre: 'Electronic / Lo-fi', followers: '124K', monthly: '847K', emoji: '🎵', verified: true };
-  const TRACKS = [
-    { id: 1, title: 'Golden Hour Vibes', plays: '2.1M', duration: '3:24' },
-    { id: 2, title: 'Late Night Drive', plays: '1.8M', duration: '4:12' },
-    { id: 3, title: 'City Lights (feat. Alex C.)', plays: '987K', duration: '3:56' },
-    { id: 4, title: 'Dawn Chorus', plays: '654K', duration: '5:02' },
-  ];
-
-  return (
-    <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
-      <PageHeader title="Artist" emoji="🎵" />
-      <div style={{ padding: '20px 16px 16px', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-        <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'linear-gradient(135deg,#6366f1,#ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, margin: '0 auto 12px', border: '3px solid rgba(255,255,255,0.15)' }}>{ARTIST.emoji}</div>
-        <div style={{ fontWeight: 900, fontSize: 22, color: '#f1f5f9', marginBottom: 4 }}>{ARTIST.name} {ARTIST.verified && '✅'}</div>
-        <div style={{ fontSize: 13, color: '#64748b', marginBottom: 12 }}>{ARTIST.genre}</div>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 24, marginBottom: 16 }}>
-          {[['Followers', ARTIST.followers], ['Monthly Listeners', ARTIST.monthly]].map(([l, v]) => (
-            <div key={l} style={{ textAlign: 'center' }}>
-              <div style={{ fontWeight: 900, fontSize: 18, color: '#f1f5f9' }}>{v}</div>
-              <div style={{ fontSize: 11, color: '#64748b' }}>{l}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-          <button onClick={() => { setFollowing(f => !f); showToast(following ? 'Unfollowed' : '✅ Following!', 'success'); }} style={{ padding: '10px 22px', borderRadius: 22, background: following ? 'rgba(255,255,255,0.08)' : 'linear-gradient(135deg,#6366f1,#ec4899)', border: following ? '1px solid rgba(255,255,255,0.15)' : 'none', color: following ? '#94a3b8' : 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-            {following ? '✓ Following' : '+ Follow'}
-          </button>
-          <button onClick={() => showToast('🎵 Shuffle play!', 'success')} style={{ padding: '10px 22px', borderRadius: 22, background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>▶ Play</button>
-        </div>
-      </div>
-      <div style={{ padding: '16px' }}>
-        <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 12 }}>🔥 Popular Tracks</div>
-        {TRACKS.map((t, i) => (
-          <div key={t.id} onClick={() => showToast(`▶ Playing: ${t.title}`, 'success')} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer' }}>
-            <span style={{ width: 22, fontSize: 13, color: '#475569', textAlign: 'center' }}>{i + 1}</span>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: 'linear-gradient(135deg,#6366f1,#ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🎵</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 14, color: '#f1f5f9' }}>{t.title}</div>
-              <div style={{ fontSize: 12, color: '#64748b' }}>{t.plays} plays</div>
-            </div>
-            <span style={{ fontSize: 12, color: '#475569' }}>{t.duration}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <ComingSoonGate featureName="Music Artist Profiles" icon="🎵" description="Licensed artist streaming profiles are coming in a future update. Podcasts are live now!" />;
 }
 
 // ─── SAVED COLLECTIONS ───────────────────────────────────
