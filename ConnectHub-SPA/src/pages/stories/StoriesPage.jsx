@@ -149,6 +149,7 @@ function StoryViewer({ stories, startIndex, onClose, currentUserId }) {
         await addDoc(collection(db, 'storyReactions'), {
           storyId: story.id,
           storyAuthorUid: story.authorUid,
+          userId: currentUserId,
           reactorUid: currentUserId,
           emoji,
           createdAt: serverTimestamp(),

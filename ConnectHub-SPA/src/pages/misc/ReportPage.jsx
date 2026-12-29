@@ -64,7 +64,12 @@ export default function ReportPage() {
     setSubmitting(true);
     try {
       await addDoc(collection(db, 'reports'), {
+        reporterId: auth.currentUser?.uid || null,
         reportedById: auth.currentUser?.uid || null,
+        reportedUserId: targetType === 'user' ? targetId : null,
+        reportedPostId: targetType === 'post' ? targetId : null,
+        reportedStoryId: targetType === 'story' ? targetId : null,
+        category: targetType,
         targetId, targetType, context, reason,
         details: details.trim() || null,
         status: 'pending',

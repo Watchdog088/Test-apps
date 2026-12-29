@@ -237,8 +237,15 @@ function ReportModal({ post, user, onClose, showToast }) {
     if (!reason) return;
     try {
       await addDoc(collection(db(), 'reports'), {
-        postId:post.id, reportedBy:user?.uid||'anon',
-        reason, reportedAt:serverTimestamp(), status:'pending',
+        postId: post.id,
+        reportedPostId: post.id,
+        reporterId: user?.uid || 'anon',
+        reportedBy: user?.uid || 'anon',
+        category: 'post',
+        reason,
+        createdAt: serverTimestamp(),
+        reportedAt: serverTimestamp(),
+        status: 'pending',
       });
     } catch {}
     setSubmitted(true);

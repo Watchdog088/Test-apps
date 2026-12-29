@@ -12,9 +12,8 @@
  * Existing functions retained below the new ones.
  */
 
-const functions = require('firebase-functions');
+const functions = require('firebase-functions/v1');
 const admin     = require('firebase-admin');
-const fetch     = (...args) => import('node-fetch').then(({ default: f }) => f(...args));
 
 // Initialize once
 if (!admin.apps.length) {
@@ -23,30 +22,31 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 
-// ─── Helper: send OneSignal push notification ──────────────────────────────────
-// GAP 4 FIX (Sep 14 2026): Keys are now read from Firebase Functions config
-// (set via: firebase functions:config:set onesignal.app_id="..." onesignal.api_key="...")
-// Process-env fallback keeps local emulator working without running `firebase functions:config:get`.
-async function sendOneSignalPush({ userIds, title, body, data = {} }) {
-  // 1. Firebase Functions runtime config (production — recommended, keys not in source)
-  let appId  = functions.config().onesignal && functions.config().onesignal.app_id;
-  let apiKey = functions.config().onesignal && functions.config().onesignal.api_key;
+// Safe helper to read legacy runtime config without crashing if unavailable
+function getLegacyConfig() {
+  try {
+    return typeof functions.config === 'function' ? functions.config() : {};
+  } catch {
+    return {};
+  }
+}
 
-  // 2. Fallback: process.env (local emulator / direct Node invocation)
-  if (!appId)  appId  = process.env.ONESIGNAL_APP_ID;
-  if (!apiKey) apiKey = process.env.ONESIGNAL_REST_API_KEY;
+// ─── Helper: send OneSignal push notification (uses Node 22 native fetch) ─────
+async function sendOneSignalPush({ userIds, title, body, data = {} }) {
+  const cfg = getLegacyConfig();
+  const appId  = process.env.ONESIGNAL_APP_ID       || cfg.onesignal?.app_id;
+  const apiKey = process.env.ONESIGNAL_REST_API_KEY || cfg.onesignal?.api_key;
 
   if (!appId || !apiKey) {
-    console.warn('[OneSignal] Keys not set in Functions config or env — skipping push');
-    console.warn('  Run: firebase functions:config:set onesignal.app_id="<ID>" onesignal.api_key="<KEY>"');
+    console.warn('[OneSignal] Keys not configured — skipping OneSignal push');
     return;
   }
 
   const payload = {
-    app_id:            appId,
+    app_id: appId,
     include_external_user_ids: userIds,
-    headings:          { en: title },
-    contents:          { en: body },
+    headings: { en: title },
+    contents: { en: body },
     data,
     channel_for_external_user_ids: 'push',
   };
@@ -56,7 +56,7 @@ async function sendOneSignalPush({ userIds, title, body, data = {} }) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization:  `Basic ${apiKey}`,
+        Authorization: `Basic ${apiKey}`,
       },
       body: JSON.stringify(payload),
     });
@@ -67,6 +67,91 @@ async function sendOneSignalPush({ userIds, title, body, data = {} }) {
   }
 }
 
+// ─── Helper: send FCM push notification (supports both pushToken & fcmToken) ──
+async function sendFcmPushToUser(userId, title, body, data = {}) {
+  try {
+    const snap = await db.collection('users').doc(userId).get();
+    if (!snap.exists) return;
+    const u = snap.data() || {};
+    const token = u.pushToken || u.fcmToken;
+    if (!token) return;
+
+    await admin.messaging().send({
+      token,
+      notification: { title, body },
+      data: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v ?? '')])),
+      android: { priority: 'high' },
+      apns: { payload: { aps: { sound: 'default' } } },
+    });
+  } catch (err) {
+    console.warn('[FCM] Push skipped for', userId, ':', err.message);
+  }
+}
+
+// ─── Helper: write standardized in-app notification doc ───────────────────────
+async function createInAppNotification({ recipientId, senderId = 'system', type, title, body, data = {} }) {
+  await db.collection('notifications').add({
+    recipientId,
+    recipientUid: recipientId,
+    userId: recipientId,
+    senderId,
+    type,
+    title,
+    body,
+    data,
+    read: false,
+    isRead: false,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+}
+
+// ─── 0. onSwipeCreate — detect mutual right-swipes & create match ─────────────
+exports.onSwipeCreate = functions.firestore
+  .document('dating_swipes/{swipeId}')
+  .onCreate(async (snap) => {
+    const swipe = snap.data();
+    if (!swipe) return null;
+
+    const fromUid = swipe.fromUid || swipe.swiperId;
+    const toUid   = swipe.toUid   || swipe.swipedId;
+    const dir     = swipe.direction || swipe.action;
+
+    if (!fromUid || !toUid || (dir !== 'right' && dir !== 'like' && dir !== 'superlike')) {
+      return null;
+    }
+
+    const reverseSnap = await db.collection('dating_swipes')
+      .where('fromUid', '==', toUid)
+      .where('toUid', '==', fromUid)
+      .limit(5)
+      .get();
+
+    const isMutual = reverseSnap.docs.some((d) => {
+      const rDir = d.data().direction || d.data().action;
+      return rDir === 'right' || rDir === 'like' || rDir === 'superlike';
+    });
+
+    if (!isMutual) return null;
+
+    const sorted = [fromUid, toUid].sort();
+    const matchId = `${sorted[0]}_${sorted[1]}`;
+    const matchPayload = {
+      users: sorted,
+      user1Id: sorted[0],
+      user2Id: sorted[1],
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      status: 'active',
+    };
+
+    await Promise.all([
+      db.collection('dating_matches').doc(matchId).set(matchPayload, { merge: true }),
+      db.collection('matches').doc(matchId).set(matchPayload, { merge: true }),
+    ]);
+
+    console.log(`[onSwipeCreate] Mutual match created: ${matchId}`);
+    return null;
+  });
+
 // ─── 1. onNewMatch — dating match push notification ───────────────────────────
 // Triggered when a document is created in /matches/{matchId}
 // The document must have: { user1Id, user2Id, createdAt }
@@ -76,12 +161,13 @@ exports.onNewMatch = functions.firestore
     const match   = snap.data();
     const matchId = context.params.matchId;
 
-    if (!match || !match.user1Id || !match.user2Id) {
+    const user1Id = match?.user1Id || match?.userId1 || match?.users?.[0];
+    const user2Id = match?.user2Id || match?.userId2 || match?.users?.[1];
+
+    if (!user1Id || !user2Id) {
       console.warn('[onNewMatch] Missing user IDs in match document:', matchId);
       return null;
     }
-
-    const { user1Id, user2Id } = match;
 
     // Fetch both user display names for a personalised message
     const [u1Snap, u2Snap] = await Promise.all([
@@ -92,8 +178,24 @@ exports.onNewMatch = functions.firestore
     const u1Name = u1Snap.exists ? (u1Snap.data().displayName || 'Someone') : 'Someone';
     const u2Name = u2Snap.exists ? (u2Snap.data().displayName || 'Someone') : 'Someone';
 
-    // Send push to both users simultaneously
+    // Write in-app notifications + send OneSignal & FCM push to both users
     await Promise.all([
+      createInAppNotification({
+        recipientId: user1Id,
+        senderId: user2Id,
+        type: 'match',
+        title: '💘 You have a new match!',
+        body: `You matched with ${u2Name}! Say hello 👋`,
+        data: { type: 'new_match', matchId, otherUserId: user2Id },
+      }),
+      createInAppNotification({
+        recipientId: user2Id,
+        senderId: user1Id,
+        type: 'match',
+        title: '💘 You have a new match!',
+        body: `You matched with ${u1Name}! Say hello 👋`,
+        data: { type: 'new_match', matchId, otherUserId: user1Id },
+      }),
       sendOneSignalPush({
         userIds: [user1Id],
         title:   '💘 You have a new match!',
@@ -106,6 +208,8 @@ exports.onNewMatch = functions.firestore
         body:    `You matched with ${u1Name}! Say hello 👋`,
         data:    { type: 'new_match', matchId, otherUserId: user1Id },
       }),
+      sendFcmPushToUser(user1Id, '💘 You have a new match!', `You matched with ${u2Name}! Say hello 👋`, { type: 'match', matchId }),
+      sendFcmPushToUser(user2Id, '💘 You have a new match!', `You matched with ${u1Name}! Say hello 👋`, { type: 'match', matchId }),
     ]);
 
     console.log(`[onNewMatch] Push sent to ${user1Id} and ${user2Id} for match ${matchId}`);
@@ -121,19 +225,36 @@ exports.onNewMessage = functions.firestore
     const msg    = snap.data();
     const convId = context.params.convId;
 
-    if (!msg || !msg.senderId || !msg.receiverId) {
-      console.warn('[onNewMessage] Missing sender/receiver in message:', context.params.msgId);
+    if (!msg || !msg.senderId) {
+      console.warn('[onNewMessage] Missing sender in message:', context.params.msgId);
       return null;
     }
 
-    const { senderId, receiverId, text } = msg;
+    const senderId = msg.senderId;
+    let receiverId = msg.receiverId || msg.recipientId;
+    if (!receiverId) {
+      const convSnap = await db.collection('conversations').doc(convId).get();
+      const participants = convSnap.exists ? (convSnap.data().participants || []) : [];
+      receiverId = participants.find((p) => p !== senderId);
+    }
+    if (!receiverId || receiverId === senderId) return null;
+
+    const text = msg.text || (msg.type === 'gif' ? 'Sent a GIF' : 'Sent you a message');
+    const preview = text.length > 80 ? text.slice(0, 80) + '…' : text;
 
     // Fetch sender's name
     const senderSnap = await db.collection('users').doc(senderId).get();
     const senderName = senderSnap.exists ? (senderSnap.data().displayName || 'Someone') : 'Someone';
 
+    // Update unread count on conversation
+    await db.collection('conversations').doc(convId).set({
+      unreadCounts: { [receiverId]: admin.firestore.FieldValue.increment(1) },
+      unread: { [receiverId]: admin.firestore.FieldValue.increment(1) },
+      lastMessage: preview,
+      lastMessageAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true }).catch(() => {});
+
     // Only send push if receiver is NOT currently in the conversation
-    // (check a presence document — set by the frontend when user opens a conversation)
     const presenceRef = db.collection('presence').doc(`${receiverId}_${convId}`);
     const presenceSnap = await presenceRef.get();
     const isInConv = presenceSnap.exists && presenceSnap.data().active === true;
@@ -143,12 +264,23 @@ exports.onNewMessage = functions.firestore
       return null;
     }
 
-    await sendOneSignalPush({
-      userIds: [receiverId],
-      title:   `💬 ${senderName}`,
-      body:    text ? (text.length > 80 ? text.slice(0, 80) + '…' : text) : 'Sent you a message',
-      data:    { type: 'new_message', conversationId: convId, senderId },
-    });
+    await Promise.all([
+      createInAppNotification({
+        recipientId: receiverId,
+        senderId,
+        type: 'message',
+        title: `💬 ${senderName}`,
+        body: preview,
+        data: { type: 'new_message', conversationId: convId, senderId },
+      }),
+      sendOneSignalPush({
+        userIds: [receiverId],
+        title:   `💬 ${senderName}`,
+        body:    preview,
+        data:    { type: 'new_message', conversationId: convId, senderId },
+      }),
+      sendFcmPushToUser(receiverId, `💬 ${senderName}`, preview, { type: 'message', conversationId: convId, senderId }),
+    ]);
 
     console.log(`[onNewMessage] Push sent to ${receiverId} from ${senderId}`);
     return null;
@@ -165,14 +297,23 @@ exports.onUserReportSubmit = functions.firestore
 
     if (!report) return null;
 
-    const { reporterId, reportedUserId, reportedPostId, reason, category } = report;
+    const reporterId      = report.reporterId || report.reportedBy || report.reportedById || 'unknown';
+    const reportedUserId  = report.reportedUserId || (report.targetType === 'user' ? report.targetId : null);
+    const reportedPostId  = report.reportedPostId || report.postId || (report.targetType === 'post' ? report.targetId : null);
+    const reportedStoryId = report.reportedStoryId || (report.targetType === 'story' ? report.targetId : null);
+    const reason          = report.reason || 'Reported content';
+    const category        = report.category || report.targetType || 'general';
 
     console.log(`[onUserReportSubmit] New report ${reportId}: category=${category}, reason=${reason}`);
 
     // 1. Mark the report as received + pending review
-    await snap.ref.update({ status: 'pending', receivedAt: admin.firestore.FieldValue.serverTimestamp() });
+    await snap.ref.update({
+      status: 'pending',
+      reporterId,
+      receivedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
 
-    // 2. Auto-flag the reported user/content so admins can see it in the dashboard
+    // 2. Auto-flag the reported user/content so admins see it in both flaggedContent and AdminContentModerationPage
     const flagData = {
       reportId,
       reporterId,
@@ -193,7 +334,25 @@ exports.onUserReportSubmit = functions.firestore
 
     if (reportedPostId) {
       flagTasks.push(
-        db.collection('flaggedContent').doc(reportedPostId).set(flagData, { merge: true })
+        db.collection('flaggedContent').doc(reportedPostId).set(flagData, { merge: true }),
+        db.collection('posts').doc(reportedPostId).set({
+          flagged: true,
+          flagStatus: 'pending',
+          flagReason: reason,
+          flaggedAt: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true }).catch(() => {})
+      );
+    }
+
+    if (reportedStoryId) {
+      flagTasks.push(
+        db.collection('flaggedContent').doc(reportedStoryId).set(flagData, { merge: true }),
+        db.collection('stories').doc(reportedStoryId).set({
+          flagged: true,
+          flagStatus: 'pending',
+          flagReason: reason,
+          flaggedAt: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true }).catch(() => {})
       );
     }
 
@@ -221,12 +380,13 @@ exports.onUserReportSubmit = functions.firestore
 exports.cleanExpiredStories = functions.pubsub
   .schedule('every 60 minutes')
   .onRun(async () => {
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000); // 24 hours ago
+    const cutoff = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() - 24 * 60 * 60 * 1000)
+    );
 
     const expired = await db.collection('stories')
       .where('createdAt', '<', cutoff)
-      .where('expired', '!=', true) // avoid re-processing
-      .limit(200) // process up to 200 at a time
+      .limit(200)
       .get();
 
     if (expired.empty) {
@@ -238,9 +398,7 @@ exports.cleanExpiredStories = functions.pubsub
     let count = 0;
 
     expired.docs.forEach(doc => {
-      // Option A: Hard delete
       batch.delete(doc.ref);
-      // Option B (softer): batch.update(doc.ref, { expired: true, expiredAt: admin.firestore.FieldValue.serverTimestamp() });
       count++;
     });
 
@@ -255,7 +413,7 @@ exports.weeklyCreatorPayouts = functions.pubsub
   .schedule('0 6 * * 1') // Every Monday at 06:00 UTC
   .timeZone('UTC')
   .onRun(async () => {
-    const backendUrl = process.env.BACKEND_URL || 'https://api.lynkapp.com';
+    const backendUrl = process.env.BACKEND_URL || 'https://api.lynkapp.net';
     const adminKey   = process.env.INTERNAL_API_KEY || '';
 
     try {

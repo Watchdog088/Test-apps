@@ -74,7 +74,7 @@ export default function AdminDashboardPage() {
 
         // Active live streams
         const streamsSnap = await getCountFromServer(
-          query(collection(db, 'livestreams'), where('status', '==', 'live'))
+          query(collection(db, 'streams'), where('status', '==', 'live'))
         );
 
         setMetrics({

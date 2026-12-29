@@ -188,7 +188,10 @@ function ChatThread({ conv, onBack, onVideoCall }) {
     const q = query(messagesRef, orderBy('createdAt', 'asc'), limit(100));
     const unsub = onSnapshot(q,
       snapshot => {
-        const msgs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        const msgs = snapshot.docs.map(d => {
+          const data = d.data();
+          return { id: d.id, ...data, me: data.senderId ? data.senderId === uid : Boolean(data.me) };
+        });
         setMessages(msgs.length > 0 ? msgs : getSeedMessages());
         // FIX-05: Mark messages as read
         markRead(snapshot.docs);
@@ -219,7 +222,7 @@ function ChatThread({ conv, onBack, onVideoCall }) {
   async function markRead(docs) {
     for (const d of docs) {
       const data = d.data();
-      if (!data.me && !(data.readBy || []).includes(uid)) {
+      if (data.senderId !== uid && !(data.readBy || []).includes(uid)) {
         try {
           await updateDoc(doc(db, 'conversations', convId, 'messages', d.id), {
             readBy: [...(data.readBy || []), uid],
@@ -286,7 +289,7 @@ function ChatThread({ conv, onBack, onVideoCall }) {
       await addDoc(collection(db, 'conversations', convId, 'messages'), {
         ...payload,
         senderId: uid,
-        me: true,
+        receiverId: conv.id,
         createdAt: serverTimestamp(),
         status: 'sent',
         readBy: [],
