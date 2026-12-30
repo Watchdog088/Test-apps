@@ -85,6 +85,15 @@ async function updateOrderStatusByPaymentIntent(paymentIntentId, status, extra =
         }
         await batch.commit();
         console.log(`[Webhook] Updated ${snap.size} order(s) → status: ${status}`);
+        if (status === 'Confirmed') {
+            for (const docSnap of snap.docs) {
+                const od = docSnap.data() || {};
+                const buyerEmail = od.buyerEmail || od.shippingAddress?.email || od.email || '';
+                const amt = Number(od.total || od.totalUsd || (Number(extra.paidAmountCents || 0) / 100) || 0);
+                if (buyerEmail)
+                    email_service_1.default.sendOrderConfirmed(String(buyerEmail), docSnap.id, amt).catch(() => { });
+            }
+        }
     }
     catch (err) {
         console.error('[Webhook] Firestore order update failed:', err);

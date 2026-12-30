@@ -23,8 +23,9 @@ function wrapHtml(title, bodyHtml) {
 }
 async function sendTransactionalEmail(opts) {
     const apiKey = process.env.MAILGUN_API_KEY || '';
-    const domain = process.env.MAILGUN_DOMAIN || 'mg.lynkapp.net';
-    const from = process.env.MAILGUN_FROM || `LynkApp <noreply@${domain}>`;
+    const domain = process.env.MAILGUN_DOMAIN || 'lynkapp.net';
+    const fromRaw = process.env.MAILGUN_FROM || `orders@${domain}`;
+    const from = fromRaw.includes('<') ? fromRaw : `LynkApp <${fromRaw}>`;
     const regionBase = process.env.MAILGUN_API_BASE || 'https://api.mailgun.net';
     if (!opts.to || !opts.to.includes('@'))
         return false;

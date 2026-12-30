@@ -416,6 +416,12 @@ router.post('/webhook/stripe', async (req: Request, res: Response) => {
           }
           await batch.commit();
           console.log(`[stripe-webhook] Updated ${orderSnap.size} marketplace order(s) → Confirmed (${pi.id})`);
+          for (const docSnap of orderSnap.docs) {
+            const od = docSnap.data() || {};
+            const buyerEmail = od.buyerEmail || od.shippingAddress?.email || od.email || pi.receipt_email || pi.metadata?.email || '';
+            const amt = Number(od.total || od.totalUsd || (Number(pi.amount || 0) / 100) || 0);
+            if (buyerEmail) emailService.sendOrderConfirmed(String(buyerEmail), docSnap.id, amt).catch(() => {});
+          }
         }
       }
     } else if (event.type === 'payment_intent.payment_failed' && db) {
