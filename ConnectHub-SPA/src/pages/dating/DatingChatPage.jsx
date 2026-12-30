@@ -2,7 +2,7 @@
 // Features #3 & #4: Back navigation + block toast confirmation
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, doc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
 import useAppStore from '@store/useAppStore';
 
@@ -33,6 +33,7 @@ export default function DatingChatPage() {
   const showToast = useAppStore((s) => s.showToast);
 
   const [match, setMatch] = useState(null);
+  const [otherUser, setOtherUser] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [showMenu, setShowMenu] = useState(false);
@@ -40,13 +41,33 @@ export default function DatingChatPage() {
   const bottomRef = useRef(null);
   const uid = auth.currentUser?.uid;
 
-  // Load match info
+  // Load match info + other user's real name & photo
   useEffect(() => {
     if (!matchId) return;
-    getDoc(doc(db, 'matches', matchId)).then(snap => {
-      if (snap.exists()) setMatch({ id: snap.id, ...snap.data() });
-    }).catch(() => {});
-  }, [matchId]);
+    (async () => {
+      try {
+        let snap = await getDoc(doc(db, 'matches', matchId)).catch(() => null);
+        if (!snap?.exists?.()) snap = await getDoc(doc(db, 'dating_matches', matchId)).catch(() => null);
+        if (!snap?.exists?.()) return;
+        const m = { id: snap.id, ...snap.data() };
+        setMatch(m);
+        const otherUid = (m.users || []).find(id => id !== uid);
+        if (otherUid) {
+          const [uSnap, dpSnap] = await Promise.all([
+            getDoc(doc(db, 'users', otherUid)).catch(() => null),
+            getDoc(doc(db, 'datingProfiles', otherUid)).catch(() => null),
+          ]);
+          const u = uSnap?.exists?.() ? uSnap.data() : {};
+          const dp = dpSnap?.exists?.() ? dpSnap.data() : {};
+          setOtherUser({
+            uid: otherUid,
+            name: dp.displayName || dp.name || u.displayName || m.displayNames?.[otherUid] || 'Match',
+            photoURL: dp.photos?.[0] || dp.photoURL || u.photoURL || null,
+          });
+        }
+      } catch {}
+    })();
+  }, [matchId, uid]);
 
   // Subscribe to messages
   useEffect(() => {
@@ -84,26 +105,40 @@ export default function DatingChatPage() {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   };
 
-  const handleUnmatch = () => {
+  const handleUnmatch = async () => {
     setShowMenu(false);
-    showToast({ message: 'You unmatched. Goodbye 💔', type: 'info' });
-    setTimeout(() => navigate('/dating/matches', { replace: true }), 800);
+    if (matchId && db) {
+      await Promise.all([
+        updateDoc(doc(db, 'matches', matchId), { status: 'unmatched', unmatchedBy: uid || '', updatedAt: serverTimestamp() }).catch(() => {}),
+        updateDoc(doc(db, 'dating_matches', matchId), { status: 'unmatched', unmatchedBy: uid || '', updatedAt: serverTimestamp() }).catch(() => {}),
+      ]);
+    }
+    showToast('You unmatched. Goodbye 💔', 'info');
+    setTimeout(() => navigate('/dating/matches', { replace: true }), 600);
   };
 
-  const handleBlock = () => {
+  const handleBlock = async () => {
     setShowMenu(false);
-    showToast({ message: '🚫 User blocked. You won\'t see them again.', type: 'success' });
-    setTimeout(() => navigate('/dating/matches', { replace: true }), 800);
+    const otherUid = otherUser?.uid || match?.users?.find(id => id !== uid);
+    if (uid && otherUid && db) {
+      await Promise.all([
+        setDoc(doc(db, 'blocks', `${uid}_${otherUid}`), { blockerId: uid, blockedId: otherUid, createdAt: serverTimestamp() }),
+        matchId ? updateDoc(doc(db, 'matches', matchId), { status: 'unmatched', blockedBy: uid, updatedAt: serverTimestamp() }).catch(() => {}) : Promise.resolve(),
+        matchId ? updateDoc(doc(db, 'dating_matches', matchId), { status: 'unmatched', blockedBy: uid, updatedAt: serverTimestamp() }).catch(() => {}) : Promise.resolve(),
+      ]).catch(() => {});
+    }
+    showToast("🚫 User blocked. You won't see them again.", 'success');
+    setTimeout(() => navigate('/dating/matches', { replace: true }), 600);
   };
 
   const handleReport = () => {
     setShowMenu(false);
-    const otherUid = match?.users?.find(id => id !== uid) || 'unknown';
+    const otherUid = otherUser?.uid || match?.users?.find(id => id !== uid) || 'unknown';
     navigate('/report', { state: { targetId: otherUid, targetType: 'user', context: 'dating' } });
   };
 
-  // Derive other user's display name from match data
-  const otherName = match?.displayNames?.[match?.users?.find(id => id !== uid)] || 'Match';
+  // Derive other user's display name & avatar from Firestore profile
+  const otherName = otherUser?.name || match?.displayNames?.[match?.users?.find(id => id !== uid)] || 'Match';
   const otherInitial = otherName[0]?.toUpperCase() || '?';
 
   const fmtTime = (ts) => {
@@ -118,7 +153,11 @@ export default function DatingChatPage() {
       <div style={S.header}>
         {/* Feature #3: Back navigation */}
         <button style={S.backBtn} onClick={() => navigate(-1)} aria-label="Back">←</button>
-        <div style={S.avatar}>{otherInitial}</div>
+        {otherUser?.photoURL ? (
+          <img src={otherUser.photoURL} alt={otherName} style={S.avatar} />
+        ) : (
+          <div style={S.avatar}>{otherInitial}</div>
+        )}
         <div style={S.nameCol}>
           <div style={S.name}>{otherName}</div>
           <div style={S.sub}>💜 It's a match!</div>

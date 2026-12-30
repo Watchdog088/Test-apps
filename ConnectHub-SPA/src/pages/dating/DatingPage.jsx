@@ -58,7 +58,7 @@ import React, {
 import VerifiedBadge from '../../components/common/VerifiedBadge';
 import { useNavigate } from 'react-router-dom';
 import {
-  collection, doc, getDoc, getDocs, setDoc, onSnapshot,
+  collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, onSnapshot,
   query, where, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '@fb/config';
@@ -826,9 +826,15 @@ function useBoost(showToast, userProfile) {
     }
     const expiresAt = Date.now() + BOOST_DURATION * 1000;
     try { localStorage.setItem(BOOST_KEY, JSON.stringify({ used: true, expiresAt })); } catch {}
+    if (userProfile?.uid && db) {
+      setDoc(doc(db, 'datingProfiles', userProfile.uid), {
+        boostedUntil: new Date(expiresAt).toISOString(),
+        updatedAt: serverTimestamp(),
+      }, { merge: true }).catch(() => {});
+    }
     setBoostUsedToday(true);
     setBoostSecsLeft(BOOST_DURATION);
-    showToast('🚀 Boost activated! Your profile is 10× more visible for 30 minutes.', 'success');
+    showToast('🚀 Boost activated! Your profile is prioritized in Discovery for 30 minutes.', 'success');
   };
 
   return { boostSecsLeft, boostUsedToday, activateBoost, fmtTime };
@@ -836,33 +842,22 @@ function useBoost(showToast, userProfile) {
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// WHO LIKED YOU PANEL (MISSING-18) — Premium gate with blurred avatar grid
+// WHO LIKED YOU PANEL — Live Firestore incoming likes (dating_swipes toUid == myUid)
 // ─────────────────────────────────────────────────────────────────────────────
-const WHO_LIKED_AVATARS = [
-  { emoji:'🌸', color:'#7c3aed', name:'Emma' },
-  { emoji:'🔥', color:'#db2777', name:'Mia' },
-  { emoji:'⚡', color:'#0891b2', name:'Zoe' },
-  { emoji:'💫', color:'#d97706', name:'Lily' },
-  { emoji:'🌙', color:'#16a34a', name:'Ava' },
-  { emoji:'❤️', color:'#ef4444', name:'Ruby' },
-  { emoji:'🎯', color:'#8b5cf6', name:'Jade' },
-  { emoji:'✨', color:'#f59e0b', name:'Nova' },
-];
-
-function WhoLikedYouPanel({ isPremium, navigate }) {
+function WhoLikedYouPanel({ isPremium, navigate, likes = [] }) {
   const [expanded, setExpanded] = useState(false);
-  const count = WHO_LIKED_AVATARS.length;
-  const shown = expanded ? WHO_LIKED_AVATARS : WHO_LIKED_AVATARS.slice(0, 5);
+  const count = likes.length;
+  if (count === 0) return null;
+  const shown = expanded ? likes : likes.slice(0, 5);
   return (
     <div style={{
       margin:'0 16px 16px', borderRadius:18,
       background:'rgba(99,102,241,0.08)', border:'1px solid rgba(99,102,241,0.2)',
       overflow:'hidden',
     }}>
-      {/* Header row */}
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px 8px' }}>
         <span style={{ fontSize:13, fontWeight:700, color:'#f1f5f9' }}>
-          👀 <span style={{ color:'#6366f1' }}>{count} people</span> liked you
+          👀 <span style={{ color:'#6366f1' }}>{count} {count === 1 ? 'person' : 'people'}</span> liked you
         </span>
         {isPremium ? (
           <span style={{ fontSize:11, color:'#22c55e', fontWeight:700 }}>✓ Premium</span>
@@ -875,23 +870,26 @@ function WhoLikedYouPanel({ isPremium, navigate }) {
           </button>
         )}
       </div>
-      {/* Blurred avatar grid */}
       <div style={{ display:'flex', gap:8, padding:'4px 14px 10px', flexWrap:'wrap', alignItems:'center' }}>
-        {shown.map((a, i) => (
-          <div key={i} style={{ position:'relative', width:52, height:52 }}>
-            <div style={{
-              width:52, height:52, borderRadius:'50%',
-              background:`linear-gradient(135deg,${a.color},#0a0a2e)`,
-              display:'flex', alignItems:'center', justifyContent:'center',
-              fontSize:22, border:'2px solid rgba(99,102,241,0.3)',
-              filter: isPremium ? 'none' : 'blur(7px)',
-              transition:'filter 0.3s',
-            }}>{a.emoji}</div>
-            {!isPremium && (
+        {shown.map((a) => (
+          <div key={a.uid} onClick={() => isPremium ? navigate(`/dating/profile/${a.uid}`) : navigate('/premium')}
+            style={{ position:'relative', width:52, height:52, cursor:'pointer' }}>
+            {a.photoURL ? (
+              <img src={a.photoURL} alt={isPremium ? a.name : 'Admirer'} style={{
+                width:52, height:52, borderRadius:'50%', objectFit:'cover',
+                border:'2px solid rgba(99,102,241,0.35)', filter: isPremium ? 'none' : 'blur(7px)',
+              }} />
+            ) : (
               <div style={{
-                position:'absolute', inset:0, display:'flex',
-                alignItems:'center', justifyContent:'center', borderRadius:'50%',
-              }}>
+                width:52, height:52, borderRadius:'50%',
+                background:'linear-gradient(135deg,#7c3aed,#ec4899)',
+                display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:20, fontWeight:800, color:'#fff', border:'2px solid rgba(99,102,241,0.3)',
+                filter: isPremium ? 'none' : 'blur(7px)',
+              }}>{(a.name || 'L').charAt(0).toUpperCase()}</div>
+            )}
+            {!isPremium && (
+              <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', borderRadius:'50%' }}>
                 <span style={{ fontSize:18 }}>🔒</span>
               </div>
             )}
@@ -906,7 +904,6 @@ function WhoLikedYouPanel({ isPremium, navigate }) {
           </button>
         )}
       </div>
-      {/* Non-premium CTA */}
       {!isPremium && (
         <div style={{ textAlign:'center', padding:'0 14px 12px', fontSize:12, color:'#64748b' }}>
           Upgrade to Premium to see who liked you and match instantly 💜
@@ -917,10 +914,9 @@ function WhoLikedYouPanel({ isPremium, navigate }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// VIDEO INTRO MODAL (MISSING-19) — Profile video preview
+// VIDEO INTRO MODAL — Plays real profile.videoIntroUrl when available
 // ─────────────────────────────────────────────────────────────────────────────
 function VideoIntroModal({ profile, onClose }) {
-  const [playing, setPlaying] = useState(false);
   return (
     <div style={{
       position:'fixed', inset:0, zIndex:950, background:'rgba(0,0,0,0.92)',
@@ -931,54 +927,21 @@ function VideoIntroModal({ profile, onClose }) {
         background:'#0f0c29', border:'1px solid rgba(99,102,241,0.3)',
         margin:'0 20px',
       }} onClick={e => e.stopPropagation()}>
-        {/* Video area — uses profile.videoIntroUrl in production */}
-        <div style={{
-          width:'100%', height:320, position:'relative',
-          background:`linear-gradient(160deg,${profile.color},#0a0a2e)`,
-          display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
-          gap:12,
-        }}>
-          <div style={{ fontSize:72 }}>{profile.emoji}</div>
-          <button onClick={() => setPlaying(p => !p)}
-            style={{ background:'rgba(0,0,0,0.65)', borderRadius:50, padding:'10px 24px',
-              border:'2px solid rgba(255,255,255,0.3)', cursor:'pointer', minHeight:44,
-              display:'flex', alignItems:'center', gap:8 }}>
-            <span style={{ fontSize:22 }}>{playing ? '⏸️' : '▶️'}</span>
-            <span style={{ color:'white', fontSize:14, fontWeight:700 }}>
-              {playing ? 'Pause' : `Play ${profile.name}'s Video`}
-            </span>
-          </button>
-          <div style={{ fontSize:11, color:'rgba(255,255,255,0.45)' }}>
-            {profile.videoDuration || '0:28'} intro
-          </div>
-          {/* Play progress bar (visual) */}
-          {playing && (
-            <div style={{ position:'absolute', bottom:0, left:0, right:0, height:3,
-              background:'rgba(255,255,255,0.12)' }}>
-              <div style={{ width:'35%', height:'100%',
-                background:'linear-gradient(90deg,#6366f1,#22c55e)',
-                animation:'shimmer 3s linear infinite' }} />
+        <div style={{ width:'100%', height:320, position:'relative', background:'#000', display:'flex', alignItems:'center', justifyContent:'center' }}>
+          {profile.videoIntroUrl ? (
+            <video src={profile.videoIntroUrl} controls autoPlay playsInline style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+          ) : (
+            <div style={{ textAlign:'center', color:'#94a3b8', padding:20 }}>
+              <div style={{ fontSize:56, marginBottom:8 }}>{profile.emoji || '🎥'}</div>
+              <div style={{ fontSize:14 }}>No video intro uploaded yet.</div>
             </div>
           )}
-          {/* Close btn */}
-          <button onClick={onClose} style={{ position:'absolute', top:12, right:12,
-            width:32, height:32, borderRadius:'50%', background:'rgba(0,0,0,0.6)',
-            border:'none', color:'white', fontSize:16, cursor:'pointer', minHeight:44, minWidth:44,
-            display:'flex', alignItems:'center', justifyContent:'center' }}>✕</button>
+          <button onClick={onClose} style={{ position:'absolute', top:12, right:12, width:36, height:36, borderRadius:'50%', background:'rgba(0,0,0,0.65)', border:'none', color:'white', fontSize:16, cursor:'pointer' }}>✕</button>
         </div>
         <div style={{ padding:'16px 20px 20px' }}>
-          <div style={{ fontWeight:800, color:'#f1f5f9', fontSize:16, marginBottom:2 }}>
-            {profile.name}, {profile.age}
-          </div>
-          <div style={{ fontSize:13, color:'#64748b', marginBottom:14 }}>
-            {profile.city} · {profile.job}
-          </div>
-          <button onClick={onClose}
-            style={{ width:'100%', padding:'12px', borderRadius:14, border:'none', minHeight:44,
-              background:'rgba(255,255,255,0.07)', color:'#94a3b8',
-              fontSize:14, fontWeight:600, cursor:'pointer' }}>
-            Close
-          </button>
+          <div style={{ fontWeight:800, color:'#f1f5f9', fontSize:16, marginBottom:2 }}>{profile.name}, {profile.age}</div>
+          <div style={{ fontSize:13, color:'#64748b', marginBottom:14 }}>{profile.city}{profile.job ? ` · ${profile.job}` : ''}</div>
+          <button onClick={onClose} style={{ width:'100%', padding:'12px', borderRadius:14, border:'none', minHeight:44, background:'rgba(255,255,255,0.07)', color:'#94a3b8', fontSize:14, fontWeight:600, cursor:'pointer' }}>Close</button>
         </div>
       </div>
     </div>
@@ -1018,6 +981,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
   const [idx,    setIdx] = useState(0);
   const [history,setHistory] = useState([]);
   const [matches,setMatches] = useState([]);
+  const [incomingLikes, setIncomingLikes] = useState([]);
   const [matchModal, setMatchModal] = useState(null);   // matched profile
   const [showDateAssist, setShowDateAssist] = useState(false);
   const [matchedCompat,  setMatchedCompat]  = useState(null);
@@ -1034,21 +998,53 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     let cancelled = false;
     (async () => {
       try {
-        const [profSnap, swipedSnap, prefsSnap] = await Promise.all([
+        const [profSnap, swipedSnap, prefsSnap, incomingSnap, favSnap, myDpSnap] = await Promise.all([
           getDocs(query(collection(db, 'datingProfiles'), limit(50))).catch(() => ({ docs: [] })),
           getDocs(query(collection(db, 'dating_swipes'), where('fromUid', '==', myUid), limit(200))).catch(() => ({ docs: [] })),
           getDoc(doc(db, 'datingPreferences', myUid)).catch(() => null),
+          getDocs(query(collection(db, 'dating_swipes'), where('toUid', '==', myUid), limit(50))).catch(() => ({ docs: [] })),
+          getDoc(doc(db, 'users', myUid, 'meta', 'datingFavorites')).catch(() => null),
+          getDoc(doc(db, 'datingProfiles', myUid)).catch(() => null),
         ]);
         if (cancelled) return;
-        if (prefsSnap?.exists()) {
-          setPrefs((p) => ({ ...p, ...prefsSnap.data() }));
-        }
+        if (prefsSnap?.exists()) setPrefs((p) => ({ ...p, ...prefsSnap.data() }));
+        if (favSnap?.exists() && Array.isArray(favSnap.data().ids)) setFavorites(favSnap.data().ids);
+        const myCoords = (myDpSnap?.exists() && typeof myDpSnap.data().lat === 'number' && typeof myDpSnap.data().lng === 'number')
+          ? { lat: myDpSnap.data().lat, lng: myDpSnap.data().lng }
+          : null;
+        const calcMiles = (lat1, lon1, lat2, lon2) => {
+          const R = 3958.8;
+          const dLat = (lat2 - lat1) * Math.PI / 180;
+          const dLon = (lon2 - lon1) * Math.PI / 180;
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+          return Math.max(1, Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))));
+        };
         const swipedSet = new Set(swipedSnap.docs.map((d) => d.data().toUid));
+        // Real incoming likes (people who swiped right/superlike on us, excluding people we already swiped on)
+        const likerUids = incomingSnap.docs
+          .filter((d) => ['right', 'like', 'superlike'].includes(d.data().direction || d.data().action) && !swipedSet.has(d.data().fromUid))
+          .map((d) => d.data().fromUid)
+          .filter(Boolean);
+        if (likerUids.length) {
+          const likerProfiles = await Promise.all(likerUids.slice(0, 20).map(async (lUid) => {
+            const [dpS, uS] = await Promise.all([
+              getDoc(doc(db, 'datingProfiles', lUid)).catch(() => null),
+              getDoc(doc(db, 'users', lUid)).catch(() => null),
+            ]);
+            const d = { ...(uS?.exists?.() ? uS.data() : {}), ...(dpS?.exists?.() ? dpS.data() : {}) };
+            return { uid: lUid, name: d.displayName || d.name || 'Admirer', photoURL: d.photos?.[0] || d.photoURL || null };
+          }));
+          if (!cancelled) setIncomingLikes(likerProfiles);
+        }
         const colors = ['#7c3aed', '#db2777', '#0891b2', '#d97706', '#16a34a'];
+        const nowMs = Date.now();
         const realProfiles = profSnap.docs
           .filter((d) => d.id !== myUid && !swipedSet.has(d.id) && d.data().showMe !== false)
           .map((d, i) => {
             const p = d.data();
+            const dist = (myCoords && typeof p.lat === 'number' && typeof p.lng === 'number')
+              ? calcMiles(myCoords.lat, myCoords.lng, p.lat, p.lng)
+              : Number(p.distance || 5);
             return {
               id: d.id,
               uid: d.id,
@@ -1056,7 +1052,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
               age: Number(p.age || 25),
               city: p.city || p.location || 'Nearby',
               job: p.job || p.occupation || '',
-              distance: Number(p.distance || 5),
+              distance: dist,
               interests: Array.isArray(p.interests) && p.interests.length ? p.interests : ['Music', 'Travel'],
               emoji: p.emoji || '✨',
               color: p.color || colors[i % colors.length],
@@ -1068,9 +1064,12 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
               online: Boolean(p.online),
               photos: Array.isArray(p.photos) && p.photos.length ? p.photos : (p.photoURL ? [p.photoURL] : []),
               hasVideo: Boolean(p.videoIntroUrl),
+              videoIntroUrl: p.videoIntroUrl || '',
               videoDuration: p.videoDuration || '0:25',
+              boosted: Boolean(p.boostedUntil && new Date(p.boostedUntil).getTime() > nowMs),
             };
-          });
+          })
+          .sort((a, b) => (b.boosted ? 1 : 0) - (a.boosted ? 1 : 0));
         setProfiles(realProfiles);
       } catch (e) {
         console.warn('[DatingPage] Firestore discovery load error:', e.message);
@@ -1084,15 +1083,23 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     if (!myUid || !db) return;
     const q = query(collection(db, 'dating_matches'), where('users', 'array-contains', myUid), limit(50));
     const unsub = onSnapshot(q, async (snap) => {
-      const list = await Promise.all(snap.docs.map(async (d) => {
+      const activeDocs = snap.docs.filter((d) => d.data()?.status !== 'unmatched');
+      const list = await Promise.all(activeDocs.map(async (d) => {
         const m = d.data();
         const otherUid = (m.users || []).find((u) => u !== myUid) || d.id;
-        let name = m.otherName || 'Match';
+        let name = m.displayNames?.[otherUid] || m.otherName || 'Match';
+        let photoURL = null;
         try {
-          const uSnap = await getDoc(doc(db, 'users', otherUid));
-          if (uSnap.exists()) name = uSnap.data().displayName || name;
+          const [uSnap, dpSnap] = await Promise.all([
+            getDoc(doc(db, 'users', otherUid)).catch(() => null),
+            getDoc(doc(db, 'datingProfiles', otherUid)).catch(() => null),
+          ]);
+          const u = uSnap?.exists?.() ? uSnap.data() : {};
+          const dp = dpSnap?.exists?.() ? dpSnap.data() : {};
+          name = dp.displayName || dp.name || u.displayName || name;
+          photoURL = dp.photos?.[0] || dp.photoURL || u.photoURL || null;
         } catch {}
-        return { id: d.id, uid: otherUid, name, emoji: '💜', color: '#7c3aed' };
+        return { id: d.id, uid: otherUid, name, photoURL, emoji: '💜', color: '#7c3aed' };
       }));
       setMatches(list);
       setDatingState({ matchCount: list.length });
@@ -1337,22 +1344,30 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     advance('up');
   }, [current, superCount, myUid, advance, showToast]);
 
-  // ── Rewind ────────────────────────────────────────────────────────────────
+  // ── Rewind (deletes last Firestore dating_swipes doc too) ──────────────────
   const handleRewind = useCallback(() => {
     if (history.length === 0) return;
     const prev = history[history.length - 1];
+    const prevProfile = filteredProfiles[prev];
+    if (prevProfile && myUid && db) {
+      deleteDoc(doc(db, 'dating_swipes', `${myUid}_${prevProfile.uid || prevProfile.id}`)).catch(() => {});
+    }
     setHistory(h => h.slice(0, -1));
     setIdx(prev);
     setPhotoIdx(0);
     showToast('↩️ Rewound to previous profile', 'info');
-  }, [history, showToast]);
+  }, [history, filteredProfiles, myUid, showToast]);
 
-  // ── Toggle favorite ───────────────────────────────────────────────────────
+  // ── Toggle favorite (persists to Firestore users/{uid}/meta/datingFavorites) ──
   const toggleFavorite = (profileId) => {
     setFavorites(prev => {
       const isFav = prev.includes(profileId);
+      const next = isFav ? prev.filter(id => id !== profileId) : [...prev, profileId];
+      if (myUid && db) {
+        setDoc(doc(db, 'users', myUid, 'meta', 'datingFavorites'), { ids: next, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+      }
       showToast(isFav ? '💔 Removed from favorites' : '♥ Added to favorites!', isFav ? 'info' : 'success');
-      return isFav ? prev.filter(id => id !== profileId) : [...prev, profileId];
+      return next;
     });
   };
 
@@ -1508,8 +1523,8 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
         </div>
       )}
 
-      {/* ── MISSING-18: Who Liked You — Premium gated with blurred avatars ── */}
-      <WhoLikedYouPanel isPremium={userProfile?.premium === true} navigate={navigate} />
+      {/* ── MISSING-18: Who Liked You — Live Firestore incoming likes ── */}
+      <WhoLikedYouPanel isPremium={userProfile?.premium === true} navigate={navigate} likes={incomingLikes} />
 
       {/* ── Filter bar (BUG-08 fixed: fade + sentinel) ── */}
       <div style={{ position:'relative', marginBottom:16 }}>
@@ -1813,20 +1828,25 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
 
       {/* ── Matches row ── */}
       <div style={{ padding:'0 16px' }}>
-        <div style={{ fontSize:15, fontWeight:800, color:'#f1f5f9', marginBottom:12 }}>
-          💚 Your Lynks ({matches.length})
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
+          <span style={{ fontSize:15, fontWeight:800, color:'#f1f5f9' }}>💚 Your Lynks ({matches.length})</span>
+          <button onClick={() => navigate('/dating/matches')} style={{ background:'none', border:'none', color:'#818cf8', fontSize:12, fontWeight:700, cursor:'pointer' }}>See all →</button>
         </div>
         <div style={{ display:'flex', gap:12, overflowX:'auto', paddingBottom:4, scrollbarWidth:'none' }}>
           {matches.map(m => (
-            <div key={m.id} onClick={() => navigate('/messages')}
+            <div key={m.id} onClick={() => navigate(`/dating/chat/${m.id}`)}
               style={{ flexShrink:0, textAlign:'center', cursor:'pointer' }}>
-              <div style={{
-                width:56, height:56, borderRadius:'50%',
-                background:`linear-gradient(135deg,${m.color || '#6366f1'},#0a0a2e)`,
-                display:'flex', alignItems:'center', justifyContent:'center',
-                fontSize:24, border:'2px solid #22c55e',
-                marginBottom:4,
-              }}>{m.emoji}</div>
+              {m.photoURL ? (
+                <img src={m.photoURL} alt={m.name} style={{ width:56, height:56, borderRadius:'50%', objectFit:'cover', border:'2px solid #22c55e', marginBottom:4 }} />
+              ) : (
+                <div style={{
+                  width:56, height:56, borderRadius:'50%',
+                  background:`linear-gradient(135deg,${m.color || '#6366f1'},#0a0a2e)`,
+                  display:'flex', alignItems:'center', justifyContent:'center',
+                  fontSize:20, fontWeight:800, color:'#fff', border:'2px solid #22c55e',
+                  marginBottom:4,
+                }}>{(m.name || 'M').charAt(0).toUpperCase()}</div>
+              )}
               <div style={{ fontSize:11, color:'#94a3b8', fontWeight:600 }}>{m.name}</div>
             </div>
           ))}
@@ -1837,11 +1857,11 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
       <div style={{ margin:'20px 16px 0', padding:'16px', borderRadius:18,
         background:'rgba(99,102,241,0.08)', border:'1px solid rgba(99,102,241,0.2)',
         display:'flex', alignItems:'center', gap:12, cursor:'pointer' }}
-        onClick={() => navigate('/profile')}>
+        onClick={() => navigate('/dating/profile/edit')}>
         <span style={{ fontSize:28 }}>💡</span>
         <div>
           <div style={{ fontWeight:700, color:'#f1f5f9', fontSize:14 }}>Get 3× more Lynks</div>
-          <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>Complete your profile to boost visibility</div>
+          <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>Complete your dating profile to appear in Discovery</div>
         </div>
         <span style={{ marginLeft:'auto', fontSize:18, color:'#6366f1' }}>→</span>
       </div>
@@ -1911,7 +1931,19 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
         <ReportSheet
           profile={current}
           onClose={() => setReportOpen(false)}
-          onAction={(action) => {
+          onAction={async (action) => {
+            const targetUid = String(current.uid || current.id);
+            if (myUid && db) {
+              if (action === 'block') {
+                await setDoc(doc(db, 'blocks', `${myUid}_${targetUid}`), {
+                  blockerId: myUid, blockedId: targetUid, createdAt: serverTimestamp(),
+                }).catch(() => {});
+              } else if (action !== 'not_interested') {
+                await addDoc(collection(db, 'reports'), {
+                  reporterId: myUid, reportedUserId: targetUid, category: 'dating', reason: action, status: 'pending', createdAt: serverTimestamp(),
+                }).catch(() => {});
+              }
+            }
             if (action === 'block' || action === 'not_interested' || action === 'fake' || action === 'underage') {
               showToast(
                 action === 'block' ? `🚫 ${current.name} has been blocked`

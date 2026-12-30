@@ -1,55 +1,12 @@
 // src/pages/dating/DatingProfileViewPage.jsx
-// ════════════════════════════════════════════════════════════════════════════
-// SECTION 5 — DATING PROFILE VIEW  (/dating/profile/:uid)
-// May 2026 — View another user's full dating profile before swiping
-// ════════════════════════════════════════════════════════════════════════════
+// Live Firestore Dating Profile View (/dating/profile/:uid)
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import VerifiedBadge from '../../components/common/VerifiedBadge';
 import { useNavigate, useParams } from 'react-router-dom';
+import { doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
-
-// Mock profiles (same data as DatingPage for consistency)
-const MOCK_PROFILES = [
-  { id: 1, name:'Jordan',  age:26, city:'Brooklyn, NY', job:'UX Designer', distance:2,
-    interests:['Art','Music','Coffee','Travel','Photography'], emoji:'🌸', color:'#7c3aed',
-    bio:'Creative soul who loves exploring hidden gems and rooftop bars. Dog mom 🐕.',
-    lookingFor:'Something serious 💍', mutualFriends:3, verified:true, online:true,
-    height:"5'6\"", education:"Bachelor's", religion:'Agnostic', drinking:'Socially',
-    smoking:'Never', kids:"Don't have kids",
-    photos:['https://pravatar.cc/400?img=47','https://pravatar.cc/400?img=15','https://pravatar.cc/400?img=32'],
-    prompts:[
-      { q:"My perfect Sunday looks like…", a:"Farmers market in the morning, gallery hopping in the afternoon, rooftop dinner to watch the sunset." },
-      { q:"We'll get along if…", a:"You can keep up with my playlist, appreciate a good flat white, and don't mind spontaneous adventures." },
-    ],
-    lastActive: 'Active now',
-  },
-  { id: 2, name:'Alex',    age:28, city:'Manhattan, NY', job:'Software Eng.', distance:5,
-    interests:['Gaming','Hiking','Cooking','Tech','Coffee'], emoji:'🔥', color:'#db2777',
-    bio:'Building cool things by day, hiking trails on weekends. Obsessed with great coffee.',
-    lookingFor:'Casual dating ☕', mutualFriends:0, verified:false, online:false,
-    height:"6'0\"", education:"Master's", religion:'Prefer not to say', drinking:'Socially',
-    smoking:'Never', kids:"Don't want kids",
-    photos:['https://pravatar.cc/400?img=5','https://pravatar.cc/400?img=8'],
-    prompts:[
-      { q:"I'm embarrassingly obsessed with…", a:"Optimizing my coffee brewing variables. I have a spreadsheet. I'm not ashamed." },
-    ],
-    lastActive: 'Active 2h ago',
-  },
-  { id: 3, name:'Sam',     age:24, city:'Queens, NY', job:'Graphic Artist', distance:8,
-    interests:['Art','Music','Travel','Dance','Photography'], emoji:'⚡', color:'#0891b2',
-    bio:'Art school grad who turned a passion into a career. Always planning the next trip.',
-    lookingFor:'Open to anything ✨', mutualFriends:7, verified:true, online:true,
-    height:"5'8\"", education:"Bachelor's", religion:'Spiritual', drinking:'Socially',
-    smoking:'Never', kids:"Open to it",
-    photos:['https://pravatar.cc/400?img=25','https://pravatar.cc/400?img=39','https://pravatar.cc/400?img=44'],
-    prompts:[
-      { q:"My perfect Sunday looks like…", a:"A new city, a camera, and zero agenda." },
-      { q:"Green flag in a partner…", a:"They have strong opinions about music and don't mind dancing badly in public." },
-    ],
-    lastActive: 'Active now',
-  },
-];
 
 function CompatBar({ score, shared }) {
   return (
@@ -77,40 +34,89 @@ function CompatBar({ score, shared }) {
 }
 
 export default function DatingProfileViewPage() {
-  const { uid }    = useParams();
-  const navigate   = useNavigate();
-  const showToast  = useAppStore(s => s.showToast);
+  const { uid }     = useParams();
+  const navigate    = useNavigate();
+  const showToast   = useAppStore(s => s.showToast);
   const userProfile = useAppStore(s => s.userProfile);
+  const myUid       = auth?.currentUser?.uid || userProfile?.uid;
 
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [photoIdx, setPhotoIdx] = useState(0);
   const [reported, setReported] = useState(false);
 
-  // Find profile by uid (in production this fetches from Firestore)
-  const profile = useMemo(() =>
-    MOCK_PROFILES.find(p => String(p.id) === String(uid)) || MOCK_PROFILES[0],
-    [uid]
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        if (!uid || !db) { setLoading(false); return; }
+        const [dpSnap, uSnap] = await Promise.all([
+          getDoc(doc(db, 'datingProfiles', uid)).catch(() => null),
+          getDoc(doc(db, 'users', uid)).catch(() => null),
+        ]);
+        if (cancelled) return;
+        const dp = dpSnap?.exists?.() ? dpSnap.data() : null;
+        const u  = uSnap?.exists?.()  ? uSnap.data()  : null;
+        if (!dp && !u) { setProfile(null); setLoading(false); return; }
+        const merged = { ...(u || {}), ...(dp || {}) };
+        setProfile({
+          id: uid,
+          name: merged.displayName || merged.name || 'LynkApp Member',
+          age: Number(merged.age || 0),
+          city: merged.city || merged.location || 'Nearby',
+          job: merged.job || merged.occupation || '',
+          distance: merged.distance || '',
+          interests: Array.isArray(merged.interests) ? merged.interests : [],
+          emoji: merged.emoji || '✨',
+          color: merged.color || '#7c3aed',
+          bio: merged.bio || '',
+          lookingFor: merged.lookingFor || 'Open to anything ✨',
+          verified: Boolean(merged.verified || merged.isVerified),
+          online: Boolean(merged.online),
+          photos: Array.isArray(merged.photos) && merged.photos.length ? merged.photos : (merged.photoURL ? [merged.photoURL] : []),
+          prompts: Array.isArray(merged.prompts) ? merged.prompts : [],
+          height: merged.height || merged.details?.height || '',
+          education: merged.education || merged.details?.education || '',
+          religion: merged.religion || merged.details?.religion || '',
+          drinking: merged.drinking || merged.details?.drinking || '',
+          smoking: merged.smoking || merged.details?.smoking || '',
+          kids: merged.kids || merged.details?.kids || '',
+          lastActive: merged.online ? 'Active now' : 'Recently active',
+        });
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [uid]);
+
+  const recordSwipe = async (direction, label) => {
+    if (myUid && uid && db && myUid !== uid) {
+      await setDoc(doc(db, 'dating_swipes', `${myUid}_${uid}`), {
+        fromUid: myUid, toUid: uid, direction, createdAt: serverTimestamp(),
+      }).catch(() => {});
+    }
+    showToast(label, direction === 'left' ? 'info' : 'success');
+    navigate(-1);
+  };
+
+  if (loading) return <div style={{ minHeight:'100vh', background:'#0a0a18', color:'#94a3b8', display:'flex', alignItems:'center', justifyContent:'center' }}>⏳ Loading profile…</div>;
+  if (!profile) return (
+    <div style={{ minHeight:'100vh', background:'#0a0a18', color:'#f1f5f9', padding:32, textAlign:'center' }}>
+      <div style={{ fontSize:48, marginTop:60, marginBottom:12 }}>🔍</div>
+      <h2>Profile Not Found</h2>
+      <button onClick={() => navigate('/dating')} style={{ padding:'12px 24px', borderRadius:14, background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', color:'#fff', fontWeight:700, cursor:'pointer' }}>← Back to Dating</button>
+    </div>
   );
 
-  const userInterests = userProfile?.interests || ['Art','Coffee','Music','Travel','Photography'];
+  const userInterests = userProfile?.interests || [];
   const shared = profile.interests.filter(i => userInterests.includes(i));
-  const compatScore = Math.min(99, Math.max(55,
-    Math.round((shared.length / Math.max(profile.interests.length, 1)) * 100) + 25 + ((profile.id * 7) % 15 - 7)
-  ));
+  const compatScore = Math.min(99, Math.max(60, Math.round((shared.length / Math.max(profile.interests.length, 1)) * 100) + 25));
 
-  const handleLike = () => {
-    showToast(`💚 You liked ${profile.name}!`, 'success');
-    navigate(-1);
-  };
-
-  const handlePass = () => {
-    showToast(`👋 Passed on ${profile.name}`, 'info');
-    navigate(-1);
-  };
-
-  const handleSuperLike = () => {
-    showToast(`⭐ Super Like sent to ${profile.name}!`, 'success');
-    navigate(-1);
-  };
+  const handleLike      = () => recordSwipe('right',     `💚 You liked ${profile.name}!`);
+  const handlePass      = () => recordSwipe('left',      `👋 Passed on ${profile.name}`);
+  const handleSuperLike = () => recordSwipe('superlike', `⭐ Super Like sent to ${profile.name}!`);
 
   const DetailPill = ({ label }) => (
     <span style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)',
@@ -162,7 +168,15 @@ export default function DatingProfileViewPage() {
             alignItems:'center', justifyContent:'center', zIndex:10 }}>
           ←
         </button>
-        <button onClick={() => { setReported(true); showToast('🚩 Report submitted', 'success'); }}
+        <button onClick={async () => {
+          if (myUid && uid && db) {
+            await addDoc(collection(db, 'reports'), {
+              reporterId: myUid, reportedUserId: uid, category: 'dating', reason: 'Reported from dating profile', status: 'pending', createdAt: serverTimestamp(),
+            }).catch(() => {});
+          }
+          setReported(true);
+          showToast('🚩 Report submitted to moderation', 'success');
+        }}
           style={{ position:'absolute', top:48, right:12, width:36, height:36,
             borderRadius:'50%', background:'rgba(0,0,0,0.6)', border:'none',
             color: reported ? '#ef4444' : 'white', fontSize:14, cursor:'pointer',

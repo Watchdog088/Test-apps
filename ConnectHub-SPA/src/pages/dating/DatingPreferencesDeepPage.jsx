@@ -2,8 +2,10 @@
 // SECTION 5 — DATING PREFERENCES DEEP-DIVE  (/dating/preferences)
 // May 2026 — Extended settings: religion, education, politics, lifestyle
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 
 const PAGE_BG = 'linear-gradient(160deg,#0a0a18 0%,#12091e 60%,#0a0a18 100%)';
@@ -37,15 +39,38 @@ export default function DatingPreferencesDeepPage() {
 
   const setP = (k, v) => setPrefs(p => ({ ...p, [k]: v }));
 
-  const handleSave = () => {
+  useEffect(() => {
+    const uid = auth?.currentUser?.uid;
+    if (!uid || !db) return;
+    getDoc(doc(db, 'datingPreferences', uid)).then((snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      if (d.ageMin) setAgeMin(Number(d.ageMin));
+      if (d.ageMax) setAgeMax(Number(d.ageMax));
+      if (d.distance) setDist(Number(d.distance));
+      if (typeof d.verified === 'boolean') setVerif(d.verified);
+      if (typeof d.activeOnly === 'boolean') setAct(d.activeOnly);
+      setPrefs(p => ({ ...p, ...d }));
+    }).catch(() => {});
+  }, []);
+
+  const handleSave = async () => {
     setSaving(true);
     const data = { ageMin, ageMax, distance, verified, activeOnly, ...prefs, updatedAt: new Date().toISOString() };
-    localStorage.setItem('datingPreferences', JSON.stringify(data));
-    setTimeout(() => {
-      setSaving(false);
-      showToast('✅ Preferences saved!', 'success');
+    try { localStorage.setItem('datingPreferences', JSON.stringify(data)); } catch {}
+    const uid = auth?.currentUser?.uid;
+    try {
+      if (uid && db) {
+        await setDoc(doc(db, 'datingPreferences', uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      }
+      showToast('✅ Match preferences saved!', 'success');
       navigate('/dating');
-    }, 800);
+    } catch {
+      showToast('Saved locally — check connection to sync', 'warning');
+      navigate('/dating');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const ChipRow = ({ field, options }) => (

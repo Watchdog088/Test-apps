@@ -135,10 +135,19 @@ exports.onSwipeCreate = functions.firestore
 
     const sorted = [fromUid, toUid].sort();
     const matchId = `${sorted[0]}_${sorted[1]}`;
+    const [u1Snap, u2Snap] = await Promise.all([
+      db.collection('users').doc(sorted[0]).get().catch(() => null),
+      db.collection('users').doc(sorted[1]).get().catch(() => null),
+    ]);
+    const displayNames = {
+      [sorted[0]]: (u1Snap?.exists && u1Snap.data().displayName) || 'Match',
+      [sorted[1]]: (u2Snap?.exists && u2Snap.data().displayName) || 'Match',
+    };
     const matchPayload = {
       users: sorted,
       user1Id: sorted[0],
       user2Id: sorted[1],
+      displayNames,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       status: 'active',
     };
@@ -613,6 +622,45 @@ exports.onMarketplaceOrderUpdate = functions.firestore
       }
     }
 
+    return null;
+  });
+
+// ─── 10. onDatingMessageCreate — notify match recipient on new dating chat message ──
+exports.onDatingMessageCreate = functions.firestore
+  .document('matches/{matchId}/messages/{msgId}')
+  .onCreate(async (snap, context) => {
+    const msg = snap.data();
+    const matchId = context.params.matchId;
+    if (!msg || !msg.senderId) return null;
+
+    const matchSnap = await db.collection('matches').doc(matchId).get();
+    if (!matchSnap.exists) return null;
+    const match = matchSnap.data() || {};
+    if (match.status === 'unmatched') return null;
+
+    const users = Array.isArray(match.users) ? match.users : [match.user1Id, match.user2Id].filter(Boolean);
+    const recipientId = users.find((u) => u && u !== msg.senderId);
+    if (!recipientId) return null;
+
+    const senderSnap = await db.collection('users').doc(msg.senderId).get().catch(() => null);
+    const senderName = (senderSnap?.exists && senderSnap.data().displayName) || match.displayNames?.[msg.senderId] || 'Your Match';
+    const preview = String(msg.text || 'Sent you a message').slice(0, 100);
+    const actionUrl = `/dating/chat/${matchId}`;
+
+    await Promise.all([
+      createInAppNotification({
+        recipientId,
+        senderId: msg.senderId,
+        type: 'dating_message',
+        title: `💘 ${senderName}`,
+        body: preview,
+        data: { type: 'dating_message', matchId, senderId: msg.senderId, url: actionUrl },
+      }),
+      sendOneSignalPush({ userIds: [recipientId], title: `💘 ${senderName}`, body: preview, data: { type: 'dating_message', matchId, url: actionUrl } }),
+      sendFcmPushToUser(recipientId, `💘 ${senderName}`, preview, { type: 'dating_message', matchId, url: actionUrl }),
+    ]);
+
+    console.log(`[onDatingMessageCreate] Notified ${recipientId} in match ${matchId}`);
     return null;
   });
 

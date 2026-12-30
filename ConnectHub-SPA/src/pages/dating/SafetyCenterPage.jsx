@@ -2,8 +2,10 @@
 // SECTION 5 — SAFETY CENTER  (/dating/safety)
 // May 2026 — Block/report, safety tips, background check info
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { collection, addDoc, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { auth, db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 
 const SAFETY_TIPS = [
@@ -14,7 +16,7 @@ const SAFETY_TIPS = [
   { icon:'🍷', title:'Watch your drink', desc:'Never leave your drink unattended. If something feels off, trust your gut and leave.' },
   { icon:'🚫', title:'Don\'t overshare', desc:'Avoid sharing your home address, workplace, or financial information too early.' },
   { icon:'🧠', title:'Trust your instincts', desc:'If something doesn\'t feel right, you are always allowed to leave. Your safety comes first.' },
-  { icon:'🆘', title:'Emergency contacts', desc:'Save the Lynkapp Emergency Hotline in your phone: 1-800-LYNK-SAFE.' },
+  { icon:'🆘', title:'Emergency contacts', desc:'In an emergency call 911 immediately, or reach the National Domestic Violence Hotline at 1-800-799-7233.' },
 ];
 
 const REPORTING_OPTIONS = [
@@ -37,21 +39,60 @@ export default function SafetyCenterPage() {
   const [selectedReport, setSelectedReport] = useState(null);
   const [reportDetails, setReportDetails] = useState('');
 
-  const handleSubmitReport = () => {
+  useEffect(() => {
+    const uid = auth?.currentUser?.uid;
+    if (!uid || !db) return;
+    getDoc(doc(db, 'verificationRequests', uid)).then((snap) => {
+      if (snap.exists()) setCheckStatus('done');
+    }).catch(() => {});
+  }, []);
+
+  const handleSubmitReport = async () => {
     if (!selectedReport) {
       showToast('⚠️ Please select a reason', 'warning');
       return;
     }
-    setReportSubmitted(true);
-    showToast('✅ Report submitted — our team will review within 24 hours', 'success');
+    const uid = auth?.currentUser?.uid;
+    try {
+      if (uid && db) {
+        await addDoc(collection(db, 'reports'), {
+          reporterId: uid,
+          category: 'dating',
+          reason: selectedReport,
+          details: reportDetails.trim(),
+          status: 'pending',
+          createdAt: serverTimestamp(),
+        });
+      }
+      setReportSubmitted(true);
+      showToast('✅ Report submitted — our moderation team will review within 24 hours', 'success');
+    } catch {
+      showToast('Could not submit report. Please sign in and try again.', 'error');
+    }
   };
 
-  const handleVerification = () => {
+  const handleVerification = async () => {
+    const user = auth?.currentUser;
+    if (!user?.uid || !db) {
+      showToast('Please sign in to request verification', 'error');
+      return;
+    }
     setCheckStatus('pending');
-    setTimeout(() => {
+    try {
+      await setDoc(doc(db, 'verificationRequests', user.uid), {
+        uid: user.uid,
+        displayName: user.displayName || '',
+        email: user.email || '',
+        context: 'dating',
+        status: 'pending',
+        createdAt: serverTimestamp(),
+      });
       setCheckStatus('done');
-      showToast('✅ Identity verification submitted!', 'success');
-    }, 2000);
+      showToast('✅ Dating verification request submitted!', 'success');
+    } catch {
+      setCheckStatus('idle');
+      navigate('/profile/verify');
+    }
   };
 
   const TABS = [

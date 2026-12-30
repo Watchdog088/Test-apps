@@ -15,8 +15,11 @@
 //  • Saves to localStorage (Firestore TODO key for production wiring)
 // ════════════════════════════════════════════════════════════════════════════
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { auth, db, storage } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 
 const STEPS = ['Photos', 'Bio', 'Prompts', 'Details', 'Preview'];
@@ -432,19 +435,52 @@ function PreviewStep({ photos, bio, goal, prompts, details }) {
 
 // ── MAIN COMPONENT ─────────────────────────────────────────────────────────────
 export default function DatingProfileEditPage() {
-  const navigate  = useNavigate();
-  const showToast = useAppStore(s => s.showToast);
+  const navigate    = useNavigate();
+  const showToast   = useAppStore(s => s.showToast);
+  const userProfile = useAppStore(s => s.userProfile);
 
   const [step,     setStep]     = useState(0);
   const [photos,   setPhotos]   = useState([]);
   const [bio,      setBio]      = useState('');
   const [goal,     setGoal]     = useState('');
   const [prompts,  setPrompts]  = useState([]);
+  const [city,     setCity]     = useState(userProfile?.location || '');
+  const [job,      setJob]      = useState(userProfile?.occupation || '');
+  const [age,      setAge]      = useState(userProfile?.age ? String(userProfile.age) : '');
+  const [coords,   setCoords]   = useState(null);
   const [details,  setDetails]  = useState({
     height:'', education:'', religion:'', politics:'',
     lifestyle:'', exercise:'', smoking:'', drinking:'', kids:'',
   });
   const [saving, setSaving] = useState(false);
+
+  // Load existing Firestore datingProfiles/{uid} on mount + capture GPS if permitted
+  useEffect(() => {
+    const uid = auth?.currentUser?.uid || userProfile?.uid;
+    if (uid && db) {
+      getDoc(doc(db, 'datingProfiles', uid)).then((snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        if (Array.isArray(d.photos) && d.photos.length) {
+          setPhotos(d.photos.map((url, i) => ({ id: `fb_${i}`, url })));
+        }
+        if (d.bio) setBio(d.bio);
+        if (d.goal || d.lookingForKey) setGoal(d.goal || (d.lookingForKey === 'serious' ? 'relationship' : d.lookingForKey));
+        if (Array.isArray(d.prompts)) setPrompts(d.prompts.map((p, i) => ({ id: p.id || `p_${i}`, q: p.q, answer: p.answer || p.a || '' })));
+        if (d.details) setDetails((prev) => ({ ...prev, ...d.details }));
+        if (d.city) setCity(d.city);
+        if (d.job) setJob(d.job);
+        if (d.age) setAge(String(d.age));
+        if (typeof d.lat === 'number' && typeof d.lng === 'number') setCoords({ lat: d.lat, lng: d.lng });
+      }).catch(() => {});
+    }
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        () => {}
+      );
+    }
+  }, [userProfile?.uid]);
 
   const canNext = () => {
     if (step === 0) return photos.length >= 1;
@@ -463,21 +499,63 @@ export default function DatingProfileEditPage() {
   };
 
   const handleSave = async () => {
+    const user = auth?.currentUser;
+    const uid = user?.uid || userProfile?.uid;
+    if (!uid || !db) {
+      showToast('Please sign in to save your dating profile.', 'error');
+      return;
+    }
     setSaving(true);
     try {
-      // TODO (Firestore wire-up): Replace localStorage with Firestore write
-      // await setDoc(doc(db, 'users', uid, 'datingProfile', 'data'), profileData);
+      // Upload any newly picked File objects to Firebase Storage (users/{uid}/dating/...)
+      const uploadedUrls = [];
+      for (let i = 0; i < photos.length; i++) {
+        const ph = photos[i];
+        if (ph.file && storage) {
+          const safeName = (ph.file.name || `photo_${i}.jpg`).replace(/[^a-zA-Z0-9._-]/g, '_');
+          const pRef = storageRef(storage, `users/${uid}/dating/${Date.now()}_${i}_${safeName}`);
+          await uploadBytes(pRef, ph.file);
+          uploadedUrls.push(await getDownloadURL(pRef));
+        } else if (ph.url && !ph.url.startsWith('data:')) {
+          uploadedUrls.push(ph.url);
+        }
+      }
+
+      const goalObj = GOAL_OPTIONS.find(g => g.key === goal);
+      const lookingForKey = goal === 'relationship' ? 'serious' : (goal || 'open');
+      const normalizedPrompts = prompts.filter(p => p.answer?.trim()).map(p => ({ id: p.id, q: p.q, a: p.answer.trim(), answer: p.answer.trim() }));
+      const parsedAge = Math.max(18, Math.min(99, parseInt(age, 10) || Number(userProfile?.age) || 25));
+
       const profileData = {
-        photos: photos.map(p => p.url),
-        bio, goal, prompts,
+        uid,
+        displayName: userProfile?.displayName || user?.displayName || 'LynkApp Member',
+        name: userProfile?.displayName || user?.displayName || 'LynkApp Member',
+        age: parsedAge,
+        city: city.trim() || userProfile?.location || 'Nearby',
+        job: job.trim() || userProfile?.occupation || '',
+        photos: uploadedUrls,
+        photoURL: uploadedUrls[0] || userProfile?.photoURL || user?.photoURL || null,
+        bio: bio.trim(),
+        goal,
+        lookingFor: goalObj?.label || 'Open to Anything ✨',
+        lookingForKey,
+        prompts: normalizedPrompts,
         details,
-        updatedAt: new Date().toISOString(),
+        ...details,
+        interests: Array.isArray(userProfile?.interests) && userProfile.interests.length ? userProfile.interests : ['Music', 'Travel', 'Coffee'],
+        verified: Boolean(userProfile?.isVerified || userProfile?.verified),
+        showMe: true,
+        ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
+        updatedAt: serverTimestamp(),
       };
-      localStorage.setItem('datingProfile', JSON.stringify(profileData));
-      showToast('✅ Dating profile saved!', 'success');
-      setTimeout(() => navigate('/dating'), 1200);
+
+      await setDoc(doc(db, 'datingProfiles', uid), profileData, { merge: true });
+      localStorage.setItem('datingProfile', JSON.stringify({ ...profileData, updatedAt: new Date().toISOString() }));
+      showToast('✅ Dating profile is now live in Discovery!', 'success');
+      setTimeout(() => navigate('/dating'), 800);
     } catch (err) {
-      showToast('❌ Save failed — please try again', 'error');
+      console.error('[DatingProfileEdit] save error:', err);
+      showToast(`❌ ${err?.message || 'Save failed — please try again'}`, 'error');
     } finally {
       setSaving(false);
     }
