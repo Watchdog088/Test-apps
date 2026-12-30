@@ -56,6 +56,7 @@ import eventRoutes from './routes/events';
 import storyRoutes from './routes/stories';
 import searchRoutes from './routes/search';
 import marketplacePaymentRoutes from './routes/marketplace-payments';
+import marketplaceShippingRoutes from './routes/marketplace-shipping';
 import kycRoutes from './routes/kyc';
 import billingRoutes from './routes/billing';
 
@@ -227,6 +228,12 @@ app.use(`${V1}/groups`,                 authMiddleware, groupRoutes);
 app.use(`${V1}/events`,                 authMiddleware, eventRoutes);
 app.use(`${V1}/stories`,                authMiddleware, storyRoutes);
 app.use(`${V1}/search`,                 authMiddleware, searchRoutes);
+// Public shipping rate quotes + authenticated seller label generation
+app.post(`${V1}/marketplace/shipping/rates`, (req, res, next) => {
+    req.url = '/rates';
+    return (marketplaceShippingRoutes as any)(req, res, next);
+});
+app.use(`${V1}/marketplace/shipping`,   authMiddleware, marketplaceShippingRoutes);
 app.use(`${V1}/marketplace/payments`,   authMiddleware, marketplacePaymentRoutes);
 app.use(`${V1}/kyc`,                    authMiddleware, kycRoutes);
 app.use(`${V1}/billing`,                authMiddleware, billingRoutes);

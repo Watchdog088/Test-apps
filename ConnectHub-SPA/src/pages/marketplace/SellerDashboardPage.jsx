@@ -12,6 +12,7 @@ import {
   updateListing,
   deleteListing,
   updateOrderStatusInFirestore,
+  generateShippingLabel,
 } from '../../services/marketplace-backend-service.js';
 
 const TABS = ['Overview', 'Listings', 'Orders', 'Earnings'];
@@ -75,6 +76,21 @@ export default function SellerDashboardPage() {
       showToast('🚚 Order marked as Shipped!', 'success');
     } else {
       showToast('Could not update order', 'error');
+    }
+  }
+
+  async function handlePrintLabel(order) {
+    try {
+      const code = (trackingInputs[order.id] || '').trim();
+      const res = await generateShippingLabel({ orderId: order.id, carrier: 'USPS', customTrackingCode: code });
+      setOrders(prev => prev.map(o => o.id === order.id ? { ...o, status: 'Shipped', trackingCode: res.trackingCode, carrier: res.carrier } : o));
+      showToast(`🏷️ Label ready! Tracking: ${res.trackingCode}`, 'success');
+      if (res.labelHtml) {
+        const w = window.open('', '_blank', 'width=520,height=720');
+        if (w) { w.document.open(); w.document.write(res.labelHtml); w.document.close(); }
+      }
+    } catch (err) {
+      showToast(err?.message || 'Could not generate shipping label', 'error');
     }
   }
 
@@ -178,6 +194,11 @@ export default function SellerDashboardPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {!l.sold && (
+                    <button onClick={() => navigate(`/marketplace/boost/${l.id}`)} style={{ padding: '5px 10px', borderRadius: 8, background: 'rgba(245,158,11,0.2)', border: 'none', color: '#fbbf24', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
+                      {l.boosted && (!l.boostedUntil || new Date(l.boostedUntil) > new Date()) ? '⚡ Featured' : '🚀 Boost'}
+                    </button>
+                  )}
                   <button onClick={() => toggleSold(l)} style={{ padding: '5px 10px', borderRadius: 8, background: 'rgba(99,102,241,0.2)', border: 'none', color: '#a5b4fc', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>{l.sold ? 'Relist' : 'Mark Sold'}</button>
                   <button onClick={() => handleDelete(l.id)} style={{ padding: '5px 10px', borderRadius: 8, background: 'rgba(239,68,68,0.12)', border: 'none', color: '#f87171', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>Delete</button>
                 </div>
@@ -204,7 +225,8 @@ export default function SellerDashboardPage() {
               {(o.status === 'Confirmed' || o.status === 'Processing' || o.status === 'Packed') && (
                 <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                   <input placeholder="Tracking # (optional)" value={trackingInputs[o.id] || ''} onChange={e => setTrackingInputs(p => ({ ...p, [o.id]: e.target.value }))} style={{ flex: 1, background: '#0f172a', border: '1px solid #334155', borderRadius: 8, padding: '6px 10px', color: '#f1f5f9', fontSize: 12 }} />
-                  <button onClick={() => handleMarkShipped(o)} style={{ fontSize: 12, background: 'rgba(99,102,241,0.25)', color: '#a5b4fc', border: 'none', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontWeight: 700 }}>🚚 Mark Shipped</button>
+                  <button onClick={() => handleMarkShipped(o)} style={{ fontSize: 12, background: 'rgba(99,102,241,0.25)', color: '#a5b4fc', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontWeight: 700 }}>🚚 Ship</button>
+                  <button onClick={() => handlePrintLabel(o)} style={{ fontSize: 12, background: 'rgba(16,185,129,0.22)', color: '#34d399', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontWeight: 700 }}>🏷️ Label</button>
                 </div>
               )}
             </div>

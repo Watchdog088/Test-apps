@@ -8,12 +8,14 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
+// Require admin role middleware
 const requireAdmin = (req, res, next) => {
     if (!req.user || req.user.role !== 'admin') {
         return res.status(403).json({ success: false, message: 'Admin access required' });
     }
     next();
 };
+// GET /api/v1/admin/stats — dashboard overview
 router.get('/stats', auth_1.authenticate, requireAdmin, async (req, res) => {
     try {
         const [users, posts, reports, streams] = await Promise.all([
@@ -32,6 +34,7 @@ router.get('/stats', auth_1.authenticate, requireAdmin, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// GET /api/v1/admin/users — paginated user list
 router.get('/users', auth_1.authenticate, requireAdmin, async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1;
@@ -62,6 +65,7 @@ router.get('/users', auth_1.authenticate, requireAdmin, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// PATCH /api/v1/admin/users/:userId — ban/unban or change role
 router.patch('/users/:userId', auth_1.authenticate, requireAdmin, async (req, res) => {
     try {
         const { userId } = req.params;
@@ -79,6 +83,7 @@ router.patch('/users/:userId', auth_1.authenticate, requireAdmin, async (req, re
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// GET /api/v1/admin/reports — pending content reports
 router.get('/reports', auth_1.authenticate, requireAdmin, async (req, res) => {
     try {
         const status = req.query.status || 'pending';
@@ -104,10 +109,11 @@ router.get('/reports', auth_1.authenticate, requireAdmin, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// PATCH /api/v1/admin/reports/:reportId — resolve a report
 router.patch('/reports/:reportId', auth_1.authenticate, requireAdmin, async (req, res) => {
     try {
         const { reportId } = req.params;
-        const { status, adminNote } = req.body;
+        const { status, adminNote } = req.body; // resolved | dismissed
         const report = await database_1.prisma.report.update({
             where: { id: reportId },
             data: { status: status || 'resolved', adminNote, resolvedAt: new Date() },
@@ -119,6 +125,7 @@ router.patch('/reports/:reportId', auth_1.authenticate, requireAdmin, async (req
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// GET /api/v1/admin/verifications — pending blue-tick requests
 router.get('/verifications', auth_1.authenticate, requireAdmin, async (req, res) => {
     try {
         const requests = await database_1.prisma.verificationRequest.findMany({
@@ -133,10 +140,11 @@ router.get('/verifications', auth_1.authenticate, requireAdmin, async (req, res)
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// PATCH /api/v1/admin/verifications/:id — approve or reject
 router.patch('/verifications/:id', auth_1.authenticate, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
-        const { action } = req.body;
+        const { action } = req.body; // 'approve' | 'reject'
         const vReq = await database_1.prisma.verificationRequest.update({
             where: { id },
             data: { status: action === 'approve' ? 'approved' : 'rejected', reviewedAt: new Date() },
@@ -152,4 +160,3 @@ router.patch('/verifications/:id', auth_1.authenticate, requireAdmin, async (req
     }
 });
 exports.default = router;
-//# sourceMappingURL=admin.js.map

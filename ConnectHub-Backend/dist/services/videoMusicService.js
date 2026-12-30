@@ -14,9 +14,13 @@ class VideoMusicService {
         this.supportedAudioFormats = ['.mp3', '.wav', '.aac', '.ogg', '.m4a'];
         this.musicLibraryPath = path_1.default.join(__dirname, '../../assets/music');
         this.userMusicPath = path_1.default.join(__dirname, '../../uploads/user-music');
+        // Ensure music directories exist
         this.ensureDirectories();
         this.initializeMusicLibrary();
     }
+    /**
+     * Creates directories for music storage
+     */
     ensureDirectories() {
         [this.musicLibraryPath, this.userMusicPath].forEach(dir => {
             if (!fs_1.default.existsSync(dir)) {
@@ -24,13 +28,22 @@ class VideoMusicService {
             }
         });
     }
+    /**
+     * Initializes the royalty-free music library
+     */
     initializeMusicLibrary() {
+        // This would be populated with actual royalty-free music tracks
+        // For now, we'll create a mock library structure
         const musicLibrary = this.getDefaultMusicLibrary();
+        // Store music library metadata
         const libraryPath = path_1.default.join(this.musicLibraryPath, 'library.json');
         if (!fs_1.default.existsSync(libraryPath)) {
             fs_1.default.writeFileSync(libraryPath, JSON.stringify(musicLibrary, null, 2));
         }
     }
+    /**
+     * Gets the default music library with royalty-free tracks
+     */
     getDefaultMusicLibrary() {
         return [
             {
@@ -85,52 +98,72 @@ class VideoMusicService {
             }
         ];
     }
+    /**
+     * Gets available music tracks based on user subscription
+     */
     async getMusicLibrary(userSubscription = 'free') {
         try {
             const libraryPath = path_1.default.join(this.musicLibraryPath, 'library.json');
             const library = JSON.parse(fs_1.default.readFileSync(libraryPath, 'utf8'));
+            // Filter based on subscription level
             if (userSubscription === 'free') {
                 return library.filter(track => !track.isPremium);
             }
-            return library;
+            return library; // Premium/VIP users get all tracks
         }
         catch (error) {
             logger_1.default.error('Failed to load music library:', error);
             return this.getDefaultMusicLibrary();
         }
     }
+    /**
+     * Searches music library by mood, genre, or name
+     */
     async searchMusic(query, filters = {}) {
         const library = await this.getMusicLibrary();
         return library.filter(track => {
+            // Text search
             const matchesQuery = query === '' ||
                 track.name.toLowerCase().includes(query.toLowerCase()) ||
                 track.genre.toLowerCase().includes(query.toLowerCase()) ||
                 track.mood.toLowerCase().includes(query.toLowerCase());
+            // Mood filter
             const matchesMood = !filters.mood || track.mood === filters.mood;
+            // Genre filter
             const matchesGenre = !filters.genre || track.genre.toLowerCase() === filters.genre.toLowerCase();
+            // Duration filter
             const matchesDuration = !filters.maxDuration || track.duration <= filters.maxDuration;
+            // Premium filter
             const matchesPremium = filters.isPremium === undefined || track.isPremium === filters.isPremium;
             return matchesQuery && matchesMood && matchesGenre && matchesDuration && matchesPremium;
         });
     }
+    /**
+     * Validates audio file for user uploads
+     */
     async validateAudioFile(filePath) {
         const errors = [];
         try {
+            // Check file exists
             if (!fs_1.default.existsSync(filePath)) {
                 errors.push('Audio file not found');
                 return { isValid: false, errors };
             }
+            // Check file size (max 50MB for user uploads)
             const stats = fs_1.default.statSync(filePath);
-            const maxSize = 50 * 1024 * 1024;
+            const maxSize = 50 * 1024 * 1024; // 50MB
             if (stats.size > maxSize) {
                 errors.push(`Audio file too large. Max size: ${maxSize / (1024 * 1024)}MB`);
             }
+            // Check file extension
             const ext = path_1.default.extname(filePath).toLowerCase();
             if (!this.supportedAudioFormats.includes(ext)) {
                 errors.push(`Unsupported audio format. Supported: ${this.supportedAudioFormats.join(', ')}`);
             }
+            // Get audio metadata
             const metadata = await this.getAudioMetadata(filePath);
-            const maxDuration = 600;
+            // Check duration (max 10 minutes for user uploads)
+            const maxDuration = 600; // 10 minutes
             if (metadata.duration && metadata.duration > maxDuration) {
                 errors.push(`Audio too long. Max duration: ${maxDuration / 60} minutes`);
             }
@@ -142,6 +175,9 @@ class VideoMusicService {
             return { isValid: false, errors };
         }
     }
+    /**
+     * Gets audio metadata using FFprobe
+     */
     async getAudioMetadata(filePath) {
         return new Promise((resolve, reject) => {
             fluent_ffmpeg_1.default.ffprobe(filePath, (err, metadata) => {
@@ -161,27 +197,36 @@ class VideoMusicService {
             });
         });
     }
+    /**
+     * Applies music overlay to video
+     */
     async addMusicToVideo(videoPath, outputPath, musicOptions, editingOptions = {}) {
         try {
+            // Get music track path
             const musicPath = path_1.default.isAbsolute(musicOptions.musicTrack.path)
                 ? musicOptions.musicTrack.path
                 : path_1.default.join(this.musicLibraryPath, musicOptions.musicTrack.path);
+            // Validate files exist
             if (!fs_1.default.existsSync(videoPath)) {
                 return { success: false, error: 'Video file not found' };
             }
             if (!fs_1.default.existsSync(musicPath)) {
                 return { success: false, error: 'Music file not found' };
             }
+            // Get video metadata
             const videoMetadata = await this.getVideoMetadata(videoPath);
             const audioMetadata = await this.getAudioMetadata(musicPath);
             logger_1.default.info('Adding music to video:', {
                 video: { duration: videoMetadata.duration, resolution: `${videoMetadata.width}x${videoMetadata.height}` },
                 audio: { duration: audioMetadata.duration, format: audioMetadata.format }
             });
+            // Create FFmpeg command
             let command = (0, fluent_ffmpeg_1.default)()
                 .input(videoPath)
                 .input(musicPath);
+            // Build complex filter for audio mixing
             const filters = [];
+            // Handle video trimming if specified
             let videoFilter = '[0:v]';
             if (editingOptions.trim) {
                 const { start, duration } = editingOptions.trim;
@@ -189,11 +234,13 @@ class VideoMusicService {
                 filters.push(videoFilter);
                 videoFilter = '[trimmed_video]';
             }
+            // Handle video speed adjustment
             if (editingOptions.speed && editingOptions.speed !== 1.0) {
                 const speedFilter = `${videoFilter}setpts=${1 / editingOptions.speed}*PTS[speed_video]`;
                 filters.push(speedFilter);
                 videoFilter = '[speed_video]';
             }
+            // Handle video color filters
             if (editingOptions.filters) {
                 const colorFilters = [];
                 const { brightness, contrast, saturation, vintage, blackAndWhite } = editingOptions.filters;
@@ -218,13 +265,16 @@ class VideoMusicService {
                     videoFilter = '[filtered_video]';
                 }
             }
+            // Handle audio mixing
             let originalAudioFilter = '[0:a]';
             let musicAudioFilter = '[1:a]';
+            // Handle music timing and looping
             if (musicOptions.startTime || musicOptions.loop) {
                 const musicFilters = [];
                 if (musicOptions.startTime) {
                     musicFilters.push(`adelay=${musicOptions.startTime * 1000}|${musicOptions.startTime * 1000}`);
                 }
+                // Loop music if video is longer
                 if (musicOptions.loop && videoMetadata.duration > audioMetadata.duration) {
                     const loops = Math.ceil(videoMetadata.duration / audioMetadata.duration);
                     musicFilters.push(`aloop=loop=${loops - 1}:size=${audioMetadata.sampleRate * audioMetadata.duration}`);
@@ -235,6 +285,7 @@ class VideoMusicService {
                     musicAudioFilter = '[processed_music]';
                 }
             }
+            // Apply fade effects to music
             if (musicOptions.fadeIn?.enabled || musicOptions.fadeOut?.enabled) {
                 const fadeFilters = [];
                 if (musicOptions.fadeIn?.enabled) {
@@ -250,18 +301,22 @@ class VideoMusicService {
                     musicAudioFilter = '[faded_music]';
                 }
             }
+            // Adjust audio volumes and mix
             const originalVolume = musicOptions.volume.original;
             const musicVolume = musicOptions.volume.music;
             const audioMixFilter = `${originalAudioFilter}volume=${originalVolume}[original_vol];${musicAudioFilter}volume=${musicVolume}[music_vol];[original_vol][music_vol]amix=inputs=2:duration=first:dropout_transition=3[mixed_audio]`;
             filters.push(audioMixFilter);
+            // Apply all filters
             if (filters.length > 0) {
                 command = command.complexFilter(filters, [videoFilter.replace(/\[|\]/g, ''), 'mixed_audio']);
                 command = command.outputOptions(['-map', '0', '-map', '[mixed_audio]']);
             }
+            // Set output codec and format
             command = command
                 .videoCodec('libx264')
                 .audioCodec('aac')
                 .format('mp4');
+            // Execute FFmpeg command
             return new Promise((resolve) => {
                 command
                     .on('start', (commandLine) => {
@@ -295,6 +350,9 @@ class VideoMusicService {
             return { success: false, error: error.message };
         }
     }
+    /**
+     * Gets video metadata using FFprobe
+     */
     async getVideoMetadata(filePath) {
         return new Promise((resolve, reject) => {
             fluent_ffmpeg_1.default.ffprobe(filePath, (err, metadata) => {
@@ -314,10 +372,14 @@ class VideoMusicService {
             });
         });
     }
+    /**
+     * Creates different video formats optimized for social media platforms
+     */
     async createSocialMediaVersions(videoPath, outputDir, musicOptions) {
         const results = {};
         const baseFilename = path_1.default.parse(videoPath).name;
         try {
+            // TikTok/YouTube Shorts version (1080x1920, vertical)
             const shortsPath = path_1.default.join(outputDir, `${baseFilename}_shorts.mp4`);
             const shortsResult = await this.addMusicToVideo(videoPath, shortsPath, musicOptions, {
                 filters: {
@@ -327,19 +389,22 @@ class VideoMusicService {
             });
             if (shortsResult.success)
                 results.shorts = shortsPath;
+            // Instagram Story version (1080x1920, vertical)
             const storyPath = path_1.default.join(outputDir, `${baseFilename}_story.mp4`);
             const storyResult = await this.addMusicToVideo(videoPath, storyPath, musicOptions, {
-                trim: { start: 0, duration: 15 },
+                trim: { start: 0, duration: 15 }, // Stories are usually short
                 filters: {
                     vintage: true
                 }
             });
             if (storyResult.success)
                 results.story = storyPath;
+            // Instagram Post version (1080x1080, square)
             const postPath = path_1.default.join(outputDir, `${baseFilename}_post.mp4`);
             const postResult = await this.addMusicToVideo(videoPath, postPath, musicOptions);
             if (postResult.success)
                 results.post = postPath;
+            // Landscape version (1920x1080, 16:9)
             const landscapePath = path_1.default.join(outputDir, `${baseFilename}_landscape.mp4`);
             const landscapeResult = await this.addMusicToVideo(videoPath, landscapePath, musicOptions);
             if (landscapeResult.success)
@@ -351,21 +416,30 @@ class VideoMusicService {
             return results;
         }
     }
+    /**
+     * Creates a video with trending music recommendations
+     */
     async getTrendingMusicForVideo(videoDuration, userSubscription = 'free') {
         const musicLibrary = await this.getMusicLibrary(userSubscription);
+        // Filter music that fits the video duration (within 20% tolerance)
         const suitableMusic = musicLibrary.filter(track => {
             const durationTolerance = videoDuration * 0.2;
             return Math.abs(track.duration - videoDuration) <= durationTolerance;
         });
+        // Sort by popularity/mood (for now, randomize but prioritize upbeat/energetic)
         return suitableMusic
             .sort((a, b) => {
             const moodPriority = { energetic: 3, upbeat: 2, dramatic: 1, romantic: 1, calm: 0, chill: 0 };
             return (moodPriority[b.mood] || 0) - (moodPriority[a.mood] || 0);
         })
-            .slice(0, 10);
+            .slice(0, 10); // Return top 10 recommendations
     }
+    /**
+     * Analyzes video content and suggests appropriate music
+     */
     async suggestMusicBasedOnContent(videoPath, contentType = 'general', userSubscription = 'free') {
         const musicLibrary = await this.getMusicLibrary(userSubscription);
+        // Content-based music recommendations
         const contentMoodMap = {
             fitness: ['energetic', 'upbeat'],
             travel: ['upbeat', 'dramatic'],
@@ -379,18 +453,26 @@ class VideoMusicService {
             .filter(track => suitableMoods.includes(track.mood))
             .slice(0, 8);
     }
+    /**
+     * Uploads custom music track for users
+     */
     async uploadUserMusic(filePath, userId, metadata) {
         try {
+            // Validate the audio file
             const validation = await this.validateAudioFile(filePath);
             if (!validation.isValid) {
                 return { success: false, error: validation.errors.join(', ') };
             }
+            // Generate unique track ID
             const trackId = crypto_1.default.randomUUID();
             const fileExt = path_1.default.extname(filePath);
             const newFilename = `${userId}_${trackId}${fileExt}`;
             const destPath = path_1.default.join(this.userMusicPath, newFilename);
+            // Copy file to user music directory
             fs_1.default.copyFileSync(filePath, destPath);
+            // Get audio metadata
             const audioMetadata = await this.getAudioMetadata(destPath);
+            // Create track entry
             const userTrack = {
                 id: trackId,
                 name: metadata.name,
@@ -401,6 +483,7 @@ class VideoMusicService {
                 isPremium: false,
                 license: 'user-upload'
             };
+            // Save track metadata (in production, this would go to database)
             const userLibraryPath = path_1.default.join(this.userMusicPath, `${userId}_library.json`);
             let userLibrary = [];
             if (fs_1.default.existsSync(userLibraryPath)) {
@@ -416,6 +499,9 @@ class VideoMusicService {
             return { success: false, error: error.message };
         }
     }
+    /**
+     * Gets user's uploaded music tracks
+     */
     async getUserMusicLibrary(userId) {
         try {
             const userLibraryPath = path_1.default.join(this.userMusicPath, `${userId}_library.json`);
@@ -429,6 +515,9 @@ class VideoMusicService {
             return [];
         }
     }
+    /**
+     * Cleans up temporary files
+     */
     cleanup(filePaths) {
         filePaths.forEach(filePath => {
             if (fs_1.default.existsSync(filePath)) {
@@ -444,4 +533,3 @@ class VideoMusicService {
     }
 }
 exports.videoMusicService = new VideoMusicService();
-//# sourceMappingURL=videoMusicService.js.map

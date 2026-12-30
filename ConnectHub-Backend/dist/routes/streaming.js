@@ -1,4 +1,7 @@
 "use strict";
+/**
+ * streaming.ts — LynkApp Native Live Streaming Server (MediaMTX + S3 VOD)
+ */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -39,6 +42,7 @@ function getFirestore() {
     }
 }
 const isLocalhost = (req) => {
+    // Reject anything proxied from outside via Nginx (which always sets X-Forwarded-For / X-Real-IP)
     if (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])
         return false;
     const ip = req.socket.remoteAddress || req.ip || '';
@@ -201,6 +205,7 @@ router.get('/vod/:streamId/:fileName', async (req, res) => {
         return res.status(404).json({ error: 'VOD not found' });
     }
 });
+// ── POST /api/v1/streaming/clip (FFmpeg 30s real MP4 clip cutter) ──
 router.post('/clip', auth_middleware_1.authMiddleware, async (req, res) => {
     const { clipDocId, muxStreamId, durationSeconds = 30 } = req.body || {};
     const cleanId = String(muxStreamId || '').replace(/[^a-zA-Z0-9_-]/g, '');
@@ -213,6 +218,7 @@ router.post('/clip', auth_middleware_1.authMiddleware, async (req, res) => {
     let downloadedTemp = '';
     const outputFile = `/tmp/clip_${cleanClipId}.mp4`;
     try {
+        // 1. Prefer live local MediaMTX fMP4 segment if recording is currently active
         const localDir = path_1.default.join(RECORDINGS_ROOT, 'live', cleanId);
         if (fs_1.default.existsSync(localDir)) {
             const files = fs_1.default.readdirSync(localDir)
@@ -222,6 +228,7 @@ router.post('/clip', auth_middleware_1.authMiddleware, async (req, res) => {
             if (files.length)
                 inputFile = files[0].full;
         }
+        // 2. Otherwise fall back to latest S3 VOD object for this stream
         if (!inputFile) {
             const listed = await s3.listObjectsV2({ Bucket: S3_BUCKET, Prefix: `vods/${cleanId}/` }).promise();
             const latest = (listed.Contents || []).sort((a, b) => (b.LastModified?.getTime() || 0) - (a.LastModified?.getTime() || 0))[0];
@@ -238,6 +245,7 @@ router.post('/clip', auth_middleware_1.authMiddleware, async (req, res) => {
             }
             return res.status(404).json({ error: 'No stream recording available to clip yet' });
         }
+        // 3. Slice last N seconds with FFmpeg (fast stream-copy first, ultrafast re-encode fallback)
         const ffmpegBin = fs_1.default.existsSync('/usr/local/bin/ffmpeg') ? '/usr/local/bin/ffmpeg' : 'ffmpeg';
         try {
             await execFileAsync(ffmpegBin, ['-y', '-sseof', `-${dur}`, '-i', inputFile, '-t', String(dur), '-c', 'copy', '-movflags', '+faststart', outputFile], { timeout: 25000 });
@@ -245,6 +253,7 @@ router.post('/clip', auth_middleware_1.authMiddleware, async (req, res) => {
         catch {
             await execFileAsync(ffmpegBin, ['-y', '-sseof', `-${dur}`, '-i', inputFile, '-t', String(dur), '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-movflags', '+faststart', outputFile], { timeout: 45000 });
         }
+        // 4. Upload clipped MP4 to private S3 & update Firestore clips/{clipDocId}
         const s3Key = `clips/${cleanClipId}.mp4`;
         await s3.putObject({ Bucket: S3_BUCKET, Key: s3Key, Body: fs_1.default.readFileSync(outputFile), ContentType: 'video/mp4' }).promise();
         const clipUrl = `https://${PUBLIC_HOST}/api/v1/streaming/clip-video/${cleanClipId}.mp4`;
@@ -306,7 +315,7 @@ router.get('/status', async (_req, res) => {
     try {
         mediamtxOnline = (await fetch(`${MEDIAMTX_API}/v3/paths/list`)).ok;
     }
-    catch { }
+    catch { /* offline */ }
     return res.json({
         engine: 'lynkapp-mediamtx', configured: true, mediamtxOnline, muxConfigured: mediamtxOnline,
         whipEnabled: mediamtxOnline, whepEnabled: mediamtxOnline, hlsEnabled: mediamtxOnline,
@@ -315,4 +324,3 @@ router.get('/status', async (_req, res) => {
     });
 });
 exports.default = router;
-//# sourceMappingURL=streaming.js.map

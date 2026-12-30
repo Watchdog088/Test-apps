@@ -8,6 +8,7 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
+// GET /api/v1/monetization/earnings
 router.get('/earnings', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -20,6 +21,7 @@ router.get('/earnings', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// GET /api/v1/monetization/subscriptions — fans subscribed to this creator
 router.get('/subscriptions', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -31,6 +33,7 @@ router.get('/subscriptions', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// POST /api/v1/monetization/tips — send a tip to a creator
 router.post('/tips', auth_1.authenticate, async (req, res) => {
     try {
         const senderId = req.user.id;
@@ -47,4 +50,3 @@ router.post('/tips', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=monetization.js.map

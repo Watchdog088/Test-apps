@@ -1,4 +1,28 @@
 "use strict";
+/**
+ * email-service.ts — Transactional Email via Mailgun
+ * LynkApp / ConnectHub Backend
+ * Created: Sep 14, 2026
+ *
+ * Covers:
+ *  • Welcome email after signup
+ *  • Email verification link
+ *  • Password reset link
+ *  • KYC approved / rejected notification
+ *  • Marketplace order confirmed / shipped / refunded
+ *  • Match notification (dating)
+ *  • Payout confirmed (creator wallet)
+ *  • Security alert (new device login)
+ *
+ * Uses Mailgun HTTP API (no SDK dependency — plain fetch/axios so it works
+ * in any Node.js environment without extra install).
+ *
+ * Required .env vars:
+ *   MAILGUN_API_KEY=key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ *   MAILGUN_DOMAIN=mg.lynkapp.com
+ *   MAILGUN_FROM=LynkApp <no-reply@mg.lynkapp.com>
+ *   FRONTEND_URL=https://lynkapp.com
+ */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -15,6 +39,7 @@ exports.sendSecurityAlert = sendSecurityAlert;
 exports.sendMatchNotification = sendMatchNotification;
 const https_1 = __importDefault(require("https"));
 const querystring_1 = __importDefault(require("querystring"));
+// ── Config ────────────────────────────────────────────────────────────────────
 const MAILGUN_API_KEY = process.env.MAILGUN_API_KEY || '';
 const MAILGUN_DOMAIN = process.env.MAILGUN_DOMAIN || 'mg.lynkapp.com';
 const MAILGUN_FROM = process.env.MAILGUN_FROM || 'LynkApp <no-reply@mg.lynkapp.com>';
@@ -23,6 +48,11 @@ const IS_CONFIGURED = Boolean(MAILGUN_API_KEY && MAILGUN_DOMAIN);
 if (!IS_CONFIGURED) {
     console.warn('[email-service] ⚠️  MAILGUN_API_KEY / MAILGUN_DOMAIN not set — emails will be logged only');
 }
+// ── Core send function ────────────────────────────────────────────────────────
+/**
+ * sendEmail — sends via Mailgun REST API using Node.js built-in https
+ * Falls back to console.log when credentials are missing (dev mode).
+ */
 async function sendEmail(opts) {
     if (!IS_CONFIGURED) {
         console.log('[email-service] [DEV MODE] Would send email:', {
@@ -78,6 +108,7 @@ async function sendEmail(opts) {
         req.end();
     });
 }
+// ── Template helpers ──────────────────────────────────────────────────────────
 function wrap(content, preheader) {
     return `<!DOCTYPE html>
 <html lang="en">
@@ -114,6 +145,8 @@ function wrap(content, preheader) {
 function htmlToText(html) {
     return html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 }
+// ── Email Senders ─────────────────────────────────────────────────────────────
+/** Sent right after a new user signs up */
 async function sendWelcomeEmail(opts) {
     const html = wrap(`
     <h2>Welcome to LynkApp, ${opts.displayName}! 🎉</h2>
@@ -136,6 +169,7 @@ async function sendWelcomeEmail(opts) {
         tags: ['welcome'],
     });
 }
+/** Email address verification link */
 async function sendEmailVerification(opts) {
     const html = wrap(`
     <h2>Verify Your Email Address</h2>
@@ -151,6 +185,7 @@ async function sendEmailVerification(opts) {
         tags: ['verify-email'],
     });
 }
+/** Password reset */
 async function sendPasswordReset(opts) {
     const expiry = opts.expiresInMinutes || 60;
     const html = wrap(`
@@ -167,6 +202,7 @@ async function sendPasswordReset(opts) {
         tags: ['password-reset'],
     });
 }
+/** KYC approved */
 async function sendKYCApproved(opts) {
     const html = wrap(`
     <h2>Your Seller Account is Approved ✅</h2>
@@ -186,6 +222,7 @@ async function sendKYCApproved(opts) {
         tags: ['kyc-approved'],
     });
 }
+/** KYC rejected */
 async function sendKYCRejected(opts) {
     const html = wrap(`
     <h2>Identity Verification Update</h2>
@@ -203,6 +240,7 @@ async function sendKYCRejected(opts) {
         tags: ['kyc-rejected'],
     });
 }
+/** Marketplace order confirmed (buyer) */
 async function sendOrderConfirmed(opts) {
     const html = wrap(`
     <h2>Order Confirmed 🛍️</h2>
@@ -222,6 +260,7 @@ async function sendOrderConfirmed(opts) {
         tags: ['order-confirmed'],
     });
 }
+/** Payout confirmed (creator/seller) */
 async function sendPayoutConfirmed(opts) {
     const html = wrap(`
     <h2>Payout Sent 💸</h2>
@@ -237,6 +276,7 @@ async function sendPayoutConfirmed(opts) {
         tags: ['payout-confirmed'],
     });
 }
+/** Security alert — new device login */
 async function sendSecurityAlert(opts) {
     const html = wrap(`
     <h2>New Sign-In Detected 🔐</h2>
@@ -257,6 +297,7 @@ async function sendSecurityAlert(opts) {
         tags: ['security-alert'],
     });
 }
+/** Dating match notification */
 async function sendMatchNotification(opts) {
     const html = wrap(`
     <h2>You Have a New Match! 💘</h2>
@@ -271,4 +312,3 @@ async function sendMatchNotification(opts) {
         tags: ['dating-match'],
     });
 }
-//# sourceMappingURL=email-service.js.map

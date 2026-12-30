@@ -1,4 +1,16 @@
 "use strict";
+/**
+ * email-worker.ts — BullMQ worker that processes the "email" queue
+ * LynkApp / ConnectHub Backend
+ * Created: Sep 14, 2026
+ *
+ * Job payload (from enqueueEmail):
+ *   { to: string, template: string, vars: Record<string, any> }
+ *
+ * Supported templates:
+ *   welcome | verify-email | password-reset | kyc-approved | kyc-rejected
+ *   order-confirmed | payout-confirmed | security-alert | dating-match
+ */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.startEmailWorker = startEmailWorker;
 const email_service_1 = require("../services/email-service");
@@ -66,4 +78,3 @@ function startEmailWorker() {
     });
     console.log('[email-worker] ✓ Started — listening on "email" queue');
 }
-//# sourceMappingURL=email-worker.js.map

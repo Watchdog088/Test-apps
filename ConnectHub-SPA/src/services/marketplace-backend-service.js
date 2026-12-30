@@ -514,15 +514,26 @@ export function calculateShipping({ fromZip = '', toZip = '', weightLbs = 1, pri
  * FIX-SHIP-01: CheckoutPage calls `await calculateShipping(...)` and expects an array —
  *              this function provides that interface without breaking legacy callers.
  */
-export async function fetchShippingRates({ itemId, category, fromZip = '', toZip = '', weightLbs = 1, priceUSD = 0 } = {}) {
-  // TODO: when EASYPOST_API_KEY is set in the backend env, call the real carrier API
-  // via POST /api/marketplace/shipping-rates. Until then, use local flat-rate table.
+export async function fetchShippingRates({ itemId, category, fromZip = '20001', toZip = '', weightLbs = 1.5, priceUSD = 0 } = {}) {
+  try {
+    const res = await fetch(`${BACKEND_URL}/marketplace/shipping/rates`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemId, category, fromZip, toZip, weightLbs, priceUSD }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.rates) && data.rates.length) return data.rates;
+    }
+  } catch { /* fall back to local flat-rate table when offline */ }
+
   const raw = calculateShipping({ fromZip, toZip, weightLbs, priceUSD });
 
   if (raw.freeShipping) {
     return [
       { label: 'Free Shipping',         price: 'FREE',   value: 0,    days: '3-7' },
       { label: 'Express (2-3 days)',     price: '$9.99',  value: 9.99, days: '2-3' },
+      { label: 'Local Pickup',           price: 'FREE',   value: 0,    days: 'Today' },
     ];
   }
 
@@ -531,6 +542,22 @@ export async function fetchShippingRates({ itemId, category, fromZip = '', toZip
     { label: `Express (${raw.estimatedDaysExpress} days)`,   price: `$${raw.express.toFixed(2)}`,  value: raw.express,  days: raw.estimatedDaysExpress  },
     { label: 'Local Pickup',                                  price: 'FREE',                        value: 0,            days: 'Today'                   },
   ];
+}
+
+export async function generateShippingLabel({ orderId, carrier = 'USPS', customTrackingCode = '' }) {
+  const user = auth.currentUser;
+  const token = user ? await user.getIdToken() : (localStorage.getItem('auth_token') || '');
+  const res = await fetch(`${BACKEND_URL}/marketplace/shipping/label`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ orderId, carrier, customTrackingCode }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Label generation failed (HTTP ${res.status})`);
+  return data;
 }
 
 // ============================================================================

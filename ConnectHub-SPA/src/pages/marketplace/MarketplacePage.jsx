@@ -659,10 +659,13 @@ export default function MarketplacePage() {
       return catOk&&condOk&&maxOk&&minOk&&searchOk&&photosOk&&verifiedOk&&ratingOk&&ageOk&&distOk&&notExpired&&!l.sold;
     })
     .sort((a,b)=>{
+      const aBoost = Boolean(a.boosted && (!a.boostedUntil || new Date(a.boostedUntil) > new Date()));
+      const bBoost = Boolean(b.boosted && (!b.boostedUntil || new Date(b.boostedUntil) > new Date()));
+      if (aBoost !== bBoost) return bBoost ? 1 : -1;
       if (sortBy==='price_asc')  return a.price-b.price;
       if (sortBy==='price_desc') return b.price-a.price;
       if (sortBy==='popular')    return (b.likes||0)-(a.likes||0);
-      return b.id-a.id;
+      return (b.createdAt?.seconds||Number(b.id)||0)-(a.createdAt?.seconds||Number(a.id)||0);
     });
 
   const wishlistItems = browseListings
@@ -2394,11 +2397,11 @@ export default function MarketplacePage() {
                   </button>
                 </div>
               )}
-              {/* M22: Boost Listing */}
+              {/* M22: Boost Listing — real Stripe Elements flow */}
               {!manageModal.sold&&(
-                <button onClick={()=>showToast('🚀 Listing boosted! It will appear at the top of search results for 24 hours.')}
+                <button onClick={()=>{ const lid = manageModal.id; setManageModal(null); navigate(`/marketplace/boost/${lid}`); }}
                   style={{width:'100%',padding:'11px',borderRadius:'12px',border:'1px solid #f59e0b',background:'rgba(245,158,11,0.1)',color:'#fcd34d',fontSize:'13px',fontWeight:700,cursor:'pointer',marginBottom:'10px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}>
-                  🚀 Boost Listing — $2.99
+                  🚀 Boost Listing — From $1.99
                 </button>
               )}
               <button style={S.btn()} onClick={saveListing}>💾 Save Changes</button>

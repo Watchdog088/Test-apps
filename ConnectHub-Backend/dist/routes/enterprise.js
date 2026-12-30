@@ -7,6 +7,7 @@ const express_1 = __importDefault(require("express"));
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
+// GET /api/v1/enterprise/plans
 router.get('/plans', async (_req, res) => {
     res.json({ success: true, data: { plans: [
                 { id: 'team', name: 'Team', seats: 10, pricePerSeat: 4.99, features: ['Team workspaces', 'Admin dashboard', 'Priority support'] },
@@ -14,11 +15,13 @@ router.get('/plans', async (_req, res) => {
                 { id: 'enterprise', name: 'Enterprise', seats: 999, pricePerSeat: 2.99, features: ['All Business features', 'SSO', 'SLA guarantee', 'Dedicated CSM'] },
             ] } });
 });
+// POST /api/v1/enterprise/inquire — sales inquiry
 router.post('/inquire', auth_1.authenticate, async (req, res) => {
     try {
         const { companyName, email, seats, message } = req.body;
         if (!companyName || !email)
             return res.status(400).json({ success: false, message: 'companyName and email required' });
+        // In production this would email the sales team and create a CRM record
         logger_1.default.info(`Enterprise inquiry from ${companyName} (${email}), seats: ${seats}, message: ${message}`);
         res.status(201).json({ success: true, message: 'Inquiry received. Our sales team will contact you within 24 hours.' });
     }
@@ -28,4 +31,3 @@ router.post('/inquire', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=enterprise.js.map

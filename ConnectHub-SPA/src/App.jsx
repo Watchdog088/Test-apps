@@ -214,7 +214,7 @@ const CollectionCreatePage = lazy(() => import('./pages/misc/RemainingDashboards
 
 // ── Marketplace extras (May 2026)
 const CartPage             = lazy(() => import('./pages/misc/RemainingDashboards').then(m => ({ default: m.CartPage })));
-const ListingBoostPage     = lazy(() => import('./pages/misc/RemainingDashboards').then(m => ({ default: m.ListingBoostPage })));
+const ListingBoostPage     = lazy(() => import('./pages/marketplace/ListingBoostPage'));
 // ── Marketplace Sprint 25 — Section 12 fixes (May 2026)
 const CheckoutPage         = lazy(() => import('./pages/marketplace/CheckoutPage'));
 const SellerKYCPage        = lazy(() => import('./pages/marketplace/SellerKYCPage'));

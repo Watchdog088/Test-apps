@@ -1,4 +1,21 @@
 "use strict";
+/**
+ * kyc.ts
+ * ConnectHub Backend — KYC Verification Admin Route
+ * Routes:
+ *   POST   /v1/kyc/verify        (admin only) — set id_verified: true on a user
+ *   POST   /v1/kyc/revoke        (admin only) — set id_verified: false on a user
+ *   GET    /v1/kyc/status/:uid   (admin only) — read KYC status for a user
+ *   GET    /v1/kyc/pending       (admin only) — list all pending KYC submissions
+ *   POST   /v1/kyc/submit        (authenticated user) — submit KYC docs for review
+ *
+ * How id_verified works:
+ *   1. User submits docs via POST /v1/kyc/submit
+ *   2. Admin reviews (Stripe Identity / Persona / manual) and calls POST /v1/kyc/verify
+ *   3. Backend sets users/{uid}.id_verified = true in Firestore
+ *   4. checkSellerBadge() in marketplace-backend-service.js reads this flag
+ *   5. The ✅ Verified badge appears on seller cards and listing detail pages
+ */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -6,6 +23,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const firebase_admin_1 = __importDefault(require("firebase-admin"));
 const router = (0, express_1.Router)();
+// ─── Lazy-init Firebase Admin ────────────────────────────────────────────────
 function getDb() {
     if (!firebase_admin_1.default.apps.length) {
         firebase_admin_1.default.initializeApp({
@@ -15,6 +33,7 @@ function getDb() {
     }
     return firebase_admin_1.default.firestore();
 }
+// ─── Middleware: require admin claim ─────────────────────────────────────────
 async function requireAdmin(req, res, next) {
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
@@ -33,6 +52,7 @@ async function requireAdmin(req, res, next) {
         return res.status(401).json({ error: 'Invalid or expired token' });
     }
 }
+// ─── Middleware: require authenticated user ───────────────────────────────────
 async function requireAuth(req, res, next) {
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith('Bearer ')) {
@@ -48,6 +68,7 @@ async function requireAuth(req, res, next) {
         return res.status(401).json({ error: 'Invalid or expired token' });
     }
 }
+// ─── POST /v1/kyc/verify — admin grants KYC badge ───────────────────────────
 router.post('/verify', requireAdmin, async (req, res) => {
     const { uid, note = '' } = req.body;
     if (!uid)
@@ -68,6 +89,7 @@ router.post('/verify', requireAdmin, async (req, res) => {
         return res.status(500).json({ error: err.message });
     }
 });
+// ─── POST /v1/kyc/revoke — admin revokes KYC badge ──────────────────────────
 router.post('/revoke', requireAdmin, async (req, res) => {
     const { uid, reason = '' } = req.body;
     if (!uid)
@@ -87,6 +109,7 @@ router.post('/revoke', requireAdmin, async (req, res) => {
         return res.status(500).json({ error: err.message });
     }
 });
+// ─── GET /v1/kyc/status/:uid — admin reads KYC status ───────────────────────
 router.get('/status/:uid', requireAdmin, async (req, res) => {
     try {
         const db = getDb();
@@ -106,6 +129,7 @@ router.get('/status/:uid', requireAdmin, async (req, res) => {
         return res.status(500).json({ error: err.message });
     }
 });
+// ─── GET /v1/kyc/pending — admin lists pending submissions ───────────────────
 router.get('/pending', requireAdmin, async (req, res) => {
     try {
         const db = getDb();
@@ -128,6 +152,8 @@ router.get('/pending', requireAdmin, async (req, res) => {
         return res.status(500).json({ error: err.message });
     }
 });
+// ─── POST /v1/kyc/submit — user submits KYC for review ───────────────────────
+// In production, replace docUrl with a Stripe Identity session or Persona inquiry
 router.post('/submit', requireAuth, async (req, res) => {
     const { docType, docUrl } = req.body;
     const uid = req.user.uid;
@@ -147,6 +173,7 @@ router.post('/submit', requireAuth, async (req, res) => {
             kycSubmittedAt: firebase_admin_1.default.firestore.FieldValue.serverTimestamp(),
             id_verified: false,
         }, { merge: true });
+        // Also write to kyc_submissions collection for admin queue
         await db.collection('kyc_submissions').add({
             uid,
             docType,
@@ -164,4 +191,3 @@ router.post('/submit', requireAuth, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=kyc.js.map

@@ -1,4 +1,17 @@
 "use strict";
+/**
+ * notifications-proxy.ts
+ * ConnectHub Backend — OneSignal Push Notification Proxy
+ * Route: POST /v1/notifications/send
+ *
+ * WHY: The OneSignal REST API key must never be exposed in the browser bundle.
+ * The frontend calls this backend route; the backend attaches the secret key
+ * and forwards the request to OneSignal. The frontend only needs the App ID.
+ *
+ * Routes:
+ *   POST /v1/notifications/send          — send a custom notification
+ *   POST /v1/notifications/marketplace   — marketplace convenience wrapper
+ */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -6,8 +19,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const https_1 = __importDefault(require("https"));
 const router = (0, express_1.Router)();
+// ─── OneSignal config from environment ──────────────────────────────────────
 const ONESIGNAL_APP_ID = process.env.ONESIGNAL_APP_ID || '';
 const ONESIGNAL_API_KEY = process.env.ONESIGNAL_API_KEY || '';
+// ─── Internal helper: call OneSignal REST API v1 ────────────────────────────
 function callOneSignal(payload) {
     return new Promise((resolve, reject) => {
         const body = JSON.stringify({ app_id: ONESIGNAL_APP_ID, ...payload });
@@ -38,6 +53,7 @@ function callOneSignal(payload) {
         req.end();
     });
 }
+// ─── Guard: if OneSignal is not configured, return a safe no-op ───────────────
 function checkConfig(res) {
     if (!ONESIGNAL_APP_ID || !ONESIGNAL_API_KEY) {
         res.json({ skipped: true, reason: 'OneSignal not configured on this server' });
@@ -45,6 +61,8 @@ function checkConfig(res) {
     }
     return true;
 }
+// ─── POST /v1/notifications/send — generic passthrough ───────────────────────
+// Body: { headings, contents, filters?, include_player_ids?, data? }
 router.post('/send', async (req, res, next) => {
     if (!checkConfig(res))
         return;
@@ -59,7 +77,7 @@ router.post('/send', async (req, res, next) => {
         else if (filters?.length)
             payload.filters = filters;
         else
-            payload.included_segments = ['All'];
+            payload.included_segments = ['All']; // fallback: all subscribers
         const result = await callOneSignal(payload);
         return res.status(result.status).json(result.body);
     }
@@ -67,6 +85,9 @@ router.post('/send', async (req, res, next) => {
         next(err);
     }
 });
+// ─── POST /v1/notifications/marketplace — typed marketplace events ─────────────
+// Body: { event, toUserIds[], payload }
+//   event: 'new_offer' | 'order_shipped' | 'new_message' | 'order_confirmed' | 'dispute_update'
 router.post('/marketplace', async (req, res, next) => {
     if (!checkConfig(res))
         return;
@@ -104,6 +125,7 @@ router.post('/marketplace', async (req, res, next) => {
         }
         const notifPayload = { headings, contents, data };
         if (toUserIds.length) {
+            // Map app user IDs to OneSignal external_id (requires OneSignal External User IDs setup)
             notifPayload.include_external_user_ids = toUserIds;
         }
         else {
@@ -117,4 +139,3 @@ router.post('/marketplace', async (req, res, next) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=notifications-proxy.js.map

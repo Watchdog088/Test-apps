@@ -1,4 +1,8 @@
 "use strict";
+/**
+ * Consent Management API Routes
+ * Professional consent system for dating app safety
+ */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -11,6 +15,7 @@ const zod_1 = require("zod");
 const router = express_1.default.Router();
 exports.consentRoutes = router;
 const prisma = new client_1.PrismaClient();
+// Validation schemas
 const createConsentRequestSchema = zod_1.z.object({
     recipientId: zod_1.z.string().min(1),
     dateId: zod_1.z.string().optional(),
@@ -52,6 +57,10 @@ const respondToConsentSchema = zod_1.z.object({
     }).optional(),
     message: zod_1.z.string().max(500).optional()
 });
+/**
+ * Get consent education content
+ * GET /api/consent/education
+ */
 router.get('/education', auth_1.authenticate, async (req, res) => {
     try {
         const educationContent = [
@@ -114,6 +123,10 @@ router.get('/education', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Create a consent request
+ * POST /api/consent/request
+ */
 router.post('/request', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user?.userId;
@@ -124,6 +137,7 @@ router.post('/request', auth_1.authenticate, async (req, res) => {
                 error: 'Unauthorized'
             });
         }
+        // Validate request body
         const validationResult = createConsentRequestSchema.safeParse(req.body);
         if (!validationResult.success) {
             return res.status(400).json({
@@ -133,6 +147,7 @@ router.post('/request', auth_1.authenticate, async (req, res) => {
             });
         }
         const { recipientId, dateId, message, boundaries, safetyPreferences } = validationResult.data;
+        // Prevent self-requests
         if (recipientId === userId) {
             return res.status(400).json({
                 success: false,
@@ -140,6 +155,7 @@ router.post('/request', auth_1.authenticate, async (req, res) => {
                 error: 'Invalid recipient'
             });
         }
+        // Check if users have matched (for dating context)
         const match = await prisma.datingMatch.findFirst({
             where: {
                 OR: [
@@ -156,6 +172,7 @@ router.post('/request', auth_1.authenticate, async (req, res) => {
                 error: 'Not matched'
             });
         }
+        // Check for existing pending request between these users
         const existingRequest = await prisma.consentRequest.findFirst({
             where: {
                 requesterId: userId,
@@ -173,6 +190,7 @@ router.post('/request', auth_1.authenticate, async (req, res) => {
                 error: 'Duplicate request'
             });
         }
+        // Create consent request (expires in 24 hours)
         const expiresAt = new Date();
         expiresAt.setHours(expiresAt.getHours() + 24);
         const consentRequest = await prisma.consentRequest.create({
@@ -204,6 +222,7 @@ router.post('/request', auth_1.authenticate, async (req, res) => {
                 }
             }
         });
+        // Create notification for recipient
         await prisma.notification.create({
             data: {
                 userId: recipientId,
@@ -228,6 +247,10 @@ router.post('/request', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Get consent requests (sent and received)
+ * GET /api/consent/requests
+ */
 router.get('/requests', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user?.userId;
@@ -304,6 +327,10 @@ router.get('/requests', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Respond to a consent request
+ * POST /api/consent/respond/:requestId
+ */
 router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user?.userId;
@@ -315,6 +342,7 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
             });
         }
         const { requestId } = req.params;
+        // Validate request body
         const validationResult = respondToConsentSchema.safeParse(req.body);
         if (!validationResult.success) {
             return res.status(400).json({
@@ -324,6 +352,7 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
             });
         }
         const { decision, boundaries, safetyPreferences, message } = validationResult.data;
+        // Find the consent request
         const consentRequest = await prisma.consentRequest.findUnique({
             where: { id: requestId },
             include: {
@@ -352,6 +381,7 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
                 error: 'Not found'
             });
         }
+        // Check if user is the recipient
         if (consentRequest.recipientId !== userId) {
             return res.status(403).json({
                 success: false,
@@ -359,6 +389,7 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
                 error: 'Forbidden'
             });
         }
+        // Check if request is still valid
         if (consentRequest.status !== 'pending' || new Date() > consentRequest.expiresAt) {
             return res.status(400).json({
                 success: false,
@@ -366,6 +397,7 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
                 error: 'Invalid request status'
             });
         }
+        // Create response
         const consentResponse = await prisma.consentResponse.create({
             data: {
                 consentRequestId: requestId,
@@ -376,6 +408,7 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
                 message: message
             }
         });
+        // Update request status
         await prisma.consentRequest.update({
             where: { id: requestId },
             data: {
@@ -384,10 +417,13 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
             }
         });
         let mutualConsent = null;
+        // If accepted, create mutual consent
         if (decision === 'accept') {
+            // Combine boundaries from both users
             const requesterBoundaries = consentRequest.boundaries || [];
             const recipientBoundaries = boundaries || [];
             const combinedBoundaries = [...new Set([...requesterBoundaries, ...recipientBoundaries])];
+            // Combine safety preferences
             const requesterSafety = consentRequest.safetyPreferences ?
                 JSON.parse(consentRequest.safetyPreferences) : {};
             const recipientSafety = safetyPreferences || {};
@@ -413,6 +449,7 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
                 }
             });
         }
+        // Notify the requester
         await prisma.notification.create({
             data: {
                 userId: consentRequest.requesterId,
@@ -443,6 +480,10 @@ router.post('/respond/:requestId', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Get mutual consent agreements
+ * GET /api/consent/agreements
+ */
 router.get('/agreements', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user?.userId;
@@ -502,6 +543,10 @@ router.get('/agreements', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Cancel/withdraw a consent request or agreement
+ * DELETE /api/consent/cancel/:id
+ */
 router.delete('/cancel/:id', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user?.userId;
@@ -513,8 +558,9 @@ router.delete('/cancel/:id', auth_1.authenticate, async (req, res) => {
             });
         }
         const { id } = req.params;
-        const { type } = req.query;
+        const { type } = req.query; // 'request' or 'agreement'
         if (type === 'request') {
+            // Cancel consent request
             const request = await prisma.consentRequest.findUnique({
                 where: { id }
             });
@@ -538,6 +584,7 @@ router.delete('/cancel/:id', auth_1.authenticate, async (req, res) => {
             });
         }
         else if (type === 'agreement') {
+            // Cancel mutual consent agreement
             const agreement = await prisma.mutualConsent.findUnique({
                 where: { id }
             });
@@ -578,4 +625,3 @@ router.delete('/cancel/:id', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-//# sourceMappingURL=consent.js.map

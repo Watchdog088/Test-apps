@@ -8,6 +8,7 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
+// GET /api/v1/music/playlists
 router.get('/playlists', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -19,6 +20,7 @@ router.get('/playlists', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// POST /api/v1/music/playlists
 router.post('/playlists', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -31,6 +33,7 @@ router.post('/playlists', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// POST /api/v1/music/playlists/:id/tracks — add track
 router.post('/playlists/:id/tracks', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -47,6 +50,7 @@ router.post('/playlists/:id/tracks', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// DELETE /api/v1/music/playlists/:id
 router.delete('/playlists/:id', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -59,4 +63,3 @@ router.delete('/playlists/:id', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=music.js.map

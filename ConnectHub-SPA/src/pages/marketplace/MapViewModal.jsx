@@ -1,28 +1,101 @@
-// MapViewModal.jsx — M26: Map View with OpenStreetMap (no API key required)
-import React, { useState } from 'react';
+// MapViewModal.jsx — v2 Interactive Leaflet + OpenStreetMap Map with GPS & Price-Bubble Markers
+import React, { useState, useEffect, useRef } from 'react';
 
-// DC-area bounding box for the demo
-const OSM_EMBED =
-  'https://www.openstreetmap.org/export/embed.html' +
-  '?bbox=-77.15%2C38.85%2C-76.95%2C38.97&layer=mapnik';
+const CITY_COORDS = {
+  brooklyn: [40.678, -73.944], nyc: [40.713, -74.006], 'new york': [40.713, -74.006],
+  'los angeles': [34.052, -118.244], austin: [30.267, -97.743], portland: [45.523, -122.677],
+  chicago: [41.878, -87.630], seattle: [47.608, -122.335], denver: [39.739, -104.990],
+  nashville: [36.162, -86.781], boston: [42.361, -71.057], phoenix: [33.449, -112.074],
+  'san diego': [32.716, -117.163], miami: [25.774, -80.194], atlanta: [33.749, -84.388],
+  washington: [38.907, -77.037], dc: [38.907, -77.037], arlington: [38.881, -77.091],
+};
 
-// Simulated pin positions (percentage from top-left of iframe)
-const PINS = [
-  { x: '24%', y: '38%', idx: 0 },
-  { x: '44%', y: '56%', idx: 1 },
-  { x: '61%', y: '29%', idx: 2 },
-  { x: '34%', y: '66%', idx: 3 },
-  { x: '71%', y: '48%', idx: 4 },
-  { x: '19%', y: '61%', idx: 5 },
-];
+function resolveCoords(item, idx) {
+  if (typeof item.lat === 'number' && typeof item.lng === 'number') return [item.lat, item.lng];
+  const loc = String(item.location || '').toLowerCase();
+  for (const [city, coords] of Object.entries(CITY_COORDS)) {
+    if (loc.includes(city)) {
+      const jitter = ((idx % 7) - 3) * 0.008;
+      return [coords[0] + jitter, coords[1] - jitter];
+    }
+  }
+  const offset = ((idx % 9) - 4) * 0.015;
+  return [38.907 + offset, -77.037 + offset * 0.8];
+}
+
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  return new Promise((resolve, reject) => {
+    if (!document.getElementById('leaflet-css-v2')) {
+      const link = document.createElement('link');
+      link.id = 'leaflet-css-v2';
+      link.rel = 'stylesheet';
+      link.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(link);
+    }
+    const existing = document.getElementById('leaflet-js-v2');
+    if (existing) { existing.addEventListener('load', () => resolve(window.L)); return; }
+    const s = document.createElement('script');
+    s.id = 'leaflet-js-v2';
+    s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    s.onload = () => resolve(window.L);
+    s.onerror = () => reject(new Error('Failed to load Leaflet'));
+    document.head.appendChild(s);
+  });
+}
 
 export default function MapViewModal({ open, onClose, products, onSelectItem }) {
   const [selected, setSelected] = useState(null);
+  const [userPos, setUserPos] = useState(null);
+  const [mapReady, setMapReady] = useState(false);
+  const mapElRef = useRef(null);
+  const mapRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    const items = (products || []).slice(0, 40);
+
+    loadLeaflet().then((L) => {
+      if (cancelled || !mapElRef.current || !L) return;
+      if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
+      const map = L.map(mapElRef.current, { zoomControl: true }).setView([38.907, -77.037], 4);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18 }).addTo(map);
+      const bounds = [];
+      items.forEach((item, idx) => {
+        const [lat, lng] = resolveCoords(item, idx);
+        bounds.push([lat, lng]);
+        const isBoosted = Boolean(item.boosted && (!item.boostedUntil || new Date(item.boostedUntil) > new Date()));
+        const icon = L.divIcon({
+          className: 'lynk-map-pin',
+          html: `<div style="background:${isBoosted ? 'linear-gradient(135deg,#f59e0b,#ec4899)' : 'linear-gradient(135deg,#6366f1,#ec4899)'};color:#fff;font-weight:800;font-size:12px;padding:4px 9px;border-radius:14px;border:2px solid #0f172a;box-shadow:0 4px 12px rgba(0,0,0,0.45);white-space:nowrap;transform:translate(-50%,-50%);">${isBoosted ? '⚡ ' : ''}$${Number(item.price || 0).toFixed(0)}</div>`,
+          iconSize: [0, 0],
+        });
+        L.marker([lat, lng], { icon }).addTo(map).on('click', () => setSelected(item));
+      });
+      if (bounds.length > 1) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+      else if (bounds.length === 1) map.setView(bounds[0], 12);
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          if (cancelled || !mapRef.current) return;
+          const coords = [pos.coords.latitude, pos.coords.longitude];
+          setUserPos(coords);
+          L.circleMarker(coords, { radius: 8, color: '#38bdf8', fillColor: '#0ea5e9', fillOpacity: 0.9, weight: 3 }).addTo(mapRef.current).bindTooltip('You');
+        }, () => {});
+      }
+      mapRef.current = map;
+      setMapReady(true);
+    }).catch(() => {});
+
+    return () => {
+      cancelled = true;
+      if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
+      setMapReady(false);
+    };
+  }, [open, products]);
 
   if (!open) return null;
-
-  const items = (products || []).slice(0, 6);
-
+  const items = (products || []).slice(0, 40);
   const handleClose = () => { setSelected(null); onClose(); };
 
   return (
@@ -30,82 +103,25 @@ export default function MapViewModal({ open, onClose, products, onSelectItem }) 
       {/* Header */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'14px 20px', background:'#1e293b', borderBottom:'1px solid #334155', flexShrink:0 }}>
         <div>
-          <span style={{ fontWeight:700, fontSize:'16px', color:'#f1f5f9' }}>🗺️ Nearby Listings</span>
-          <span style={{ marginLeft:'10px', fontSize:'12px', color:'#64748b' }}>Washington, DC area</span>
+          <span style={{ fontWeight:700, fontSize:'16px', color:'#f1f5f9' }}>🗺️ Interactive Map</span>
+          <span style={{ marginLeft:'10px', fontSize:'12px', color:'#94a3b8' }}>{items.length} listings</span>
         </div>
-        <button style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }} onClick={handleClose}>✕</button>
+        <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+          {userPos && (
+            <button onClick={() => mapRef.current?.setView(userPos, 11)} style={{ background:'rgba(56,189,248,0.18)', border:'1px solid #38bdf8', borderRadius:10, padding:'5px 10px', color:'#7dd3fc', fontSize:12, fontWeight:700, cursor:'pointer' }}>📍 Near Me</button>
+          )}
+          <button style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }} onClick={handleClose}>✕</button>
+        </div>
       </div>
 
-      {/* Map area */}
+      {/* Interactive Leaflet Map Container */}
       <div style={{ flex:1, position:'relative', overflow:'hidden', minHeight:0 }}>
-        {/* OpenStreetMap iframe — no API key needed */}
-        <iframe
-          title="Nearby marketplace listings"
-          src={OSM_EMBED}
-          style={{ width:'100%', height:'100%', border:'none', display:'block' }}
-          loading="lazy"
-          sandbox="allow-scripts allow-same-origin"
-        />
-
-        {/* Listings count badge */}
-        <div style={{ position:'absolute', top:'12px', left:'12px', zIndex:10, pointerEvents:'none' }}>
-          <div style={{ background:'rgba(10,10,24,0.88)', backdropFilter:'blur(8px)', borderRadius:'12px', padding:'8px 14px', border:'1px solid #334155' }}>
-            <div style={{ color:'#a5b4fc', fontSize:'12px', fontWeight:700 }}>
-              {'📍 ' + items.length + ' listings near you'}
-            </div>
+        <div ref={mapElRef} style={{ width:'100%', height:'100%' }} />
+        {!mapReady && (
+          <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', color:'#94a3b8', background:'#0f172a' }}>
+            ⏳ Loading interactive OpenStreetMap…
           </div>
-        </div>
-
-        {/* Listing pin markers */}
-        {PINS.map((pin) => {
-          const item = items[pin.idx];
-          if (!item) return null;
-          const isSelected = selected && selected.id === item.id;
-          return (
-            <div
-              key={pin.idx}
-              style={{
-                position: 'absolute',
-                left: pin.x,
-                top: pin.y,
-                transform: 'translate(-50%, -100%)',
-                zIndex: isSelected ? 30 : 20,
-                cursor: 'pointer',
-              }}
-              onClick={() => setSelected(isSelected ? null : item)}
-            >
-              {/* Teardrop pin */}
-              <div style={{
-                width: '36px', height: '36px',
-                background: isSelected ? 'linear-gradient(135deg,#10b981,#6366f1)' : 'linear-gradient(135deg,#6366f1,#ec4899)',
-                borderRadius: '50% 50% 50% 0',
-                transform: 'rotate(-45deg)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: isSelected ? '0 0 0 3px rgba(16,185,129,0.5), 0 6px 16px rgba(0,0,0,0.5)' : '0 4px 12px rgba(0,0,0,0.4)',
-                transition: 'all 0.2s ease',
-              }}>
-                <span style={{ transform: 'rotate(45deg)', fontSize: '15px' }}>{item.emoji || '📦'}</span>
-              </div>
-              {/* Price bubble */}
-              <div style={{
-                position: 'absolute',
-                bottom: '-22px',
-                left: '50%',
-                background: '#0f172a',
-                border: '1px solid ' + (isSelected ? '#10b981' : '#6366f1'),
-                borderRadius: '6px',
-                padding: '2px 7px',
-                fontSize: '11px',
-                color: '#10b981',
-                fontWeight: 800,
-                whiteSpace: 'nowrap',
-                transform: 'translateX(-50%)',
-              }}>
-                {'$' + item.price}
-              </div>
-            </div>
-          );
-        })}
+        )}
       </div>
 
       {/* Bottom panel */}

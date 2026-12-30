@@ -236,11 +236,27 @@ router.post('/webhook', async (req: Request, res: Response) => {
     case 'payment_intent.succeeded': {
       const pi = event.data.object;
       console.log(`[Stripe] PaymentIntent succeeded: ${pi.id} $${pi.amount / 100}`);
-      await updateOrderStatusByPaymentIntent(pi.id, 'Confirmed', {
-        paidAt: new Date().toISOString(),
-        paidAmountCents: pi.amount,
-        paymentCurrency: pi.currency,
-      });
+      if (pi.metadata?.type === 'listing_boost' && pi.metadata?.listingId) {
+        const db = getFirestore();
+        if (db) {
+          const hours = Math.max(1, Number(pi.metadata.durationHours) || 24);
+          const boostedUntil = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+          await db.collection('marketplace_listings').doc(String(pi.metadata.listingId)).set({
+            boosted: true,
+            boostTier: pi.metadata.tier || 'spotlight',
+            boostedUntil,
+            boostedAt: FieldValue.serverTimestamp(),
+            boostPaymentId: pi.id,
+          }, { merge: true });
+          console.log(`[Stripe] Boosted listing ${pi.metadata.listingId} until ${boostedUntil}`);
+        }
+      } else {
+        await updateOrderStatusByPaymentIntent(pi.id, 'Confirmed', {
+          paidAt: new Date().toISOString(),
+          paidAmountCents: pi.amount,
+          paymentCurrency: pi.currency,
+        });
+      }
       break;
     }
     case 'payment_intent.payment_failed': {

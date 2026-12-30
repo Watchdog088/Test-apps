@@ -16,7 +16,9 @@ const authenticate = async (req, res, next) => {
                 message: 'Access token is required'
             });
         }
+        // Verify JWT token
         const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+        // Get user from database
         const user = await prisma.user.findUnique({
             where: { id: decoded.userId },
             select: {
@@ -55,4 +57,3 @@ const authenticate = async (req, res, next) => {
     }
 };
 exports.authenticate = authenticate;
-//# sourceMappingURL=auth.js.map

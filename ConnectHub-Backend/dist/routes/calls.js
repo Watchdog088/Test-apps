@@ -8,6 +8,7 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
+// GET /api/v1/calls/history — paginated call history
 router.get('/history', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -34,10 +35,11 @@ router.get('/history', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// POST /api/v1/calls — initiate a call record
 router.post('/', auth_1.authenticate, async (req, res) => {
     try {
         const callerId = req.user.id;
-        const { calleeId, type } = req.body;
+        const { calleeId, type } = req.body; // type: 'video' | 'audio'
         if (!calleeId)
             return res.status(400).json({ success: false, message: 'calleeId required' });
         const call = await database_1.prisma.videoCall.create({
@@ -50,6 +52,7 @@ router.post('/', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// PATCH /api/v1/calls/:callId — update call status (answered, ended, missed)
 router.patch('/:callId', auth_1.authenticate, async (req, res) => {
     try {
         const { callId } = req.params;
@@ -66,4 +69,3 @@ router.patch('/:callId', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=calls.js.map

@@ -1,13 +1,31 @@
 "use strict";
+/**
+ * marketplace.ts — Marketplace listing CRUD + search
+ * Mounted at /api/v1/marketplace (server.ts)
+ *
+ * GET    /marketplace               list / search listings
+ * GET    /marketplace/:id           single listing detail
+ * POST   /marketplace               create a new listing
+ * PUT    /marketplace/:id           update your listing
+ * DELETE /marketplace/:id           delete your listing
+ * GET    /marketplace/user/saved    current user's saved listings
+ * POST   /marketplace/:id/save      toggle save a listing
+ * POST   /marketplace/:id/review    add a review
+ * GET    /marketplace/:id/reviews   list reviews
+ */
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const router = (0, express_1.Router)();
+// ── helpers ───────────────────────────────────────────────────────
 function uid(req) {
     return req.user?.uid || req.user?.id || '';
 }
+// Lazy-load prisma so the module doesn't crash if db isn't up
 function db() {
     return require('../config/database').prisma;
 }
+// ── GET /marketplace ──────────────────────────────────────────────
+// Paginated listing search with optional filters.
 router.get('/', async (req, res) => {
     try {
         const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -55,6 +73,8 @@ router.get('/', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
+// ── GET /marketplace/user/saved ───────────────────────────────────
+// Must be before /:id so Express doesn't treat "saved" as an id.
 router.get('/user/saved', async (req, res) => {
     try {
         const userId = uid(req);
@@ -76,6 +96,7 @@ router.get('/user/saved', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
+// ── GET /marketplace/:id ──────────────────────────────────────────
 router.get('/:id', async (req, res) => {
     try {
         const listing = await db().marketplaceListing.findUnique({
@@ -92,6 +113,7 @@ router.get('/:id', async (req, res) => {
         });
         if (!listing)
             return res.status(404).json({ success: false, error: 'Listing not found' });
+        // Increment view counter (best-effort)
         db().marketplaceListing.update({
             where: { id: req.params.id },
             data: { viewsCount: { increment: 1 } },
@@ -103,6 +125,7 @@ router.get('/:id', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
+// ── POST /marketplace ─────────────────────────────────────────────
 router.post('/', async (req, res) => {
     try {
         const sellerId = uid(req);
@@ -138,6 +161,7 @@ router.post('/', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
+// ── PUT /marketplace/:id ──────────────────────────────────────────
 router.put('/:id', async (req, res) => {
     try {
         const sellerId = uid(req);
@@ -170,6 +194,7 @@ router.put('/:id', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
+// ── DELETE /marketplace/:id ───────────────────────────────────────
 router.delete('/:id', async (req, res) => {
     try {
         const sellerId = uid(req);
@@ -189,6 +214,7 @@ router.delete('/:id', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
+// ── POST /marketplace/:id/save ────────────────────────────────────
 router.post('/:id/save', async (req, res) => {
     try {
         const userId = uid(req);
@@ -209,6 +235,7 @@ router.post('/:id/save', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
+// ── POST /marketplace/:id/review ──────────────────────────────────
 router.post('/:id/review', async (req, res) => {
     try {
         const reviewerId = uid(req);
@@ -229,6 +256,7 @@ router.post('/:id/review', async (req, res) => {
         return res.status(500).json({ success: false, error: 'Internal server error' });
     }
 });
+// ── GET /marketplace/:id/reviews ──────────────────────────────────
 router.get('/:id/reviews', async (req, res) => {
     try {
         const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -249,4 +277,3 @@ router.get('/:id/reviews', async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=marketplace.js.map

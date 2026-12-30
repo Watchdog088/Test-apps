@@ -11,6 +11,7 @@ const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const crypto_1 = __importDefault(require("crypto"));
 const logger_1 = __importDefault(require("../config/logger"));
+// Multer configuration for audio uploads
 const storage = multer_1.default.diskStorage({
     destination: (req, file, cb) => {
         const uploadDir = 'uploads/music/';
@@ -27,7 +28,7 @@ const storage = multer_1.default.diskStorage({
 const upload = (0, multer_1.default)({
     storage: storage,
     limits: {
-        fileSize: 50 * 1024 * 1024,
+        fileSize: 50 * 1024 * 1024, // 50MB limit for music files
     },
     fileFilter: (req, file, cb) => {
         const allowedMimes = ['audio/mpeg', 'audio/wav', 'audio/aac', 'audio/ogg', 'audio/m4a'];
@@ -40,9 +41,12 @@ const upload = (0, multer_1.default)({
     }
 });
 const router = (0, express_1.Router)();
+/**
+ * Get music library based on user subscription
+ */
 router.get('/music/library', auth_1.authenticate, async (req, res) => {
     try {
-        const userSubscription = 'free';
+        const userSubscription = 'free'; // TODO: Implement subscription system
         const library = await videoMusicService_1.videoMusicService.getMusicLibrary(userSubscription);
         res.json({
             success: true,
@@ -61,6 +65,9 @@ router.get('/music/library', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Search music tracks
+ */
 router.get('/music/search', auth_1.authenticate, async (req, res) => {
     try {
         const { query = '', mood, genre, maxDuration, isPremium } = req.query;
@@ -89,10 +96,13 @@ router.get('/music/search', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Get trending music recommendations for video
+ */
 router.post('/music/trending', auth_1.authenticate, async (req, res) => {
     try {
         const { videoDuration } = req.body;
-        const userSubscription = 'free';
+        const userSubscription = 'free'; // TODO: Implement subscription system
         if (!videoDuration || videoDuration <= 0) {
             return res.status(400).json({
                 success: false,
@@ -117,10 +127,13 @@ router.post('/music/trending', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Get music suggestions based on video content
+ */
 router.post('/music/suggest', auth_1.authenticate, async (req, res) => {
     try {
         const { videoPath, contentType = 'general' } = req.body;
-        const userSubscription = 'free';
+        const userSubscription = 'free'; // TODO: Implement subscription system
         if (!videoPath) {
             return res.status(400).json({
                 success: false,
@@ -145,6 +158,9 @@ router.post('/music/suggest', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Upload custom music track
+ */
 router.post('/music/upload', auth_1.authenticate, upload.single('audio'), async (req, res) => {
     try {
         if (!req.file) {
@@ -162,6 +178,7 @@ router.post('/music/upload', auth_1.authenticate, upload.single('audio'), async 
         }
         const userId = req.user?.id;
         const result = await videoMusicService_1.videoMusicService.uploadUserMusic(req.file.path, userId, { name, genre, mood });
+        // Clean up uploaded file if processing failed
         if (!result.success && fs_1.default.existsSync(req.file.path)) {
             fs_1.default.unlinkSync(req.file.path);
         }
@@ -189,6 +206,9 @@ router.post('/music/upload', auth_1.authenticate, upload.single('audio'), async 
         });
     }
 });
+/**
+ * Get user's uploaded music library
+ */
 router.get('/music/user', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user?.id;
@@ -209,6 +229,9 @@ router.get('/music/user', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Add music overlay to video
+ */
 router.post('/overlay/music', auth_1.authenticate, async (req, res) => {
     try {
         const { videoPath, musicTrackId, volume = { original: 0.7, music: 0.3 }, fadeIn, fadeOut, startTime, loop = false, editingOptions = {} } = req.body;
@@ -218,7 +241,8 @@ router.post('/overlay/music', auth_1.authenticate, async (req, res) => {
                 error: 'Video path and music track ID are required'
             });
         }
-        const userSubscription = 'free';
+        // Get music track details
+        const userSubscription = 'free'; // TODO: Implement subscription system
         const musicLibrary = await videoMusicService_1.videoMusicService.getMusicLibrary(userSubscription);
         const userLibrary = await videoMusicService_1.videoMusicService.getUserMusicLibrary(req.user?.id);
         const allTracks = [...musicLibrary, ...userLibrary];
@@ -229,8 +253,10 @@ router.post('/overlay/music', auth_1.authenticate, async (req, res) => {
                 error: 'Music track not found'
             });
         }
+        // Generate output filename
         const outputFilename = `${Date.now()}_${req.user?.id}_music_overlay.mp4`;
         const outputPath = path_1.default.join(__dirname, '../../uploads/processed-videos', outputFilename);
+        // Ensure output directory exists
         const outputDir = path_1.default.dirname(outputPath);
         if (!fs_1.default.existsSync(outputDir)) {
             fs_1.default.mkdirSync(outputDir, { recursive: true });
@@ -269,6 +295,9 @@ router.post('/overlay/music', auth_1.authenticate, async (req, res) => {
         });
     }
 });
+/**
+ * Create social media optimized versions with music
+ */
 router.post('/create/social-versions', auth_1.authenticate, async (req, res) => {
     try {
         const { videoPath, musicTrackId, volume = { original: 0.7, music: 0.3 } } = req.body;
@@ -278,7 +307,8 @@ router.post('/create/social-versions', auth_1.authenticate, async (req, res) => 
                 error: 'Video path and music track ID are required'
             });
         }
-        const userSubscription = 'free';
+        // Get music track details
+        const userSubscription = 'free'; // TODO: Implement subscription system
         const musicLibrary = await videoMusicService_1.videoMusicService.getMusicLibrary(userSubscription);
         const userLibrary = await videoMusicService_1.videoMusicService.getUserMusicLibrary(req.user?.id);
         const allTracks = [...musicLibrary, ...userLibrary];
@@ -289,6 +319,7 @@ router.post('/create/social-versions', auth_1.authenticate, async (req, res) => 
                 error: 'Music track not found'
             });
         }
+        // Create output directory
         const outputDir = path_1.default.join(__dirname, '../../uploads/social-versions', `${Date.now()}_${req.user?.id}`);
         if (!fs_1.default.existsSync(outputDir)) {
             fs_1.default.mkdirSync(outputDir, { recursive: true });
@@ -298,6 +329,7 @@ router.post('/create/social-versions', auth_1.authenticate, async (req, res) => 
             volume
         };
         const results = await videoMusicService_1.videoMusicService.createSocialMediaVersions(videoPath, outputDir, musicOptions);
+        // Convert file paths to URLs
         const urlResults = {};
         Object.entries(results).forEach(([platform, filePath]) => {
             if (filePath && typeof filePath === 'string') {
@@ -322,4 +354,3 @@ router.post('/create/social-versions', auth_1.authenticate, async (req, res) => 
     }
 });
 exports.default = router;
-//# sourceMappingURL=video-music.js.map

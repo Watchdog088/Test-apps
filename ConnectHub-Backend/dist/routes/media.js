@@ -8,10 +8,11 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
+// GET /api/v1/media — list media items for current user
 router.get('/', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
-        const type = req.query.type || undefined;
+        const type = req.query.type || undefined; // image|video|audio
         const page = parseInt(req.query.page) || 1;
         const limit = Math.min(parseInt(req.query.limit) || 20, 100);
         const skip = (page - 1) * limit;
@@ -29,6 +30,7 @@ router.get('/', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// DELETE /api/v1/media/:id
 router.delete('/:id', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -41,4 +43,3 @@ router.delete('/:id', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=media.js.map

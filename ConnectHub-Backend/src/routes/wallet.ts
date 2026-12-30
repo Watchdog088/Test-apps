@@ -319,6 +319,20 @@ router.post('/webhook/stripe', async (req: Request, res: Response) => {
         console.log(`[stripe-webhook] Credited ${totalCoins} coins → ${uid} (${pi.id})`);
       }
 
+      // Paid Marketplace listing boost fulfillment
+      if (db && pi.metadata?.type === 'listing_boost' && pi.metadata?.listingId) {
+        const hours = Math.max(1, Number(pi.metadata.durationHours) || 24);
+        const boostedUntil = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+        await db.collection('marketplace_listings').doc(String(pi.metadata.listingId)).set({
+          boosted: true,
+          boostTier: pi.metadata.tier || 'spotlight',
+          boostedUntil,
+          boostedAt: FieldValue.serverTimestamp(),
+          boostPaymentId: pi.id,
+        }, { merge: true });
+        console.log(`[stripe-webhook] Boosted listing ${pi.metadata.listingId} until ${boostedUntil}`);
+      }
+
       // Also update any matching marketplace_orders document & credit seller(s) 90% idempotently
       if (db) {
         const orderSnap = await db.collection('marketplace_orders').where('stripePaymentId', '==', pi.id).limit(5).get();

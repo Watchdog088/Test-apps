@@ -1,4 +1,9 @@
 "use strict";
+/**
+ * Authentication Middleware
+ * Supports both backend JWTs (HS256) and Firebase Auth ID tokens (RS256).
+ * Always sets both req.user.id and req.user.uid for cross-route compatibility.
+ */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -40,6 +45,7 @@ const authMiddleware = async (req, res, next) => {
         }
         const token = authHeader.substring(7);
         const secret = process.env.JWT_SECRET || 'your-secret-key';
+        // 1. Try backend-issued JWT first
         try {
             const decoded = jsonwebtoken_1.default.verify(token, secret);
             const uid = decoded.uid || decoded.id || decoded.userId;
@@ -52,7 +58,9 @@ const authMiddleware = async (req, res, next) => {
             return next();
         }
         catch {
+            // Fall through to Firebase ID token verification
         }
+        // 2. Verify Firebase Auth ID token (used by ConnectHub-SPA / mobile apps)
         const fbAuth = getFirebaseAuth();
         if (fbAuth) {
             const decodedFb = await fbAuth.verifyIdToken(token);
@@ -78,4 +86,3 @@ const authMiddleware = async (req, res, next) => {
     }
 };
 exports.authMiddleware = authMiddleware;
-//# sourceMappingURL=auth.middleware.js.map

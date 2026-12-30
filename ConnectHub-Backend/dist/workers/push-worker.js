@@ -1,4 +1,15 @@
 "use strict";
+/**
+ * push-worker.ts — BullMQ worker that processes the "push" queue
+ * LynkApp / ConnectHub Backend
+ * Created: Sep 14, 2026
+ *
+ * Job payload (from enqueuePush):
+ *   { userId: string, title: string, body: string, data?: Record<string,any> }
+ *
+ * Sends via OneSignal REST API.
+ * Required .env: ONESIGNAL_APP_ID, ONESIGNAL_REST_API_KEY
+ */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -80,4 +91,3 @@ function startPushWorker() {
     worker.on('failed', (job, err) => console.error(`[push-worker] ✗ Job ${job?.id} failed:`, err.message));
     console.log('[push-worker] ✓ Started — listening on "push" queue');
 }
-//# sourceMappingURL=push-worker.js.map

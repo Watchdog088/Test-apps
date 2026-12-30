@@ -16,6 +16,7 @@ const CANNED = {
     delete: 'To delete your account go to Settings → Account → Delete Account.',
     report: 'To report a user, tap the ⋯ menu on their profile and select "Report".',
 };
+// POST /api/v1/chatbot/message
 router.post('/message', auth_1.authenticate, async (req, res) => {
     try {
         const { message } = req.body;
@@ -33,4 +34,3 @@ router.post('/message', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=chatbot.js.map

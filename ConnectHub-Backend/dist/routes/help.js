@@ -8,6 +8,7 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
+// GET /api/v1/help/faq
 router.get('/faq', async (_req, res) => {
     res.json({ success: true, data: { faqs: [
                 { id: '1', question: 'How do I reset my password?', answer: 'Go to Settings > Security > Change Password.' },
@@ -16,6 +17,7 @@ router.get('/faq', async (_req, res) => {
                 { id: '4', question: 'How do I cancel premium?', answer: 'Go to Settings > Premium > Cancel Subscription.' },
             ] } });
 });
+// POST /api/v1/help/tickets
 router.post('/tickets', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -30,6 +32,7 @@ router.post('/tickets', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// GET /api/v1/help/tickets — user's own tickets
 router.get('/tickets', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -42,4 +45,3 @@ router.get('/tickets', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=help.js.map

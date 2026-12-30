@@ -8,6 +8,7 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
+// GET /api/v1/settings — get current user's settings
 router.get('/', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -22,6 +23,7 @@ router.get('/', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// PUT /api/v1/settings — update settings (partial)
 router.put('/', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -38,6 +40,7 @@ router.put('/', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
+// DELETE /api/v1/settings/account — soft-delete user account
 router.delete('/account', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -50,4 +53,3 @@ router.delete('/account', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
-//# sourceMappingURL=settings.js.map
