@@ -130,7 +130,7 @@ export function HROnboardPanel({
     </div>
   );
 }
-export function HRDirectoryPanel({ employees, editingEmp, setEditingEmp, onSaveEdit }) {
+export function HRDirectoryPanel({ employees, currentUid, editingEmp, setEditingEmp, onSaveEdit, onStartOffboard }) {
   return (
     <div style={{ background: '#12132a', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 20 }}>
       <h2 style={{ margin: '0 0 14px', fontSize: 16 }}>👥 LynkApp Employee Directory</h2>
@@ -140,22 +140,30 @@ export function HRDirectoryPanel({ employees, editingEmp, setEditingEmp, onSaveE
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {employees.map(emp => {
             const roleMeta = STAFF_ROLES[emp.staffRole] || STAFF_ROLES.support;
+            const isOff = emp.status === 'offboarded';
+            const isSelf = (emp.uid || emp.id) === currentUid;
             return (
-              <div key={emp.id} style={{ background: '#0a0a18', border: '1px solid #1e293b', borderRadius: 12, padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+              <div key={emp.id} style={{ background: '#0a0a18', border: `1px solid ${isOff ? 'rgba(239,68,68,0.28)' : '#1e293b'}`, opacity: isOff ? 0.72 : 1, borderRadius: 12, padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span style={{ fontWeight: 800, fontSize: 15 }}>{emp.name}</span>
-                    {emp.isHeadOfHR && <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 99, background: 'rgba(168,85,247,0.2)', color: '#d8b4fe' }}>👑 HEAD OF HR</span>}
+                    {isOff && <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 99, background: 'rgba(239,68,68,0.2)', color: '#fca5a5' }}>OFFBOARDED</span>}
+                    {!isOff && emp.isHeadOfHR && <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 99, background: 'rgba(168,85,247,0.2)', color: '#d8b4fe' }}>👑 HEAD OF HR</span>}
                     <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 99, background: roleMeta.bg, color: roleMeta.color }}>{roleMeta.badge}</span>
                   </div>
                   <div style={{ fontSize: 13, color: '#cbd5e1', marginTop: 3 }}>{emp.jobTitle || roleMeta.label} · {emp.department || 'LynkApp'} · Started {emp.startDate || '—'}</div>
                   <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 3 }}>
                     📧 Work: <strong style={{ color: '#a5b4fc' }}>{emp.workEmail || 'Not assigned'}</strong>
-                    {emp.email && emp.email !== emp.workEmail ? ` → forwards to ${emp.email}` : ''}
+                    {emp.email && emp.email !== emp.workEmail ? ` → ${emp.workEmailForwardedTo || emp.email}` : ''}
                     {' · '}💵 Rate: <strong style={{ color: '#34d399' }}>{emp.hourlyRate ? `$${emp.hourlyRate}/hr` : 'Salaried / N/A'}</strong>
                   </div>
                 </div>
-                <button onClick={() => setEditingEmp({ ...emp })} style={{ padding: '7px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>✏️ Edit</button>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button onClick={() => setEditingEmp({ ...emp })} style={{ padding: '7px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>✏️ Edit</button>
+                  {!isOff && !isSelf && (
+                    <button onClick={() => onStartOffboard(emp)} style={{ padding: '7px 12px', borderRadius: 8, background: 'rgba(239,68,68,0.16)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>🚪 Offboard</button>
+                  )}
+                </div>
               </div>
             );
           })}

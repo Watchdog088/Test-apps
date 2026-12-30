@@ -1035,6 +1035,11 @@ service cloud.firestore {
       allow delete: if hasStaffRole('hr') || (isAnyStaff() && resource.data.get('uid', '') == request.auth.uid && resource.data.get('status', 'pending') == 'pending');
     }
 
+    match /hrArchives/{archiveId} {
+      allow read, create, update: if hasStaffRole('hr');
+      allow delete: if isAdmin();
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // PREMIUM SUBSCRIPTIONS, 1-ON-1 VIDEO CALLS & LIVE SPEED DATING
     // ══════════════════════════════════════════════════════════════════════════

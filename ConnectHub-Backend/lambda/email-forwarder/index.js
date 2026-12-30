@@ -89,7 +89,9 @@ exports.handler = async (event) => {
   const forwarded = [];
 
   for (const rcpt of recipients) {
-    const rawTargets = aliases[rcpt] || aliases['*'] || fallback;
+    const hasExplicit = Object.prototype.hasOwnProperty.call(aliases, rcpt);
+    const rawTargets = hasExplicit ? aliases[rcpt] : (aliases['*'] || fallback);
+    if (!rawTargets) continue;
     const targets = Array.isArray(rawTargets) ? rawTargets : String(rawTargets || '').split(',');
     for (const t of targets.map(x => x.trim()).filter(x => x.includes('@') && !x.endsWith('@lynkapp.net'))) {
       const rewritten = rewriteRawEmail(rawEmail, t, rcpt);

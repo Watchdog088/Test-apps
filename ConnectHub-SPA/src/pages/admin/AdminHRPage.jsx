@@ -8,6 +8,7 @@ import { auth, db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 import { STAFF_ROLES, isHRManager, isSuperAdmin } from '../../config/staffRoles';
 import { HRApprovalsPanel, HROnboardPanel, HRDirectoryPanel, HRTimecardPanel } from './HRManagerPanels';
+import { OffboardEmployeeModal, HRArchivesPanel } from './HROffboardPanel';
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'https://api.lynkapp.net/api/v1').replace(/\/$/, '');
 const CLOCK_KEY = 'lynkapp_hr_clock_in';
@@ -77,6 +78,9 @@ export default function AdminHRPage() {
   const [sendingInvite, setSendingInvite] = useState(false);
   const [lastResult, setLastResult] = useState(null);
   const [editingEmp, setEditingEmp] = useState(null);
+  const [archives, setArchives] = useState([]);
+  const [offboardingEmp, setOffboardingEmp] = useState(null);
+  const [offboardingBusy, setOffboardingBusy] = useState(false);
 
   useEffect(() => {
     if (!clockInMs) return;
@@ -94,9 +98,10 @@ export default function AdminHRPage() {
           .sort((a, b) => String(b.workDate || '').localeCompare(String(a.workDate || '')) || ((b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)))
       );
       if (canManageHR) {
-        const [allTsSnap, empSnap] = await Promise.all([
+        const [allTsSnap, empSnap, archSnap] = await Promise.all([
           getDocs(query(collection(db, 'hrTimesheets'), limit(250))).catch(() => ({ docs: [] })),
           getDocs(query(collection(db, 'hrEmployees'), limit(150))).catch(() => ({ docs: [] })),
+          getDocs(query(collection(db, 'hrArchives'), limit(150))).catch(() => ({ docs: [] })),
         ]);
         setAllEntries(
           allTsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -104,7 +109,11 @@ export default function AdminHRPage() {
         );
         setEmployees(
           empSnap.docs.map(d => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => (b.isHeadOfHR ? 1 : 0) - (a.isHeadOfHR ? 1 : 0) || String(a.name || '').localeCompare(String(b.name || '')))
+            .sort((a, b) => (b.isHeadOfHR ? 1 : 0) - (a.isHeadOfHR ? 1 : 0) || (a.status === 'offboarded' ? 1 : 0) - (b.status === 'offboarded' ? 1 : 0) || String(a.name || '').localeCompare(String(b.name || '')))
+        );
+        setArchives(
+          archSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => String(b.offboardedAtIso || '').localeCompare(String(a.offboardedAtIso || '')))
         );
       }
     } catch (err) {
@@ -239,6 +248,28 @@ export default function AdminHRPage() {
     } catch (err) { toast(err.message, 'error'); }
   };
 
+  const handleConfirmOffboard = async (payload) => {
+    setOffboardingBusy(true);
+    try {
+      const idToken = await auth.currentUser?.getIdToken(true);
+      const res = await fetch(`${API_BASE}/admin-team/offboard`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Offboarding failed');
+      toast(`🗄️ Offboarded & archived (${data.savedTimesheets || 0} timesheets saved)`, 'success');
+      setOffboardingEmp(null);
+      setTab('archives');
+      loadData();
+    } catch (err) {
+      toast(err.message || 'Offboarding failed', 'error');
+    } finally {
+      setOffboardingBusy(false);
+    }
+  };
+
   const myHoursThisWeek = useMemo(() => {
     const cutoff = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
     return myEntries.filter(e => (e.workDate || '') >= cutoff).reduce((s, e) => s + Number(e.hours || 0), 0);
@@ -303,6 +334,7 @@ export default function AdminHRPage() {
             { id: 'approvals', label: `✅ Timesheet Approvals (${pendingCount})`, show: canManageHR },
             { id: 'onboard', label: '📧 @lynkapp.net & Onboard', show: canManageHR },
             { id: 'directory', label: `👥 Employee Directory (${employees.length})`, show: canManageHR },
+            { id: 'archives', label: `🗄️ Offboarded & Archives (${archives.length})`, show: canManageHR },
           ].filter(t => t.show).map(t => (
             <button key={t.id} onClick={() => setTab(t.id)} style={{
               padding: '9px 16px', borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: 'pointer',
@@ -335,8 +367,12 @@ export default function AdminHRPage() {
           />
         )}
         {tab === 'directory' && canManageHR && (
-          <HRDirectoryPanel employees={employees} editingEmp={editingEmp} setEditingEmp={setEditingEmp} onSaveEdit={handleSaveEmployeeEdit} />
+          <HRDirectoryPanel employees={employees} currentUid={user?.uid} editingEmp={editingEmp} setEditingEmp={setEditingEmp} onSaveEdit={handleSaveEmployeeEdit} onStartOffboard={setOffboardingEmp} />
         )}
+        {tab === 'archives' && canManageHR && (
+          <HRArchivesPanel archives={archives} />
+        )}
+        <OffboardEmployeeModal employee={offboardingEmp} onClose={() => setOffboardingEmp(null)} onConfirm={handleConfirmOffboard} busy={offboardingBusy} />
       </div>
     </div>
   );

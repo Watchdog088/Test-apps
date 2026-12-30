@@ -57,6 +57,43 @@ async function provisionWorkEmailAlias(aliasPrefix: string, forwardTo: string): 
   }
 }
 
+async function updateWorkEmailAliasOnOffboard(
+  workEmail: string,
+  action: 'reroute' | 'disable' | 'keep',
+  rerouteTo?: string
+): Promise<{ status: string; forwardedTo: string }> {
+  const cleanWork = String(workEmail || '').trim().toLowerCase();
+  if (!cleanWork.endsWith('@lynkapp.net') || action === 'keep') {
+    return { status: action === 'keep' ? 'kept' : 'none', forwardedTo: '' };
+  }
+  try {
+    let config: { defaultForward: string; aliases: Record<string, string> } = { defaultForward: '', aliases: {} };
+    try {
+      const existing = await s3Mail.getObject({ Bucket: MAIL_BUCKET, Key: ALIASES_KEY }).promise();
+      if (existing.Body) config = JSON.parse(existing.Body.toString('utf8'));
+    } catch {}
+    config.aliases = config.aliases || {};
+    let forwardedTo = '';
+    if (action === 'reroute') {
+      forwardedTo = String(rerouteTo || config.defaultForward || '').trim().toLowerCase();
+      if (forwardedTo.includes('@')) config.aliases[cleanWork] = forwardedTo;
+    } else if (action === 'disable') {
+      // Explicit empty string overrides catch-all defaultForward so mail is not forwarded
+      config.aliases[cleanWork] = '';
+    }
+    await s3Mail.putObject({
+      Bucket: MAIL_BUCKET,
+      Key: ALIASES_KEY,
+      Body: JSON.stringify(config, null, 2),
+      ContentType: 'application/json',
+    }).promise();
+    return { status: action === 'reroute' ? 'rerouted' : 'disabled', forwardedTo };
+  } catch (e: any) {
+    console.error('[updateWorkEmailAliasOnOffboard]', e?.message);
+    return { status: 'error', forwardedTo: '' };
+  }
+}
+
 function getFirebase() {
   if (!getApps().length) {
     const saPath =
@@ -314,6 +351,139 @@ router.post('/update-role', async (req: Request, res: Response) => {
   } catch (err: any) {
     console.error('[admin-team/update-role]', err);
     return res.status(500).json({ error: err?.message || 'Failed to update role' });
+  }
+});
+
+// POST /api/v1/admin-team/offboard — Revokes staff access, handles @lynkapp.net email & saves immutable compliance archive
+router.post('/offboard', async (req: Request, res: Response) => {
+  const caller = await verifyCaller(req);
+  if (!caller || !caller.isHR) return res.status(403).json({ error: 'HR or Super Admin privileges required' });
+
+  const empId = String(req.body?.empId || '').trim();
+  const targetUid = String(req.body?.uid || '').trim();
+  const reason = String(req.body?.reason || 'Offboarded by HR').trim().slice(0, 120);
+  const notes = String(req.body?.notes || '').trim().slice(0, 2000);
+  const rawAction = String(req.body?.emailAction || 'reroute').toLowerCase();
+  const emailAction = (['reroute', 'disable', 'keep'].includes(rawAction) ? rawAction : 'reroute') as 'reroute' | 'disable' | 'keep';
+  const rerouteEmail = String(req.body?.rerouteEmail || '').trim().toLowerCase();
+  const suspendAccount = Boolean(req.body?.suspendAccount);
+
+  if (!empId && !targetUid) return res.status(400).json({ error: 'empId or uid is required' });
+  if (targetUid && targetUid === caller.uid) return res.status(400).json({ error: 'Cannot offboard your own account' });
+
+  try {
+    const { db, auth } = getFirebase();
+    const lookupEmpId = empId || targetUid;
+    const empSnap = await db.collection('hrEmployees').doc(lookupEmpId).get();
+    const empData: any = empSnap.exists ? empSnap.data() : {};
+    const resolvedUid = targetUid || empData.uid || '';
+    if (empData.staffRole === 'super_admin' && !caller.isSuperAdmin) {
+      return res.status(403).json({ error: 'Only a Super Admin can offboard another Super Admin' });
+    }
+
+    let userSnapshot: any = null;
+    if (resolvedUid) {
+      const uSnap = await db.collection('users').doc(resolvedUid).get();
+      if (uSnap.exists) {
+        const u = uSnap.data() as any;
+        userSnapshot = {
+          uid: resolvedUid, displayName: u.displayName || u.name || '', email: u.email || '',
+          workEmail: u.workEmail || empData.workEmail || '', staffRole: u.staffRole || u.role || empData.staffRole || '',
+          jobTitle: u.jobTitle || empData.jobTitle || '',
+          createdAt: u.createdAt?.toDate ? u.createdAt.toDate().toISOString() : (u.createdAt || null),
+          lastSeen: u.lastSeen?.toDate ? u.lastSeen.toDate().toISOString() : (u.lastSeen || null),
+        };
+      }
+    }
+
+    let timesheets: any[] = [];
+    let activityLogs: any[] = [];
+    if (resolvedUid) {
+      const [tsSnap, logSnap] = await Promise.all([
+        db.collection('hrTimesheets').where('uid', '==', resolvedUid).limit(500).get().catch(() => ({ docs: [] } as any)),
+        db.collection('adminLogs').where('actorUid', '==', resolvedUid).limit(200).get().catch(() => ({ docs: [] } as any)),
+      ]);
+      timesheets = tsSnap.docs.map((d: any) => {
+        const x = d.data();
+        return { id: d.id, workDate: x.workDate || '', hours: Number(x.hours || 0), department: x.department || '', notes: x.notes || '', status: x.status || 'pending', source: x.source || 'manual', reviewedBy: x.reviewedBy || '' };
+      });
+      activityLogs = logSnap.docs.map((d: any) => {
+        const x = d.data();
+        return { id: d.id, action: x.action || '', targetUid: x.targetUid || x.targetEmail || '', staffRole: x.staffRole || '', createdAt: x.createdAt?.toDate ? x.createdAt.toDate().toISOString() : null };
+      });
+    }
+    const totalHours = Math.round(timesheets.reduce((s, t) => s + Number(t.hours || 0), 0) * 100) / 100;
+    const approvedHours = Math.round(timesheets.filter(t => t.status === 'approved').reduce((s, t) => s + Number(t.hours || 0), 0) * 100) / 100;
+    const pendingHours = Math.round(timesheets.filter(t => t.status === 'pending').reduce((s, t) => s + Number(t.hours || 0), 0) * 100) / 100;
+    const hourlyRate = Number(empData.hourlyRate || 0);
+    const workEmail = empData.workEmail || userSnapshot?.workEmail || '';
+    const emailResult = await updateWorkEmailAliasOnOffboard(workEmail, emailAction, rerouteEmail);
+
+    const offboardedAtIso = new Date().toISOString();
+    const retentionUntil = new Date(Date.now() + 7 * 365 * 86400 * 1000).toISOString().slice(0, 10);
+    const archiveRef = await db.collection('hrArchives').add({
+      empId: lookupEmpId, uid: resolvedUid || null,
+      name: empData.name || userSnapshot?.displayName || empData.email || 'Former Staff',
+      email: empData.email || userSnapshot?.email || '', workEmail,
+      previousStaffRole: empData.staffRole || userSnapshot?.staffRole || 'staff',
+      jobTitle: empData.jobTitle || userSnapshot?.jobTitle || '',
+      department: empData.department || '', hourlyRate, startDate: empData.startDate || '',
+      offboardedAtIso, offboardedAt: FieldValue.serverTimestamp(),
+      offboardedByUid: caller.uid, offboardedByEmail: caller.email,
+      reason, notes, emailAction, emailDisposition: emailResult.status,
+      emailForwardedTo: emailResult.forwardedTo, accountSuspended: suspendAccount, retentionUntil,
+      summary: {
+        timesheetCount: timesheets.length, totalHours, approvedHours, pendingHours,
+        estApprovedPay: Math.round(approvedHours * hourlyRate * 100) / 100,
+        estPendingPay: Math.round(pendingHours * hourlyRate * 100) / 100,
+        activityLogCount: activityLogs.length,
+      },
+      userSnapshot, timesheets, activityLogs,
+    });
+
+    if (resolvedUid) {
+      await applyRoleToUid(resolvedUid, null, caller.uid);
+      await db.collection('users').doc(resolvedUid).set({
+        isHeadOfHR: false, hrTitle: FieldValue.delete(), offboarded: true,
+        offboardedAt: FieldValue.serverTimestamp(), offboardArchiveId: archiveRef.id,
+        ...(suspendAccount ? { suspended: true, status: 'suspended' } : {}),
+      }, { merge: true });
+      try {
+        await auth.revokeRefreshTokens(resolvedUid);
+        if (suspendAccount) await auth.updateUser(resolvedUid, { disabled: true });
+      } catch (authErr: any) { console.warn('[offboard] auth warning:', authErr?.message); }
+    }
+
+    const targetEmail = (empData.email || userSnapshot?.email || '').toLowerCase();
+    if (targetEmail) {
+      const invSnap = await db.collection('staffInvites').where('email', '==', targetEmail).limit(20).get().catch(() => ({ docs: [] } as any));
+      await Promise.all(
+        invSnap.docs.filter((d: any) => d.data()?.status === 'pending')
+          .map((d: any) => d.ref.update({ status: 'revoked', revokedAt: FieldValue.serverTimestamp(), revokedBy: caller.uid }))
+      );
+    }
+
+    await db.collection('hrEmployees').doc(lookupEmpId).set({
+      status: 'offboarded', offboardedAt: FieldValue.serverTimestamp(), offboardedAtIso,
+      offboardReason: reason, archiveId: archiveRef.id, workEmailStatus: emailResult.status,
+      workEmailForwardedTo: emailResult.forwardedTo, accountSuspended: suspendAccount,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    await db.collection('adminLogs').add({
+      action: 'staff_offboarded', targetUid: resolvedUid || lookupEmpId, targetEmail, workEmail,
+      reason, emailDisposition: emailResult.status, accountSuspended: suspendAccount,
+      archiveId: archiveRef.id, actorUid: caller.uid, createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return res.json({
+      success: true, archiveId: archiveRef.id, emailDisposition: emailResult.status,
+      emailForwardedTo: emailResult.forwardedTo, accountSuspended: suspendAccount,
+      savedTimesheets: timesheets.length, savedActivityLogs: activityLogs.length,
+    });
+  } catch (err: any) {
+    console.error('[admin-team/offboard]', err);
+    return res.status(500).json({ error: err?.message || 'Failed to offboard employee' });
   }
 });
 
