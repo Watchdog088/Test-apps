@@ -14,6 +14,7 @@ import SideNav         from './BottomNav';
 import MobileBottomNav, { MOBILE_NAV_H } from './MobileBottomNav';
 import AdUnit          from '@components/ads/AdUnit';
 import adService       from '@services/ad-service';
+import admobService    from '@services/admob-service';
 import useAppStore     from '@store/useAppStore';
 import { useAuth }     from '@hooks/useAuth';
 import BetaWelcomeTooltip   from '@components/common/BetaWelcomeTooltip';
@@ -428,6 +429,7 @@ export default function AppShell({ children }) {
   // ── Global More Drawer state from store ────────────────────
   const moreDrawerOpen     = useAppStore((s) => s.moreDrawerOpen);
   const setMoreDrawerOpen  = useAppStore((s) => s.setMoreDrawerOpen);
+  const userProfile        = useAppStore((s) => s.userProfile);
   // BUG-FIX (Jun 2026): was called via useAppStore.getState() inside JSX (Bug #2).
   // Moved to top-level hook so it is always reactive and never violates Rules of Hooks.
   const setCreatePostOpen  = useAppStore((s) => s.setCreatePostOpen);
@@ -502,11 +504,24 @@ export default function AppShell({ children }) {
   useEffect(() => {
     if (pathname === prevPath.current) return;
     prevPath.current = pathname;
-    if (!hideChrome && adService.canShowInterstitial()) {
+    adService.onNavigation();
+    if (!hideChrome && adService.shouldShowAds(userProfile) && adService.canShowInterstitial()) {
       const t = setTimeout(() => setShowInterstitial(true), 800);
       return () => clearTimeout(t);
     }
-  }, [pathname, hideChrome]);
+  }, [pathname, hideChrome, userProfile]);
+
+  // Native iOS/Android AdMob adaptive bottom banner on Feed & Trending (hidden for Premium & full-screen routes)
+  useEffect(() => {
+    if (!admobService.isNative()) return;
+    const bannerRoutes = ['/feed', '/trending'];
+    const onBannerRoute = bannerRoutes.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+    if (!hideChrome && onBannerRoute && adService.shouldShowAds(userProfile)) {
+      admobService.showBanner({ marginBottom: MOBILE_NAV_H + 4 }).catch(() => {});
+    } else {
+      admobService.hideBanner().catch(() => {});
+    }
+  }, [pathname, hideChrome, userProfile]);
 
   // ── Feature #8: PWA install prompt — show after 3+ visits ──────────────────
   useEffect(() => {
@@ -590,13 +605,14 @@ export default function AppShell({ children }) {
 
       {/* ── Interstitial Ad ── */}
       {showInterstitial && (
-        <AdUnit type="interstitial" onClose={() => setShowInterstitial(false)} />
+        <AdUnit type="interstitial" userProfile={userProfile} onClose={() => setShowInterstitial(false)} />
       )}
 
       {/* ── Rewarded Ad ── */}
       {showRewarded && (
         <AdUnit
           type="rewarded"
+          userProfile={userProfile}
           onReward={(coins) => {
             setCoinToast(`+${coins} Coins earned! 🪙`);
             setTimeout(() => setCoinToast(null), 3500);

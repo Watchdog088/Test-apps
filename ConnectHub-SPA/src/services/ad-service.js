@@ -1,6 +1,7 @@
 // src/services/ad-service.js
 // UX-16 FIX: Interstitials limited to max once per session after 5+ navigations
 // Prevents aggressive ad interruptions that cause high churn
+import admobService from './admob-service';
 
 // ── House Ads (fallback when AdSense not loaded) ──────────────────────────────
 export const HOUSE_ADS = [
@@ -66,9 +67,12 @@ class AdService {
     this.initialized = false;
   }
 
-  init() {
+  init(allowPersonalized = true) {
     if (this.initialized) return;
     this.initialized = true;
+    if (admobService.isNative()) {
+      admobService.init(allowPersonalized).catch(() => {});
+    }
     console.log('[AdService] Initialized');
   }
 

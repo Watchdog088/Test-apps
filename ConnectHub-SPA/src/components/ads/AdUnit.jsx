@@ -18,8 +18,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { collection, doc, getDocs, updateDoc, query, where, limit, increment, serverTimestamp } from 'firebase/firestore';
-import { db } from '@fb/config';
+import { auth, db } from '@fb/config';
 import adService from '@services/ad-service';
+import admobService from '@services/admob-service';
 
 let _cachedCampaigns = null;
 let _cacheTs = 0;
@@ -160,23 +161,53 @@ function BannerAd({ placement, userProfile, style: extraStyle }) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Interstitial (full-screen overlay)
+// Interstitial (full-screen overlay — tries Native AdMob first on iOS/Android)
 // ─────────────────────────────────────────────────────────────
 function InterstitialAd({ onClose, userProfile }) {
   const navigate        = useNavigate();
   const [countdown, setCountdown] = useState(5);
   const [houseAd]       = useState(() => adService.nextHouseAd('banner'));
+  const [tryingNative, setTryingNative] = useState(() => admobService.isNative());
 
   useEffect(() => {
-    adService.recordInterstitialShown();
-    const t = setInterval(() => setCountdown(c => {
-      if (c <= 1) { clearInterval(t); return 0; }
-      return c - 1;
-    }), 1000);
-    return () => clearInterval(t);
-  }, []);
+    if (!adService.shouldShowAds(userProfile)) {
+      onClose?.();
+      return;
+    }
+    let cancelled = false;
+    let timer = null;
 
-  if (!adService.shouldShowAds(userProfile)) { onClose?.(); return null; }
+    const startFallback = () => {
+      if (cancelled) return;
+      setTryingNative(false);
+      adService.recordInterstitialShown();
+      timer = setInterval(() => setCountdown(c => {
+        if (c <= 1) { clearInterval(timer); return 0; }
+        return c - 1;
+      }), 1000);
+    };
+
+    if (admobService.isNative()) {
+      admobService.showNativeInterstitial().then((shown) => {
+        if (cancelled) return;
+        if (shown) {
+          adService.recordInterstitialShown();
+          onClose?.();
+        } else {
+          startFallback();
+        }
+      });
+    } else {
+      startFallback();
+    }
+
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [onClose, userProfile]);
+
+  if (!adService.shouldShowAds(userProfile) || tryingNative) return null;
 
   return (
     <div style={{
@@ -245,25 +276,48 @@ function InterstitialAd({ onClose, userProfile }) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Rewarded Ad (user opts in for coins)
+// Rewarded Ad (user opts in for coins — tries Native AdMob first on iOS/Android)
 // ─────────────────────────────────────────────────────────────
 function RewardedAd({ onReward, onClose, userProfile }) {
   const [phase, setPhase] = useState('prompt'); // 'prompt' | 'watching' | 'done'
   const [progress, setProgress] = useState(0);
+  const [earnedCoins, setEarnedCoins] = useState(50);
   const DURATION = 10; // seconds
 
-  const startWatching = () => {
+  const creditCoins = async (coins) => {
+    adService.recordRewardedImpression();
+    adService.grantReward();
+    if (db && auth?.currentUser?.uid) {
+      updateDoc(doc(db, 'users', auth.currentUser.uid), {
+        coins: increment(coins),
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+    }
+    setEarnedCoins(coins);
+    setPhase('done');
+    onReward?.(coins);
+  };
+
+  const startWatching = async () => {
     setPhase('watching');
+    if (admobService.isNative()) {
+      const res = await admobService.showNativeRewarded();
+      if (res.shown) {
+        if (res.rewarded) {
+          await creditCoins(50);
+        } else {
+          onClose?.();
+        }
+        return;
+      }
+    }
     let elapsed = 0;
     const t = setInterval(() => {
       elapsed++;
       setProgress((elapsed / DURATION) * 100);
       if (elapsed >= DURATION) {
         clearInterval(t);
-        setPhase('done');
-        adService.recordRewardedImpression();
-        adService.grantReward();
-        onReward?.(50);
+        creditCoins(50);
       }
     }, 1000);
   };
@@ -311,7 +365,7 @@ function RewardedAd({ onReward, onClose, userProfile }) {
         <div style={{ textAlign: 'center', maxWidth: 320 }}>
           <div style={{ fontSize: 60, marginBottom: 16 }}>🎉</div>
           <div style={{ fontWeight: 800, fontSize: 22, color: '#f1f5f9', marginBottom: 10 }}>Reward Earned!</div>
-          <div style={{ color: '#f59e0b', fontWeight: 800, fontSize: 28, marginBottom: 16 }}>+50 Coins 🪙</div>
+          <div style={{ color: '#f59e0b', fontWeight: 800, fontSize: 28, marginBottom: 16 }}>+{earnedCoins} Coins 🪙</div>
           <div style={{ color: '#94a3b8', fontSize: 14, marginBottom: 24 }}>Coins added to your wallet!</div>
           <button onClick={onClose} style={{ padding: '14px 36px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
             🏠 Continue
