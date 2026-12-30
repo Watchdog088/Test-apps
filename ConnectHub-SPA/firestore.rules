@@ -28,8 +28,8 @@ service cloud.firestore {
     }
     function isAnyStaff() {
       return isAdmin() || (isAuth() && (
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('staffRole', '') in ['marketing', 'support', 'moderator', 'finance', 'super_admin'] ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['marketing', 'support', 'moderator', 'finance', 'super_admin']
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('staffRole', '') in ['hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin'] ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin']
       ));
     }
     // BLOCK ENFORCEMENT: check if caller blocked target OR target blocked caller
@@ -1018,7 +1018,21 @@ service cloud.firestore {
     }
 
     match /staffInvites/{inviteId} {
-      allow read, create, update, delete: if isAdmin();
+      allow read, create, update: if hasStaffRole('hr');
+      allow delete: if isAdmin();
+    }
+
+    match /hrEmployees/{empId} {
+      allow read: if hasStaffRole('hr') || hasStaffRole('finance') || isOwner(empId);
+      allow create, update: if hasStaffRole('hr');
+      allow delete: if isAdmin();
+    }
+
+    match /hrTimesheets/{entryId} {
+      allow read: if hasStaffRole('hr') || hasStaffRole('finance') || (isAuth() && resource.data.get('uid', '') == request.auth.uid);
+      allow create: if isAnyStaff() && request.resource.data.get('uid', '') == request.auth.uid;
+      allow update: if hasStaffRole('hr') || (isAnyStaff() && resource.data.get('uid', '') == request.auth.uid && resource.data.get('status', 'pending') == 'pending');
+      allow delete: if hasStaffRole('hr') || (isAnyStaff() && resource.data.get('uid', '') == request.auth.uid && resource.data.get('status', 'pending') == 'pending');
     }
 
     // ══════════════════════════════════════════════════════════════════════════

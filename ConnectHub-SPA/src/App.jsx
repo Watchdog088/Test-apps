@@ -102,6 +102,7 @@ const MyOrdersPage         = lazy(() => import('./pages/marketplace/MyOrdersPage
 const SellerDashboardPage  = lazy(() => import('./pages/marketplace/SellerDashboardPage'));
 const AdminDashboardPage      = lazy(() => import('./pages/admin/AdminDashboardPage'));
 const AdminTeamPage           = lazy(() => import('./pages/admin/AdminTeamPage'));
+const AdminHRPage             = lazy(() => import('./pages/admin/AdminHRPage'));
 const AdminMarketingPage      = lazy(() => import('./pages/admin/AdminMarketingPage'));
 const AdminFinancePage        = lazy(() => import('./pages/admin/AdminFinancePage'));
 const AdminUsersPage          = lazy(() => import('./pages/admin/AdminExtraPages').then(m => ({ default: m.AdminUsersFirestorePage })));
@@ -553,6 +554,7 @@ export default function App() {
             {/* Admin home dashboard + scoped role sub-pages */}
             <Route path="admin"                       element={<AdminGuard section="overview"><AdminDashboardPage /></AdminGuard>} />
             <Route path="admin/team"                  element={<AdminGuard section="team"><AdminTeamPage /></AdminGuard>} />
+            <Route path="admin/hr"                    element={<AdminGuard section="hr"><AdminHRPage /></AdminGuard>} />
             <Route path="admin/marketing"             element={<AdminGuard section="marketing"><AdminMarketingPage /></AdminGuard>} />
             <Route path="admin/finance"               element={<AdminGuard section="finance"><AdminFinancePage /></AdminGuard>} />
             {/* /admin/users — Firestore live version replaces hardcoded dummy data */}

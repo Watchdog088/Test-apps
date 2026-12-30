@@ -175,6 +175,9 @@ export default function AdminDashboardPage() {
           ← User View
         </button>
         <div style={{ ...S.badge(roleMeta.bg, roleMeta.color) }}>{roleMeta.badge}</div>
+        {userProfile?.isHeadOfHR && (
+          <div style={{ ...S.badge('rgba(168,85,247,0.2)', '#d8b4fe') }}>👑 HEAD OF HR</div>
+        )}
       </div>
 
       {/* Tabs (scoped to team role) */}
@@ -204,6 +207,7 @@ export default function AdminDashboardPage() {
             <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 10 }}>Quick Actions</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
               {[
+                ['🧑‍🤝‍🧑', 'HR Portal & Timecard', () => navigate('/admin/hr'),          'hr'],
                 ['🧑‍💼', 'Team & Onboarding',  () => navigate('/admin/team'),          'team'],
                 ['📣', 'Marketing Hub',       () => navigate('/admin/marketing'),     'marketing'],
                 ['💰', 'Finance & Revenue',   () => navigate('/admin/finance'),       'finance'],
@@ -320,6 +324,7 @@ export default function AdminDashboardPage() {
         {activeTab === 'More' && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {[
+              ['🧑‍🤝‍🧑', 'HR Portal & Timecards', '/admin/hr',          'hr'],
               ['🧑‍💼', 'Team & Onboarding',    '/admin/team',          'team'],
               ['📣', 'Marketing Hub',         '/admin/marketing',     'marketing'],
               ['💰', 'Finance & Revenue',     '/admin/finance',       'finance'],

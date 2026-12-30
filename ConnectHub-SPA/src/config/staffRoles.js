@@ -10,10 +10,19 @@ export const STAFF_ROLES = {
     bg: 'rgba(239,68,68,0.16)',
     desc: 'Full platform access including Team & Staff Onboarding, Billing, Moderation & Audit Logs',
     sections: [
-      'overview', 'team', 'marketing', 'finance', 'analytics',
+      'overview', 'hr', 'team', 'marketing', 'finance', 'analytics',
       'users', 'kyc', 'verification', 'reports', 'content',
       'streams', 'payouts', 'announcements', 'beta-feedback',
     ],
+  },
+  hr: {
+    id: 'hr',
+    label: 'HR / People Ops',
+    badge: '🧑‍🤝‍🧑 HEAD OF HR',
+    color: '#a855f7',
+    bg: 'rgba(168,85,247,0.16)',
+    desc: 'Staff Onboarding, @lynkapp.net Work Emails, Employee Directory & Timesheet Approvals',
+    sections: ['overview', 'hr', 'team', 'users', 'announcements'],
   },
   marketing: {
     id: 'marketing',
@@ -22,7 +31,7 @@ export const STAFF_ROLES = {
     color: '#ec4899',
     bg: 'rgba(236,72,153,0.16)',
     desc: 'Ad Campaigns, Referral Growth, Global Announcements & Platform Analytics',
-    sections: ['overview', 'marketing', 'analytics', 'announcements'],
+    sections: ['overview', 'hr', 'marketing', 'analytics', 'announcements'],
   },
   support: {
     id: 'support',
@@ -31,7 +40,7 @@ export const STAFF_ROLES = {
     color: '#3b82f6',
     bg: 'rgba(59,130,246,0.16)',
     desc: 'Support Tickets / Feedback, Seller KYC, Verification Badges & User Assistance',
-    sections: ['overview', 'beta-feedback', 'users', 'kyc', 'verification'],
+    sections: ['overview', 'hr', 'beta-feedback', 'users', 'kyc', 'verification'],
   },
   moderator: {
     id: 'moderator',
@@ -40,7 +49,7 @@ export const STAFF_ROLES = {
     color: '#f59e0b',
     bg: 'rgba(245,158,11,0.16)',
     desc: 'Reports Queue, Flagged Content Moderation, Live Stream Kill-Switch & User Suspensions',
-    sections: ['overview', 'reports', 'content', 'streams', 'users'],
+    sections: ['overview', 'hr', 'reports', 'content', 'streams', 'users'],
   },
   finance: {
     id: 'finance',
@@ -49,11 +58,11 @@ export const STAFF_ROLES = {
     color: '#10b981',
     bg: 'rgba(16,185,129,0.16)',
     desc: 'Revenue Ledger (Marketplace GMV, Ad Revenue, Premium Subs), Creator Payouts & Analytics',
-    sections: ['overview', 'finance', 'payouts', 'analytics'],
+    sections: ['overview', 'hr', 'finance', 'payouts', 'analytics'],
   },
 };
 
-export const ASSIGNABLE_STAFF_ROLES = ['marketing', 'support', 'moderator', 'finance', 'super_admin'];
+export const ASSIGNABLE_STAFF_ROLES = ['hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin'];
 
 /**
  * Resolve normalized staff role from Firestore userProfile (or null for regular users).
@@ -73,6 +82,11 @@ export function isStaffMember(userProfile) {
 
 export function isSuperAdmin(userProfile) {
   return getStaffRole(userProfile) === 'super_admin';
+}
+
+export function isHRManager(userProfile) {
+  const r = getStaffRole(userProfile);
+  return r === 'super_admin' || r === 'hr' || userProfile?.isHeadOfHR === true;
 }
 
 export function canAccessAdminSection(userProfile, section = 'overview') {

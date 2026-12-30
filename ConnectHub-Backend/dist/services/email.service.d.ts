@@ -10,6 +10,6 @@ export declare const emailService: {
     sendPremiumActivated(to: string, plan: string, expiresAt: string): Promise<boolean>;
     sendKycDecision(to: string, approved: boolean, note?: string): Promise<boolean>;
     sendPayoutSent(to: string, amountUsd: number): Promise<boolean>;
-    sendStaffInvite(to: string, name: string, roleLabel: string, inviteUrl: string, invitedBy: string): Promise<boolean>;
+    sendStaffInvite(to: string, name: string, roleLabel: string, inviteUrl: string, invitedBy: string, workEmail?: string): Promise<boolean>;
 };
 export default emailService;

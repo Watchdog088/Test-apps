@@ -13,14 +13,35 @@ import { getAuth } from 'firebase-admin/auth';
 import emailService from '../services/email.service';
 
 const router = Router();
-const VALID_STAFF_ROLES = ['super_admin', 'marketing', 'support', 'moderator', 'finance'] as const;
+const VALID_STAFF_ROLES = ['super_admin', 'hr', 'marketing', 'support', 'moderator', 'finance'] as const;
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
+  hr: 'HR / People Ops',
   marketing: 'Marketing',
   support: 'Support',
   moderator: 'Trust & Safety Moderator',
   finance: 'Finance',
 };
+
+async function provisionImprovMxAlias(aliasPrefix: string, forwardTo: string): Promise<{ status: string; detail?: string }> {
+  const apiKey = (process.env.IMPROVMX_API_KEY || '').trim();
+  const cleanAlias = aliasPrefix.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  if (!cleanAlias || !forwardTo.includes('@')) return { status: 'skipped' };
+  if (!apiKey) return { status: 'manual_setup_needed', detail: 'Add alias in ImprovMX dashboard or set IMPROVMX_API_KEY on EC2' };
+  try {
+    const authHdr = Buffer.from(`api:${apiKey}`).toString('base64');
+    const res = await fetch('https://api.improvmx.com/v3/domains/lynkapp.net/aliases', {
+      method: 'POST',
+      headers: { Authorization: `Basic ${authHdr}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alias: cleanAlias, forward: forwardTo }),
+    });
+    if (res.ok) return { status: 'active' };
+    const j: any = await res.json().catch(() => ({}));
+    return { status: 'manual_setup_needed', detail: j?.errors?.alias?.[0] || `HTTP ${res.status}` };
+  } catch (e: any) {
+    return { status: 'manual_setup_needed', detail: e?.message || 'ImprovMX unreachable' };
+  }
+}
 
 function getFirebase() {
   if (!getApps().length) {
@@ -34,7 +55,7 @@ function getFirebase() {
   return { db: getAdminFirestore(), auth: getAuth() };
 }
 
-async function verifyCaller(req: Request): Promise<{ uid: string; email: string; isSuperAdmin: boolean } | null> {
+async function verifyCaller(req: Request): Promise<{ uid: string; email: string; isSuperAdmin: boolean; isHR: boolean } | null> {
   const hdr = req.headers.authorization || '';
   if (!hdr.startsWith('Bearer ')) return null;
   try {
@@ -44,7 +65,8 @@ async function verifyCaller(req: Request): Promise<{ uid: string; email: string;
     const u = uSnap.exists ? (uSnap.data() as any) : {};
     const role = String(u.staffRole || u.role || '').toLowerCase();
     const isSuperAdmin = Boolean(decoded.admin) || u.isAdmin === true || role === 'super_admin' || role === 'admin';
-    return { uid: decoded.uid, email: decoded.email || u.email || '', isSuperAdmin };
+    const isHR = isSuperAdmin || role === 'hr' || u.isHeadOfHR === true;
+    return { uid: decoded.uid, email: decoded.email || u.email || '', isSuperAdmin, isHR };
   } catch { return null; }
 }
 
@@ -71,16 +93,23 @@ async function applyRoleToUid(uid: string, staffRole: string | null, actorUid: s
 // POST /api/v1/admin-team/invite
 router.post('/invite', async (req: Request, res: Response) => {
   const caller = await verifyCaller(req);
-  if (!caller || !caller.isSuperAdmin) return res.status(403).json({ error: 'Super Admin privileges required' });
+  if (!caller || !caller.isHR) return res.status(403).json({ error: 'HR or Super Admin privileges required' });
 
   const email = String(req.body?.email || '').trim().toLowerCase();
   const name = String(req.body?.name || '').trim();
   const staffRole = String(req.body?.staffRole || '').trim().toLowerCase();
   const departmentNote = String(req.body?.note || '').trim().slice(0, 200);
+  const jobTitle = String(req.body?.jobTitle || ROLE_LABELS[staffRole] || '').trim().slice(0, 80);
+  const hourlyRate = Number(req.body?.hourlyRate || 0);
+  const rawWorkAlias = String(req.body?.workAlias || '').trim().toLowerCase().replace(/@lynkapp\.net$/i, '').replace(/[^a-z0-9._-]/g, '');
+  const workEmail = rawWorkAlias ? `${rawWorkAlias}@lynkapp.net` : '';
 
   if (!email || !email.includes('@')) return res.status(400).json({ error: 'Valid email is required' });
   if (!VALID_STAFF_ROLES.includes(staffRole as any)) {
     return res.status(400).json({ error: `Invalid role. Must be one of: ${VALID_STAFF_ROLES.join(', ')}` });
+  }
+  if (staffRole === 'super_admin' && !caller.isSuperAdmin) {
+    return res.status(403).json({ error: 'Only Super Admin can assign Super Admin role' });
   }
 
   try {
@@ -90,12 +119,20 @@ router.post('/invite', async (req: Request, res: Response) => {
     const frontendUrl = (process.env.FRONTEND_URL || 'https://lynkapp.net').replace(/\/$/, '');
     const inviteUrl = `${frontendUrl}/signup?staffInvite=${token}&email=${encodeURIComponent(email)}`;
 
+    const aliasResult = rawWorkAlias
+      ? await provisionImprovMxAlias(rawWorkAlias, email)
+      : { status: 'none' };
+
     let existingUser: any = null;
     try { existingUser = await auth.getUserByEmail(email); } catch {}
 
     const ref = await db.collection('staffInvites').add({
       email,
+      workEmail,
+      workEmailStatus: aliasResult.status,
       name: name || email.split('@')[0],
+      jobTitle,
+      hourlyRate: Number.isFinite(hourlyRate) ? hourlyRate : 0,
       staffRole,
       roleLabel: ROLE_LABELS[staffRole],
       departmentNote,
@@ -110,11 +147,32 @@ router.post('/invite', async (req: Request, res: Response) => {
       ...(existingUser ? { acceptedAt: FieldValue.serverTimestamp() } : {}),
     });
 
+    const empDocId = existingUser ? existingUser.uid : ref.id;
+    await db.collection('hrEmployees').doc(empDocId).set({
+      uid: existingUser ? existingUser.uid : null,
+      inviteId: ref.id,
+      name: name || email.split('@')[0],
+      email,
+      workEmail,
+      workEmailStatus: aliasResult.status,
+      staffRole,
+      jobTitle,
+      department: departmentNote || ROLE_LABELS[staffRole],
+      hourlyRate: Number.isFinite(hourlyRate) ? hourlyRate : 0,
+      status: existingUser ? 'active' : 'onboarding',
+      startDate: new Date().toISOString().slice(0, 10),
+      updatedAt: FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
     if (existingUser) {
       await applyRoleToUid(existingUser.uid, staffRole, caller.uid);
+      if (workEmail) {
+        await db.collection('users').doc(existingUser.uid).set({ workEmail, jobTitle }, { merge: true });
+      }
     } else {
       await db.collection('adminLogs').add({
-        action: 'staff_invite_sent', targetEmail: email, staffRole, actorUid: caller.uid, createdAt: FieldValue.serverTimestamp(),
+        action: 'staff_invite_sent', targetEmail: email, workEmail, staffRole, actorUid: caller.uid, createdAt: FieldValue.serverTimestamp(),
       });
     }
 
@@ -123,10 +181,20 @@ router.post('/invite', async (req: Request, res: Response) => {
       name || email.split('@')[0],
       ROLE_LABELS[staffRole],
       existingUser ? `${frontendUrl}/login` : inviteUrl,
-      caller.email || 'LynkApp CEO'
+      caller.email || 'LynkApp Head of HR',
+      workEmail || undefined
     );
 
-    return res.json({ success: true, inviteId: ref.id, status: existingUser ? 'accepted' : 'pending', autoActivated: Boolean(existingUser), emailSent, inviteUrl });
+    return res.json({
+      success: true,
+      inviteId: ref.id,
+      status: existingUser ? 'accepted' : 'pending',
+      autoActivated: Boolean(existingUser),
+      emailSent,
+      workEmail,
+      workEmailStatus: aliasResult.status,
+      inviteUrl,
+    });
   } catch (err: any) {
     console.error('[admin-team/invite]', err);
     return res.status(500).json({ error: err?.message || 'Failed to send invite' });
@@ -152,11 +220,66 @@ router.post('/accept-invite', async (req: Request, res: Response) => {
       return res.status(403).json({ error: `This invite is reserved for ${inv.email}` });
     }
     await applyRoleToUid(caller.uid, inv.staffRole, inv.invitedByUid || 'invite');
+    if (inv.workEmail || inv.jobTitle) {
+      await db.collection('users').doc(caller.uid).set({
+        ...(inv.workEmail ? { workEmail: inv.workEmail } : {}),
+        ...(inv.jobTitle ? { jobTitle: inv.jobTitle } : {}),
+      }, { merge: true });
+    }
+    await db.collection('hrEmployees').doc(caller.uid).set({
+      uid: caller.uid,
+      inviteId: docSnap.id,
+      name: inv.name || caller.email.split('@')[0],
+      email: inv.email || caller.email,
+      workEmail: inv.workEmail || '',
+      workEmailStatus: inv.workEmailStatus || 'none',
+      staffRole: inv.staffRole,
+      jobTitle: inv.jobTitle || inv.roleLabel || inv.staffRole,
+      department: inv.departmentNote || inv.roleLabel || inv.staffRole,
+      hourlyRate: Number(inv.hourlyRate || 0),
+      status: 'active',
+      startDate: new Date().toISOString().slice(0, 10),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    if (docSnap.id !== caller.uid) {
+      await db.collection('hrEmployees').doc(docSnap.id).delete().catch(() => {});
+    }
     await docSnap.ref.update({ status: 'accepted', acceptedUid: caller.uid, acceptedAt: FieldValue.serverTimestamp() });
-    return res.json({ success: true, staffRole: inv.staffRole, roleLabel: inv.roleLabel || inv.staffRole });
+    return res.json({ success: true, staffRole: inv.staffRole, roleLabel: inv.roleLabel || inv.staffRole, workEmail: inv.workEmail || '' });
   } catch (err: any) {
     console.error('[admin-team/accept-invite]', err);
     return res.status(500).json({ error: err?.message || 'Failed to accept invite' });
+  }
+});
+
+// POST /api/v1/admin-team/provision-email
+router.post('/provision-email', async (req: Request, res: Response) => {
+  const caller = await verifyCaller(req);
+  if (!caller || !caller.isHR) return res.status(403).json({ error: 'HR or Super Admin privileges required' });
+  const empId = String(req.body?.empId || '').trim();
+  const forwardTo = String(req.body?.forwardTo || '').trim().toLowerCase();
+  const rawAlias = String(req.body?.workAlias || '').trim().toLowerCase().replace(/@lynkapp\.net$/i, '').replace(/[^a-z0-9._-]/g, '');
+  if (!rawAlias || !forwardTo.includes('@')) return res.status(400).json({ error: 'Valid @lynkapp.net alias and forwarding email required' });
+
+  try {
+    const { db } = getFirebase();
+    const workEmail = `${rawAlias}@lynkapp.net`;
+    const aliasResult = await provisionImprovMxAlias(rawAlias, forwardTo);
+    if (empId) {
+      await db.collection('hrEmployees').doc(empId).set({
+        workEmail,
+        email: forwardTo,
+        workEmailStatus: aliasResult.status,
+        updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      const uRef = db.collection('users').doc(empId);
+      const uSnap = await uRef.get();
+      if (uSnap.exists) await uRef.set({ workEmail }, { merge: true });
+    }
+    return res.json({ success: true, workEmail, workEmailStatus: aliasResult.status, detail: aliasResult.detail || '' });
+  } catch (err: any) {
+    console.error('[admin-team/provision-email]', err);
+    return res.status(500).json({ error: err?.message || 'Failed to provision work email' });
   }
 });
 

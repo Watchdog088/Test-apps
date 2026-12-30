@@ -99,18 +99,19 @@ exports.emailService = {
             html: wrapHtml('Creator & Seller Payout Processed', `<p>Your payout of <strong>$${amountUsd.toFixed(2)}</strong> has been initiated to your connected Stripe account.</p>`),
         });
     },
-    sendStaffInvite(to, name, roleLabel, inviteUrl, invitedBy) {
+    sendStaffInvite(to, name, roleLabel, inviteUrl, invitedBy, workEmail) {
         return sendTransactionalEmail({
             to,
             subject: `You're invited to join the LynkApp ${roleLabel} Team`,
             html: wrapHtml(`Welcome to LynkApp — ${roleLabel} Access`, `<p>Hi ${name || 'there'},</p>
          <p><strong>${invitedBy}</strong> has invited you to join the LynkApp internal team with the <strong>${roleLabel}</strong> role.</p>
+         ${workEmail ? `<p style="padding:12px 14px;border-radius:10px;background:#1e1b4b;border:1px solid #4338ca;color:#e0e7ff;"><strong>Your LynkApp Work Email:</strong> ${workEmail}<br/><span style="font-size:12px;color:#94a3b8;">Emails sent to ${workEmail} forward directly to ${to}.</span></p>` : ''}
          <p style="margin:20px 0;">
            <a href="${inviteUrl}" style="display:inline-block;padding:12px 24px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#ec4899);color:#ffffff;font-weight:700;text-decoration:none;">
              Accept Staff Invite &amp; Sign In →
            </a>
          </p>
-         <p style="font-size:12px;color:#94a3b8;">Sign up or sign in using <strong>${to}</strong> to automatically unlock your ${roleLabel} dashboard. This invite expires in 7 days.</p>`),
+         <p style="font-size:12px;color:#94a3b8;">Sign up or sign in using <strong>${to}</strong> to unlock your ${roleLabel} dashboard &amp; HR Timecard. This invite expires in 7 days.</p>`),
         });
     },
 };
