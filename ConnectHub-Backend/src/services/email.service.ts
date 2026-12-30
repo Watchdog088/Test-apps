@@ -1,8 +1,10 @@
 /**
- * email.service.ts — Mailgun Transactional Email Service for LynkApp
- * Uses Mailgun HTTP API via native fetch (zero external SDK bloat).
- * Gracefully no-ops with clear logging when MAILGUN_API_KEY is not configured.
+ * email.service.ts — AWS SES Transactional Email Service for LynkApp
+ * Primary transport: AWS SES (us-east-1) via aws-sdk (already installed on EC2).
+ * Completely bypasses Mailgun and preserves ImprovMX -> Gmail inbound MX forwarding.
  */
+
+import AWS from 'aws-sdk';
 
 export interface SendEmailOptions {
   to: string;
@@ -31,45 +33,44 @@ function wrapHtml(title: string, bodyHtml: string): string {
 </html>`;
 }
 
-export async function sendTransactionalEmail(opts: SendEmailOptions): Promise<boolean> {
-  const apiKey = process.env.MAILGUN_API_KEY || '';
-  const domain = process.env.MAILGUN_DOMAIN || 'lynkapp.net';
-  const fromRaw = process.env.MAILGUN_FROM || `orders@${domain}`;
-  const from = fromRaw.includes('<') ? fromRaw : `LynkApp <${fromRaw}>`;
-  const regionBase = process.env.MAILGUN_API_BASE || 'https://api.mailgun.net';
-
-  if (!opts.to || !opts.to.includes('@')) return false;
-  if (!apiKey) {
-    console.log(`[Email] MAILGUN_API_KEY not set — skipped email to ${opts.to}: "${opts.subject}"`);
-    return false;
+let sesClient: AWS.SES | null = null;
+function getSesClient(): AWS.SES {
+  if (!sesClient) {
+    const region = process.env.SES_REGION || process.env.AWS_REGION || 'us-east-1';
+    const opts: AWS.SES.ClientConfiguration = { region };
+    if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
+      opts.accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+      opts.secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+    }
+    sesClient = new AWS.SES(opts);
   }
+  return sesClient;
+}
+
+export async function sendTransactionalEmail(opts: SendEmailOptions): Promise<boolean> {
+  if (!opts.to || !opts.to.includes('@')) return false;
+
+  const fromRaw = process.env.EMAIL_FROM || process.env.SES_FROM_EMAIL || 'orders@lynkapp.net';
+  const source = fromRaw.includes('<') ? fromRaw : `LynkApp <${fromRaw}>`;
+  const plainText = opts.text || opts.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
   try {
-    const form = new URLSearchParams();
-    form.set('from', from);
-    form.set('to', opts.to);
-    form.set('subject', opts.subject);
-    form.set('html', opts.html);
-    if (opts.text) form.set('text', opts.text);
-
-    const auth = Buffer.from(`api:${apiKey}`).toString('base64');
-    const res = await fetch(`${regionBase}/v3/${domain}/messages`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${auth}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
+    const ses = getSesClient();
+    const res = await ses.sendEmail({
+      Source: source,
+      Destination: { ToAddresses: [opts.to] },
+      Message: {
+        Subject: { Data: opts.subject, Charset: 'UTF-8' },
+        Body: {
+          Html: { Data: opts.html, Charset: 'UTF-8' },
+          Text: { Data: plainText, Charset: 'UTF-8' },
+        },
       },
-      body: form.toString(),
-    });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      console.warn(`[Email] Mailgun HTTP ${res.status}: ${errText.slice(0, 200)}`);
-      return false;
-    }
-    console.log(`[Email] Sent "${opts.subject}" → ${opts.to}`);
+    }).promise();
+    console.log(`[Email/SES] Sent "${opts.subject}" -> ${opts.to} (MessageId: ${res.MessageId})`);
     return true;
   } catch (err: any) {
-    console.warn('[Email] Send failed (non-fatal):', err?.message || err);
+    console.warn('[Email/SES] Send failed (non-fatal):', err?.code || err?.message || err);
     return false;
   }
 }
@@ -123,3 +124,4 @@ export const emailService = {
 };
 
 export default emailService;
+
