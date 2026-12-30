@@ -170,13 +170,34 @@ function PhotosStep({ photos, setPhotos, showToast }) {
 }
 
 // ── STEP 1: BIO ────────────────────────────────────────────────────────────────
-function BioStep({ bio, setBio, goal, setGoal }) {
+function BioStep({ bio, setBio, goal, setGoal, age, setAge, city, setCity, job, setJob }) {
   const maxLen = 500;
+  const fieldStyle = {
+    width:'100%', borderRadius:12, padding:'10px 12px',
+    background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)',
+    color:'#f1f5f9', fontSize:14, boxSizing:'border-box', outline:'none',
+  };
   return (
     <div>
       <div style={{ fontSize:16, fontWeight:800, color:'#f1f5f9', marginBottom:6 }}>About You</div>
       <div style={{ fontSize:13, color:'#64748b', marginBottom:16 }}>
-        Write a bio and pick your relationship goal.
+        Add your basics, write a bio, and pick your relationship goal.
+      </div>
+
+      {/* Basics: Age, City, Occupation */}
+      <div style={{ display:'grid', gridTemplateColumns:'90px 1fr', gap:10, marginBottom:10 }}>
+        <div>
+          <label style={{ fontSize:12, fontWeight:700, color:'#94a3b8', display:'block', marginBottom:5 }}>Age (18+)</label>
+          <input type="number" min={18} max={99} value={age} onChange={e => setAge(e.target.value)} placeholder="25" style={fieldStyle} />
+        </div>
+        <div>
+          <label style={{ fontSize:12, fontWeight:700, color:'#94a3b8', display:'block', marginBottom:5 }}>City</label>
+          <input type="text" value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Washington, DC" style={fieldStyle} />
+        </div>
+      </div>
+      <div style={{ marginBottom:16 }}>
+        <label style={{ fontSize:12, fontWeight:700, color:'#94a3b8', display:'block', marginBottom:5 }}>Occupation</label>
+        <input type="text" value={job} onChange={e => setJob(e.target.value)} placeholder="e.g. Product Designer" style={fieldStyle} />
       </div>
 
       {/* Bio textarea */}
@@ -593,7 +614,7 @@ export default function DatingProfileEditPage() {
       {/* Content */}
       <div style={{ padding:'0 16px' }}>
         {step === 0 && <PhotosStep photos={photos} setPhotos={setPhotos} showToast={showToast} />}
-        {step === 1 && <BioStep bio={bio} setBio={setBio} goal={goal} setGoal={setGoal} />}
+        {step === 1 && <BioStep bio={bio} setBio={setBio} goal={goal} setGoal={setGoal} age={age} setAge={setAge} city={city} setCity={setCity} job={job} setJob={setJob} />}
         {step === 2 && <PromptsStep selectedPrompts={prompts} setSelectedPrompts={setPrompts} />}
         {step === 3 && <DetailsStep details={details} setDetails={setDetails} />}
         {step === 4 && <PreviewStep photos={photos} bio={bio} goal={goal} prompts={prompts} details={details} />}
