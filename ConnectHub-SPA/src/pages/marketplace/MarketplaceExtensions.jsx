@@ -15,6 +15,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createPaymentIntent, confirmCardPayment } from '../../services/marketplace-backend-service.js';
+import { canAccessAdminSection, getStaffRole, STAFF_ROLES } from '../../config/staffRoles';
 
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* Shared helpers                                                               */
@@ -1306,10 +1307,8 @@ export function QRCodeModal({ item, onClose }) {
 /* ACCESS-DENIED: shows a full-page error with a "Go to Feed" button so users  */
 /*   can always navigate away — no more dead-end blank screen.                  */
 /* ─────────────────────────────────────────────────────────────────────────── */
-export function AdminGuard({ children }) {
+export function AdminGuard({ children, section = 'overview' }) {
   // ── FAST PATH ─────────────────────────────────────────────────────────────
-  // useAppStore is already imported via the Zustand store.
-  // Import it lazily to keep this file free of top-level side-effects.
   const [userProfile, setLocalProfile] = useState(() => {
     try {
       // eslint-disable-next-line no-undef
@@ -1319,29 +1318,20 @@ export function AdminGuard({ children }) {
   });
 
   const [status, setStatus] = useState(() => {
-    // If we already have the profile in the Zustand store we can resolve
-    // synchronously — no 'checking' flash at all for admin users.
     if (userProfile === undefined) return 'checking';
-    const isAdmin = userProfile?.isAdmin === true || userProfile?.role === 'admin';
-    return isAdmin ? 'allowed' : 'denied';
+    return canAccessAdminSection(userProfile, section) ? 'allowed' : 'denied';
   });
 
   useEffect(() => {
-    if (status !== 'checking') return; // already resolved from store
-
-    // ── FALLBACK: Firestore direct read (hard-refresh / store not hydrated) ──
     async function check() {
       try {
-        // Try Zustand store first (imported dynamically to avoid circular deps)
         const { default: useAppStore } = await import('../../store/useAppStore.js');
         const profile = useAppStore.getState().userProfile;
         if (profile !== undefined && profile !== null) {
-          const isAdmin = profile?.isAdmin === true || profile?.role === 'admin';
-          setStatus(isAdmin ? 'allowed' : 'denied');
+          setLocalProfile(profile);
+          setStatus(canAccessAdminSection(profile, section) ? 'allowed' : 'denied');
           return;
         }
-
-        // Profile not in store — fall back to Firestore
         const { getAuth }                           = await import('firebase/auth');
         const { getFirestore, doc, getDoc }         = await import('firebase/firestore');
         const auth = getAuth();
@@ -1351,49 +1341,49 @@ export function AdminGuard({ children }) {
         const snap = await getDoc(doc(db, 'users', user.uid));
         if (snap.exists()) {
           const data = snap.data();
-          const isAdmin = data?.isAdmin === true || data?.role === 'admin';
-          setStatus(isAdmin ? 'allowed' : 'denied');
+          setLocalProfile(data);
+          setStatus(canAccessAdminSection(data, section) ? 'allowed' : 'denied');
         } else {
           setStatus('denied');
         }
       } catch (err) {
-        // Firebase not configured — allow in dev only
-        if (import.meta.env.DEV) {
-          console.warn('[AdminGuard] Firebase not configured — allowing in DEV mode', err);
-          setStatus('allowed');
-        } else {
-          console.error('[AdminGuard] check failed:', err);
-          setStatus('denied');
-        }
+        if (import.meta.env.DEV) setStatus('allowed');
+        else setStatus('denied');
       }
     }
     check();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [section]);
 
-  // ── LOADING SPINNER ────────────────────────────────────────────────────────
   if (status === 'checking') return (
     <div style={{ display:'flex', alignItems:'center', justifyContent:'center',
       minHeight:'100vh', background:'#0f172a', flexDirection:'column', gap:'16px' }}>
       <div style={{ width:'40px', height:'40px', borderRadius:'50%',
         border:'3px solid rgba(255,255,255,0.1)', borderTopColor:'#6366f1',
         animation:'spin 0.8s linear infinite' }} />
-      <div style={{ color:'#94a3b8', fontSize:'14px' }}>Verifying admin access…</div>
+      <div style={{ color:'#94a3b8', fontSize:'14px' }}>Verifying team access…</div>
     </div>
   );
 
-  // ── ACCESS DENIED ──────────────────────────────────────────────────────────
+  const staffRoleKey = getStaffRole(userProfile);
   if (status === 'denied') return (
     <div style={{ display:'flex', flexDirection:'column', alignItems:'center',
       justifyContent:'center', minHeight:'100vh', background:'#0f172a',
       padding:'32px', textAlign:'center', gap:'0' }}>
       <div style={{ fontSize:'64px', marginBottom:'16px' }}>🔒</div>
       <div style={{ fontWeight:800, fontSize:'22px', color:'#f1f5f9', marginBottom:'8px' }}>
-        Admin Access Required
+        {staffRoleKey ? 'Restricted to Another Team' : 'Admin Access Required'}
       </div>
-      <div style={{ color:'#64748b', fontSize:'14px', maxWidth:'300px', marginBottom:'28px' }}>
-        This page is restricted to LynkApp administrators only. If you believe this
-        is a mistake, please contact support.
+      <div style={{ color:'#64748b', fontSize:'14px', maxWidth:'320px', marginBottom:'28px' }}>
+        {staffRoleKey
+          ? `Your current role (${STAFF_ROLES[staffRoleKey]?.label || staffRoleKey}) does not include access to this section.`
+          : 'This page is restricted to authorized LynkApp staff members only.'}
       </div>
+      {staffRoleKey && (
+        <button onClick={() => { window.location.href = '/admin'; }}
+          style={{ marginBottom: 12, padding:'11px 24px', borderRadius:12, border:'none', background:'linear-gradient(135deg,#6366f1,#ec4899)', color:'#fff', fontWeight:700, cursor:'pointer' }}>
+          ← Return to Your Team Dashboard
+        </button>
+      )}
       {/* Give users a clear escape route — no more dead-end screen */}
       <button
         onClick={() => window.location.href = '/feed'}

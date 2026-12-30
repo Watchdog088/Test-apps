@@ -62,6 +62,7 @@ import billingRoutes from './routes/billing';
 
 // ── High Priority Routes (newly mounted) ─────────────────────────────────────
 import adminRoutes from './routes/admin';
+import adminTeamRoutes from './routes/admin-team';
 import callRoutes from './routes/calls';
 import settingsRoutes from './routes/settings';
 import mediaRoutes from './routes/media';
@@ -237,6 +238,7 @@ app.use(`${V1}/marketplace/shipping`,   authMiddleware, marketplaceShippingRoute
 app.use(`${V1}/marketplace/payments`,   authMiddleware, marketplacePaymentRoutes);
 app.use(`${V1}/kyc`,                    authMiddleware, kycRoutes);
 app.use(`${V1}/billing`,                authMiddleware, billingRoutes);
+app.use(`${V1}/admin-team`,             adminTeamRoutes);
 
 // Auth-gated: high priority
 app.use(`${V1}/admin`,        authMiddleware, adminRoutes);

@@ -15,9 +15,22 @@ service cloud.firestore {
     }
     function isAdmin() {
       return isAuth() && (
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin' ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['admin', 'super_admin'] ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('staffRole', '') == 'super_admin' ||
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true
       );
+    }
+    function hasStaffRole(r) {
+      return isAdmin() || (isAuth() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('staffRole', '') == r ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == r
+      ));
+    }
+    function isAnyStaff() {
+      return isAdmin() || (isAuth() && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('staffRole', '') in ['marketing', 'support', 'moderator', 'finance', 'super_admin'] ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['marketing', 'support', 'moderator', 'finance', 'super_admin']
+      ));
     }
     // BLOCK ENFORCEMENT: check if caller blocked target OR target blocked caller
     function notBlocked(targetUid) {
@@ -229,7 +242,7 @@ service cloud.firestore {
         resource.data.get('uid', '') == request.auth.uid ||
         resource.data.get('hostId', '') == request.auth.uid ||
         resource.data.get('userId', '') == request.auth.uid ||
-        isAdmin() ||
+        hasStaffRole('moderator') ||
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewerCount', 'reactions', 'activePoll', 'raisedHands', 'guestRequests'])
       );
       allow delete: if isAuth() && (
@@ -557,10 +570,10 @@ service cloud.firestore {
     }
 
     match /verificationRequests/{reqId} {
-      allow read: if isAdmin() || isOwner(resource.data.uid);
+      allow read: if hasStaffRole('support') || isOwner(resource.data.uid);
       allow create: if isAuth() && request.resource.data.uid == request.auth.uid
         && !exists(/databases/$(database)/documents/verificationRequests/$(request.auth.uid));
-      allow update: if isAdmin();
+      allow update: if hasStaffRole('support');
     }
 
     match /profileInsights/{uid} {
@@ -749,9 +762,9 @@ service cloud.firestore {
     }
 
     match /kycSubmissions/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow read: if isOwner(uid) || hasStaffRole('support');
       allow create: if isOwner(uid);
-      allow update: if isOwner(uid) || isAdmin();
+      allow update: if isOwner(uid) || hasStaffRole('support');
       allow delete: if isAdmin();
     }
 
@@ -786,13 +799,13 @@ service cloud.firestore {
     // ══════════════════════════════════════════════════════════════════════════
 
     match /reports/{reportId} {
-      allow read: if isAdmin();
+      allow read: if hasStaffRole('moderator') || hasStaffRole('support');
       allow create: if isAuth() && (
         request.resource.data.get('reporterId', '') == request.auth.uid ||
         request.resource.data.get('reportedBy', '') == request.auth.uid ||
         request.resource.data.get('reportedById', '') == request.auth.uid
       );
-      allow update, delete: if isAdmin();
+      allow update, delete: if hasStaffRole('moderator');
     }
 
     match /analytics/{uid} {
@@ -806,7 +819,7 @@ service cloud.firestore {
 
     match /appConfig/{docId} {
       allow read: if isAuth();
-      allow write: if isAdmin();
+      allow write: if hasStaffRole('marketing');
     }
 
 
@@ -849,7 +862,7 @@ service cloud.firestore {
     }
 
     match /marketplace_orders/{orderId} {
-      allow read: if isAdmin() || (isAuth() && (
+      allow read: if hasStaffRole('finance') || (isAuth() && (
         resource.data.get('buyerId', '') == request.auth.uid ||
         resource.data.get('sellerId', '') == request.auth.uid ||
         request.auth.uid in resource.data.get('sellerIds', [])
@@ -875,7 +888,7 @@ service cloud.firestore {
     match /ad_campaigns/{campaignId} {
       allow read: if isAuth();
       allow create: if isAuth() && request.resource.data.get('ownerId', '') == request.auth.uid;
-      allow update: if isAdmin()
+      allow update: if hasStaffRole('marketing')
         || (isAuth() && resource.data.get('ownerId', '') == request.auth.uid)
         || (isAuth() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['impressions', 'clicks', 'lastServedAt']));
       allow delete: if isAdmin() || (isAuth() && resource.data.get('ownerId', '') == request.auth.uid);
@@ -951,11 +964,11 @@ service cloud.firestore {
     }
 
     match /payouts/{payoutId} {
-      allow read: if isAdmin() || (isAuth() && (
+      allow read: if hasStaffRole('finance') || (isAuth() && (
         resource.data.get('userId', '') == request.auth.uid ||
         resource.data.get('creatorId', '') == request.auth.uid
       ));
-      allow write: if isAdmin();
+      allow write: if hasStaffRole('finance');
     }
 
     match /creatorStats/{uid} {
@@ -999,8 +1012,13 @@ service cloud.firestore {
     match /betaFeedback/{docId} {
       // Any signed-in user can submit feedback
       allow create: if request.auth != null;
-      // Only admins can read, update status, or delete feedback
-      allow read, update, delete: if isAdmin();
+      // Super Admins and Support staff can read/update feedback & tickets
+      allow read, update: if hasStaffRole('support') || isAnyStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /staffInvites/{inviteId} {
+      allow read, create, update, delete: if isAdmin();
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -1008,9 +1026,9 @@ service cloud.firestore {
     // ══════════════════════════════════════════════════════════════════════════
 
     match /premium_subscriptions/{subId} {
-      allow read: if isAdmin() || (isAuth() && resource.data.get('uid', '') == request.auth.uid);
+      allow read: if hasStaffRole('finance') || (isAuth() && resource.data.get('uid', '') == request.auth.uid);
       allow create: if isAuth() && request.resource.data.get('uid', '') == request.auth.uid;
-      allow update: if isAdmin() || (isAuth() && resource.data.get('uid', '') == request.auth.uid);
+      allow update: if hasStaffRole('finance') || (isAuth() && resource.data.get('uid', '') == request.auth.uid);
     }
 
     match /video_calls/{roomId} {

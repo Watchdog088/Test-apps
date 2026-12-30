@@ -47,6 +47,7 @@ const marketplace_shipping_1 = __importDefault(require("./routes/marketplace-shi
 const kyc_1 = __importDefault(require("./routes/kyc"));
 const billing_1 = __importDefault(require("./routes/billing"));
 const admin_1 = __importDefault(require("./routes/admin"));
+const admin_team_1 = __importDefault(require("./routes/admin-team"));
 const calls_1 = __importDefault(require("./routes/calls"));
 const settings_1 = __importDefault(require("./routes/settings"));
 const media_1 = __importDefault(require("./routes/media"));
@@ -184,6 +185,7 @@ app.use(`${V1}/marketplace/shipping`, authMiddleware, marketplace_shipping_1.def
 app.use(`${V1}/marketplace/payments`, authMiddleware, marketplace_payments_1.default);
 app.use(`${V1}/kyc`, authMiddleware, kyc_1.default);
 app.use(`${V1}/billing`, authMiddleware, billing_1.default);
+app.use(`${V1}/admin-team`, admin_team_1.default);
 app.use(`${V1}/admin`, authMiddleware, admin_1.default);
 app.use(`${V1}/calls`, authMiddleware, calls_1.default);
 app.use(`${V1}/settings`, authMiddleware, settings_1.default);

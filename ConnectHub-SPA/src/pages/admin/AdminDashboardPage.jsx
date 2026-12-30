@@ -5,6 +5,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../../firebase/config';
+import useAppStore from '@store/useAppStore';
+import { STAFF_ROLES, getStaffRole, canAccessAdminSection } from '../../config/staffRoles';
 import {
   collection, query, where, orderBy, limit,
   onSnapshot, getDocs, getCountFromServer
@@ -30,6 +32,16 @@ function Skel() {
 
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
+  const userProfile = useAppStore((s) => s.userProfile);
+  const staffRole = getStaffRole(userProfile) || 'super_admin';
+  const roleMeta = STAFF_ROLES[staffRole] || STAFF_ROLES.super_admin;
+  const can = (sec) => canAccessAdminSection(userProfile, sec);
+  const visibleTabs = TABS.filter((t) =>
+    t === 'Overview' || t === 'More' ||
+    (t === 'Reports' && can('reports')) ||
+    (t === 'KYC' && can('kyc')) ||
+    (t === 'Users' && can('users'))
+  );
   const [activeTab, setActiveTab] = useState('Overview');
 
   // ── Live metrics state
@@ -162,12 +174,12 @@ export default function AdminDashboardPage() {
         >
           ← User View
         </button>
-        <div style={{ ...S.badge('rgba(239,68,68,0.15)', '#ef4444') }}>🔴 ADMIN ACCESS</div>
+        <div style={{ ...S.badge(roleMeta.bg, roleMeta.color) }}>{roleMeta.badge}</div>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs (scoped to team role) */}
       <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-        {TABS.map(t => <button key={t} onClick={() => setActiveTab(t)} style={S.tab(activeTab === t)}>{t}</button>)}
+        {visibleTabs.map(t => <button key={t} onClick={() => setActiveTab(t)} style={S.tab(activeTab === t)}>{t}</button>)}
       </div>
 
       <div style={{ padding: 16 }}>
@@ -188,17 +200,22 @@ export default function AdminDashboardPage() {
               ))}
             </div>
 
-            {/* Quick Actions */}
+            {/* Quick Actions (scoped to team role) */}
             <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 10 }}>Quick Actions</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
               {[
-                ['⚠️', 'Review Reports',    () => setActiveTab('Reports')],
-                ['🪪', 'KYC Queue',         () => setActiveTab('KYC')],
-                ['📊', 'Analytics',         () => navigate('/admin/analytics')],
-                ['📢', 'Announcements',     () => navigate('/admin/announcements')],
-                ['💬', 'Beta Feedback',     () => navigate('/admin/beta-feedback')],
-                ['🛡️', 'Content Moderation',() => navigate('/admin/content')],
-              ].map(([icon, label, action]) => (
+                ['🧑‍💼', 'Team & Onboarding',  () => navigate('/admin/team'),          'team'],
+                ['📣', 'Marketing Hub',       () => navigate('/admin/marketing'),     'marketing'],
+                ['💰', 'Finance & Revenue',   () => navigate('/admin/finance'),       'finance'],
+                ['⚠️', 'Review Reports',      () => setActiveTab('Reports'),          'reports'],
+                ['🪪', 'KYC Queue',           () => setActiveTab('KYC'),              'kyc'],
+                ['📊', 'Analytics',           () => navigate('/admin/analytics'),     'analytics'],
+                ['📢', 'Announcements',       () => navigate('/admin/announcements'), 'announcements'],
+                ['💬', 'Support & Feedback',  () => navigate('/admin/beta-feedback'), 'beta-feedback'],
+                ['🛡️', 'Content Moderation', () => navigate('/admin/content'),       'content'],
+                ['📡', 'Live Streams',        () => navigate('/admin/streams'),       'streams'],
+                ['💳', 'Payouts',             () => navigate('/admin/payouts'),       'payouts'],
+              ].filter(([, , , sec]) => can(sec)).map(([icon, label, action]) => (
                 <button key={label} onClick={action} style={{ padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.07)', cursor: 'pointer', textAlign: 'center' }}>
                   <div style={{ fontSize: 24, marginBottom: 4 }}>{icon}</div>
                   <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>{label}</div>
@@ -303,17 +320,20 @@ export default function AdminDashboardPage() {
         {activeTab === 'More' && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {[
-              ['👥', 'User Management',     '/admin/users'],
-              ['📢', 'Announcements',        '/admin/announcements'],
-              ['✅', 'Verifications',        '/admin/verification'],
-              ['🏷️', 'KYC Review',          '/admin/kyc'],
-              ['🚩', 'Reports Queue',        '/admin/reports'],
-              ['📊', 'Analytics',            '/admin/analytics'],
-              ['💬', 'Beta Feedback',        '/admin/beta-feedback'],
-              ['🛡️', 'Content Moderation',  '/admin/content'],
-              ['📡', 'Live Streams',         '/admin/streams'],
-              ['💰', 'Payouts',              '/admin/payouts'],
-            ].map(([icon, label, path]) => (
+              ['🧑‍💼', 'Team & Onboarding',    '/admin/team',          'team'],
+              ['📣', 'Marketing Hub',         '/admin/marketing',     'marketing'],
+              ['💰', 'Finance & Revenue',     '/admin/finance',       'finance'],
+              ['👥', 'User Management',       '/admin/users',         'users'],
+              ['📢', 'Announcements',         '/admin/announcements', 'announcements'],
+              ['✅', 'Verifications',         '/admin/verification',  'verification'],
+              ['🏷️', 'KYC Review',           '/admin/kyc',           'kyc'],
+              ['🚩', 'Reports Queue',         '/admin/reports',       'reports'],
+              ['📊', 'Analytics',             '/admin/analytics',     'analytics'],
+              ['💬', 'Support & Feedback',    '/admin/beta-feedback', 'beta-feedback'],
+              ['🛡️', 'Content Moderation',   '/admin/content',       'content'],
+              ['📡', 'Live Streams',          '/admin/streams',       'streams'],
+              ['💳', 'Payouts',               '/admin/payouts',       'payouts'],
+            ].filter(([, , , sec]) => can(sec)).map(([icon, label, path]) => (
               <button key={label} onClick={() => navigate(path)} style={{ padding: '16px 10px', borderRadius: 14, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer', textAlign: 'center' }}>
                 <div style={{ fontSize: 26, marginBottom: 6 }}>{icon}</div>
                 <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600 }}>{label}</div>

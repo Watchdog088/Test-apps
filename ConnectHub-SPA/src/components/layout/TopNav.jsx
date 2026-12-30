@@ -16,6 +16,7 @@ import { auth } from '@fb/config';
 import { useAuth } from '@hooks/useAuth';
 import useAppStore from '@store/useAppStore';
 import UnixIconBtn from '@components/common/UnixIconBtn';
+import { isStaffMember } from '../../config/staffRoles';
 
 // POLISH-19: LynkApp logo SVG component
 function LynkLogo() {
@@ -72,7 +73,7 @@ export default function TopNav() {
   const location  = useLocation();
   const { user }  = useAuth();
   const { unreadNotifications, setCreatePostOpen, userProfile } = useAppStore();
-  const isAdmin = userProfile?.isAdmin === true;
+  const isAdmin = isStaffMember(userProfile);
 
   const path = location.pathname;
   const isFeed    = path === '/feed' || path === '/';

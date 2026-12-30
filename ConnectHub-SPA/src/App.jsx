@@ -13,6 +13,7 @@ import { useAuth } from './hooks/useAuth';
 import { initPushNotifications } from './services/push-notifications-service';
 // Sprint 20/21: AdminGuard + BoostListingModal — Firestore isAdmin role guard
 import { AdminGuard } from './pages/marketplace/MarketplaceExtensions';
+import { isStaffMember } from './config/staffRoles';
 // 404 page — replaces wildcard Navigate redirect
 import NotFoundPage from './pages/misc/NotFoundPage';
 
@@ -100,6 +101,9 @@ const ProductDetailPage    = lazy(() => import('./pages/marketplace/ProductDetai
 const MyOrdersPage         = lazy(() => import('./pages/marketplace/MyOrdersPage'));
 const SellerDashboardPage  = lazy(() => import('./pages/marketplace/SellerDashboardPage'));
 const AdminDashboardPage      = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminTeamPage           = lazy(() => import('./pages/admin/AdminTeamPage'));
+const AdminMarketingPage      = lazy(() => import('./pages/admin/AdminMarketingPage'));
+const AdminFinancePage        = lazy(() => import('./pages/admin/AdminFinancePage'));
 const AdminUsersPage          = lazy(() => import('./pages/admin/AdminExtraPages').then(m => ({ default: m.AdminUsersFirestorePage })));
 const AdminAnnouncementsPage  = lazy(() => import('./pages/admin/AdminSubPages').then(m => ({ default: m.AdminAnnouncementsPage })));
 const VerificationAdminPage   = lazy(() => import('./pages/admin/VerificationAdminPage'));
@@ -370,8 +374,8 @@ function SmartRoot() {
   const userProfile = useAppStore((s) => s.userProfile);
   if (loading) return <SplashScreen />;
   if (!user) return <LandingPage />;
-  // ── ADMIN AUTO-REDIRECT (opportunistic — only if profile already loaded) ──
-  if (userProfile?.isAdmin === true || userProfile?.role === 'admin') {
+  // ── STAFF/ADMIN AUTO-REDIRECT (opportunistic — only if profile already loaded) ──
+  if (isStaffMember(userProfile)) {
     return <Navigate to="/admin" replace />;
   }
   // Go straight to /feed — never block on Firestore profile loading.
@@ -379,25 +383,48 @@ function SmartRoot() {
 }
 
 export default function App() {
-  // Capture ?ref= marketing referral code on first visit so it survives navigation to /login or /signup
+  // Capture ?ref= marketing referral code and ?staffInvite= onboarding token on landing
   useEffect(() => {
     try {
-      const ref = new URLSearchParams(window.location.search).get('ref');
+      const params = new URLSearchParams(window.location.search);
+      const ref = params.get('ref');
       if (ref && ref.trim().length >= 4 && ref.trim().length <= 64) {
         localStorage.setItem('lynk_ref_code', ref.trim());
+      }
+      const staffTok = params.get('staffInvite');
+      if (staffTok && staffTok.trim().length >= 12) {
+        localStorage.setItem('lynk_staff_invite', staffTok.trim());
       }
     } catch {}
   }, []);
 
   // BLACK-SCREEN-FIX: Removed the top-level useAuth() loading gate.
-  // SECTION-2 FIX (Sep 2026 — D1): Init push notifications once user is authenticated.
-  // The service handles permission request, token registration, and Firestore save.
+  // SECTION-2 FIX (Sep 2026 — D1): Init push notifications + claim pending staff onboarding invite once authenticated.
   const { user } = useAuth();
   useEffect(() => {
     if (user) {
       initPushNotifications().catch((err) =>
         console.warn('[App] Push notification init failed (non-fatal):', err)
       );
+      const pendingStaffTok = (() => { try { return localStorage.getItem('lynk_staff_invite'); } catch { return null; } })();
+      if (pendingStaffTok) {
+        (async () => {
+          try {
+            const idTok = await user.getIdToken();
+            const api = (import.meta.env.VITE_API_BASE_URL || 'https://api.lynkapp.net/api/v1').replace(/\/$/, '');
+            const r = await fetch(`${api}/admin-team/accept-invite`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idTok}` },
+              body: JSON.stringify({ token: pendingStaffTok }),
+            });
+            if (r.ok) {
+              try { localStorage.removeItem('lynk_staff_invite'); } catch {}
+              await user.getIdToken(true);
+              window.location.href = '/admin';
+            }
+          } catch {}
+        })();
+      }
     }
   }, [user]);
 
@@ -478,8 +505,8 @@ export default function App() {
             <Route path="gaming"        element={<GamingPage />} />
             <Route path="marketplace"              element={<MarketplacePage />} />
             <Route path="marketplace/seller/:name" element={<SellerProfilePage />} />
-            <Route path="admin/kyc"                element={<AdminGuard><KYCAdminPage /></AdminGuard>} />
-            <Route path="admin/reports"            element={<AdminGuard><ReportsAdminPage /></AdminGuard>} />
+            <Route path="admin/kyc"                element={<AdminGuard section="kyc"><KYCAdminPage /></AdminGuard>} />
+            <Route path="admin/reports"            element={<AdminGuard section="reports"><ReportsAdminPage /></AdminGuard>} />
             <Route path="media"         element={<MediaHubPage />} />
             <Route path="music"         element={<MusicPage />} />
             <Route path="music/podcasts"        element={<PodcastPage />} />
@@ -523,15 +550,18 @@ export default function App() {
             <Route path="marketplace/product/:id"     element={<ProductDetailPage />} />
             <Route path="marketplace/orders"          element={<MyOrdersPage />} />
             <Route path="marketplace/seller/dashboard" element={<SellerDashboardPage />} />
-            {/* Admin home dashboard + all sub-pages */}
-            <Route path="admin"                       element={<AdminGuard><AdminDashboardPage /></AdminGuard>} />
+            {/* Admin home dashboard + scoped role sub-pages */}
+            <Route path="admin"                       element={<AdminGuard section="overview"><AdminDashboardPage /></AdminGuard>} />
+            <Route path="admin/team"                  element={<AdminGuard section="team"><AdminTeamPage /></AdminGuard>} />
+            <Route path="admin/marketing"             element={<AdminGuard section="marketing"><AdminMarketingPage /></AdminGuard>} />
+            <Route path="admin/finance"               element={<AdminGuard section="finance"><AdminFinancePage /></AdminGuard>} />
             {/* /admin/users — Firestore live version replaces hardcoded dummy data */}
-            <Route path="admin/users"                 element={<AdminGuard><AdminUsersFirestorePage /></AdminGuard>} />
-            <Route path="admin/announcements"         element={<AdminGuard><AdminAnnouncementsPage /></AdminGuard>} />
-            <Route path="admin/verification"          element={<AdminGuard><VerificationAdminPage /></AdminGuard>} />
+            <Route path="admin/users"                 element={<AdminGuard section="users"><AdminUsersFirestorePage /></AdminGuard>} />
+            <Route path="admin/announcements"         element={<AdminGuard section="announcements"><AdminAnnouncementsPage /></AdminGuard>} />
+            <Route path="admin/verification"          element={<AdminGuard section="verification"><VerificationAdminPage /></AdminGuard>} />
             {/* NEW Jun 2026: Beta feedback review + content moderation */}
-            <Route path="admin/beta-feedback"         element={<AdminGuard><AdminBetaFeedbackPage /></AdminGuard>} />
-            <Route path="admin/content"               element={<AdminGuard><AdminContentModerationPage /></AdminGuard>} />
+            <Route path="admin/beta-feedback"         element={<AdminGuard section="beta-feedback"><AdminBetaFeedbackPage /></AdminGuard>} />
+            <Route path="admin/content"               element={<AdminGuard section="content"><AdminContentModerationPage /></AdminGuard>} />
             {/* Settings sub-pages */}
             <Route path="settings/privacy"      element={<PrivacySettingsPage />} />
             <Route path="settings/security"     element={<SecuritySettingsPage />} />
@@ -677,7 +707,7 @@ export default function App() {
             {/* Unified report flow for posts/users/comments/stories */}
             <Route path="report/:type/:id"             element={<ReportPage />} />
             {/* Admin analytics — DAU/MAU, top content, reports queue */}
-            <Route path="admin/analytics"              element={<AdminGuard><AdminAnalyticsPage /></AdminGuard>} />
+            <Route path="admin/analytics"              element={<AdminGuard section="analytics"><AdminAnalyticsPage /></AdminGuard>} />
             {/* Friends contact import (was imported but had no route) */}
             <Route path="friends/import"               element={<ContactImportPage />} />
 
@@ -695,8 +725,8 @@ export default function App() {
           {/* ── LIVE STREAMING GAP FIX (Aug 2026): Wallet + Admin new routes */}
           <Route path="wallet/buy-coins"             element={<BuyCoinsPage />} />
           <Route path="wallet/connect/return"        element={<StripeConnectReturnPage />} />
-          <Route path="admin/streams"                element={<AdminGuard><AdminStreamsMonitorPage /></AdminGuard>} />
-          <Route path="admin/payouts"                element={<AdminGuard><AdminPayoutsPage /></AdminGuard>} />
+          <Route path="admin/streams"                element={<AdminGuard section="streams"><AdminStreamsMonitorPage /></AdminGuard>} />
+          <Route path="admin/payouts"                element={<AdminGuard section="payouts"><AdminPayoutsPage /></AdminGuard>} />
           <Route path="profile/setup"                element={<ProfileSetupPage />} />
           <Route path="settings/push-notifications"  element={<PushNotificationsPage />} />
             <Route path="notifications/preferences"   element={<NotifPreferencesPage />} />
