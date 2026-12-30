@@ -7,6 +7,7 @@ const express_1 = require("express");
 const crypto_1 = __importDefault(require("crypto"));
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
+const aws_sdk_1 = __importDefault(require("aws-sdk"));
 const app_1 = require("firebase-admin/app");
 const firestore_1 = require("firebase-admin/firestore");
 const auth_1 = require("firebase-admin/auth");
@@ -21,27 +22,39 @@ const ROLE_LABELS = {
     moderator: 'Trust & Safety Moderator',
     finance: 'Finance',
 };
-async function provisionImprovMxAlias(aliasPrefix, forwardTo) {
-    const apiKey = (process.env.IMPROVMX_API_KEY || '').trim();
-    const cleanAlias = aliasPrefix.toLowerCase().replace(/[^a-z0-9._-]/g, '');
-    if (!cleanAlias || !forwardTo.includes('@'))
+const MAIL_BUCKET = process.env.MAIL_INBOUND_BUCKET || 'lynkapp-mail-inbound-771844493459';
+const ALIASES_KEY = 'config/aliases.json';
+const s3Mail = new aws_sdk_1.default.S3({ region: process.env.AWS_REGION || 'us-east-1' });
+async function provisionWorkEmailAlias(aliasPrefix, forwardTo) {
+    const cleanAlias = aliasPrefix.toLowerCase().replace(/@lynkapp\.net$/i, '').replace(/[^a-z0-9._-]/g, '');
+    const cleanForward = String(forwardTo || '').trim().toLowerCase();
+    if (!cleanAlias || !cleanForward.includes('@'))
         return { status: 'skipped' };
-    if (!apiKey)
-        return { status: 'manual_setup_needed', detail: 'Add alias in ImprovMX dashboard or set IMPROVMX_API_KEY on EC2' };
+    const fullWorkEmail = `${cleanAlias}@lynkapp.net`;
     try {
-        const authHdr = Buffer.from(`api:${apiKey}`).toString('base64');
-        const res = await fetch('https://api.improvmx.com/v3/domains/lynkapp.net/aliases', {
-            method: 'POST',
-            headers: { Authorization: `Basic ${authHdr}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ alias: cleanAlias, forward: forwardTo }),
-        });
-        if (res.ok)
-            return { status: 'active' };
-        const j = await res.json().catch(() => ({}));
-        return { status: 'manual_setup_needed', detail: j?.errors?.alias?.[0] || `HTTP ${res.status}` };
+        let config = { defaultForward: '', aliases: {} };
+        try {
+            const existing = await s3Mail.getObject({ Bucket: MAIL_BUCKET, Key: ALIASES_KEY }).promise();
+            if (existing.Body)
+                config = JSON.parse(existing.Body.toString('utf8'));
+        }
+        catch (readErr) {
+            if (readErr?.code !== 'NoSuchKey')
+                console.warn('[provisionWorkEmailAlias] read warning:', readErr?.message);
+        }
+        config.aliases = config.aliases || {};
+        config.aliases[fullWorkEmail] = cleanForward;
+        await s3Mail.putObject({
+            Bucket: MAIL_BUCKET,
+            Key: ALIASES_KEY,
+            Body: JSON.stringify(config, null, 2),
+            ContentType: 'application/json',
+        }).promise();
+        return { status: 'active', detail: 'Provisioned automatically via AWS SES Mail Forwarder' };
     }
     catch (e) {
-        return { status: 'manual_setup_needed', detail: e?.message || 'ImprovMX unreachable' };
+        console.error('[provisionWorkEmailAlias] S3 error:', e?.message);
+        return { status: 'manual_setup_needed', detail: e?.message || 'Could not update AWS SES alias map' };
     }
 }
 function getFirebase() {
@@ -119,7 +132,7 @@ router.post('/invite', async (req, res) => {
         const frontendUrl = (process.env.FRONTEND_URL || 'https://lynkapp.net').replace(/\/$/, '');
         const inviteUrl = `${frontendUrl}/signup?staffInvite=${token}&email=${encodeURIComponent(email)}`;
         const aliasResult = rawWorkAlias
-            ? await provisionImprovMxAlias(rawWorkAlias, email)
+            ? await provisionWorkEmailAlias(rawWorkAlias, email)
             : { status: 'none' };
         let existingUser = null;
         try {
@@ -257,7 +270,7 @@ router.post('/provision-email', async (req, res) => {
     try {
         const { db } = getFirebase();
         const workEmail = `${rawAlias}@lynkapp.net`;
-        const aliasResult = await provisionImprovMxAlias(rawAlias, forwardTo);
+        const aliasResult = await provisionWorkEmailAlias(rawAlias, forwardTo);
         if (empId) {
             await db.collection('hrEmployees').doc(empId).set({
                 workEmail,

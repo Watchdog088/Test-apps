@@ -71,7 +71,7 @@ export function HROnboardPanel({
     <div style={{ background: '#12132a', border: '1px solid rgba(168,85,247,0.3)', borderRadius: 16, padding: 22 }}>
       <h2 style={{ margin: '0 0 6px', fontSize: 17 }}>📧 Onboard New Hire & Issue @lynkapp.net Work Email</h2>
       <p style={{ margin: '0 0 18px', fontSize: 13, color: '#94a3b8' }}>
-        Assigns a <strong style={{ color: '#e2e8f0' }}>@lynkapp.net</strong> work email alias (forwarded via ImprovMX to their personal inbox), creates their HR Employee Profile, and sends their 1-click onboarding invite.
+        Assigns an instant <strong style={{ color: '#e2e8f0' }}>@lynkapp.net</strong> work email alias (100% automatic via AWS SES Email Forwarding to their personal inbox), creates their HR Employee Profile, and sends their 1-click onboarding invite.
       </p>
       <form onSubmit={onSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 14 }}>
         <div>
@@ -117,7 +117,7 @@ export function HROnboardPanel({
             <div style={{ fontSize: 13, marginBottom: 6 }}>
               Work Email: <strong>{lastResult.workEmail}</strong>{' '}
               <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99, background: lastResult.workEmailStatus === 'active' ? '#065f46' : '#78350f', color: '#fff' }}>
-                {lastResult.workEmailStatus === 'active' ? 'Live in ImprovMX' : 'Add alias in ImprovMX (or add IMPROVMX_API_KEY on EC2 for auto-provisioning)'}
+                {lastResult.workEmailStatus === 'active' ? 'Live via AWS SES Auto-Forwarding' : 'Pending AWS SES alias sync'}
               </span>
             </div>
           )}

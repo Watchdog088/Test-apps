@@ -7,6 +7,7 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
+import AWS from 'aws-sdk';
 import { getApps, initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore as getAdminFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
@@ -23,23 +24,36 @@ const ROLE_LABELS: Record<string, string> = {
   finance: 'Finance',
 };
 
-async function provisionImprovMxAlias(aliasPrefix: string, forwardTo: string): Promise<{ status: string; detail?: string }> {
-  const apiKey = (process.env.IMPROVMX_API_KEY || '').trim();
-  const cleanAlias = aliasPrefix.toLowerCase().replace(/[^a-z0-9._-]/g, '');
-  if (!cleanAlias || !forwardTo.includes('@')) return { status: 'skipped' };
-  if (!apiKey) return { status: 'manual_setup_needed', detail: 'Add alias in ImprovMX dashboard or set IMPROVMX_API_KEY on EC2' };
+const MAIL_BUCKET = process.env.MAIL_INBOUND_BUCKET || 'lynkapp-mail-inbound-771844493459';
+const ALIASES_KEY = 'config/aliases.json';
+const s3Mail = new AWS.S3({ region: process.env.AWS_REGION || 'us-east-1' });
+
+async function provisionWorkEmailAlias(aliasPrefix: string, forwardTo: string): Promise<{ status: string; detail?: string }> {
+  const cleanAlias = aliasPrefix.toLowerCase().replace(/@lynkapp\.net$/i, '').replace(/[^a-z0-9._-]/g, '');
+  const cleanForward = String(forwardTo || '').trim().toLowerCase();
+  if (!cleanAlias || !cleanForward.includes('@')) return { status: 'skipped' };
+  const fullWorkEmail = `${cleanAlias}@lynkapp.net`;
+
   try {
-    const authHdr = Buffer.from(`api:${apiKey}`).toString('base64');
-    const res = await fetch('https://api.improvmx.com/v3/domains/lynkapp.net/aliases', {
-      method: 'POST',
-      headers: { Authorization: `Basic ${authHdr}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ alias: cleanAlias, forward: forwardTo }),
-    });
-    if (res.ok) return { status: 'active' };
-    const j: any = await res.json().catch(() => ({}));
-    return { status: 'manual_setup_needed', detail: j?.errors?.alias?.[0] || `HTTP ${res.status}` };
+    let config: { defaultForward: string; aliases: Record<string, string> } = { defaultForward: '', aliases: {} };
+    try {
+      const existing = await s3Mail.getObject({ Bucket: MAIL_BUCKET, Key: ALIASES_KEY }).promise();
+      if (existing.Body) config = JSON.parse(existing.Body.toString('utf8'));
+    } catch (readErr: any) {
+      if (readErr?.code !== 'NoSuchKey') console.warn('[provisionWorkEmailAlias] read warning:', readErr?.message);
+    }
+    config.aliases = config.aliases || {};
+    config.aliases[fullWorkEmail] = cleanForward;
+    await s3Mail.putObject({
+      Bucket: MAIL_BUCKET,
+      Key: ALIASES_KEY,
+      Body: JSON.stringify(config, null, 2),
+      ContentType: 'application/json',
+    }).promise();
+    return { status: 'active', detail: 'Provisioned automatically via AWS SES Mail Forwarder' };
   } catch (e: any) {
-    return { status: 'manual_setup_needed', detail: e?.message || 'ImprovMX unreachable' };
+    console.error('[provisionWorkEmailAlias] S3 error:', e?.message);
+    return { status: 'manual_setup_needed', detail: e?.message || 'Could not update AWS SES alias map' };
   }
 }
 
@@ -120,7 +134,7 @@ router.post('/invite', async (req: Request, res: Response) => {
     const inviteUrl = `${frontendUrl}/signup?staffInvite=${token}&email=${encodeURIComponent(email)}`;
 
     const aliasResult = rawWorkAlias
-      ? await provisionImprovMxAlias(rawWorkAlias, email)
+      ? await provisionWorkEmailAlias(rawWorkAlias, email)
       : { status: 'none' };
 
     let existingUser: any = null;
@@ -264,7 +278,7 @@ router.post('/provision-email', async (req: Request, res: Response) => {
   try {
     const { db } = getFirebase();
     const workEmail = `${rawAlias}@lynkapp.net`;
-    const aliasResult = await provisionImprovMxAlias(rawAlias, forwardTo);
+    const aliasResult = await provisionWorkEmailAlias(rawAlias, forwardTo);
     if (empId) {
       await db.collection('hrEmployees').doc(empId).set({
         workEmail,
