@@ -734,11 +734,11 @@ export function ShareSheetPage() {
 export function AdsInfoPage() {
   const nav = useNavigate();
   const faqs = [
-    { q:'Why do I see ads?', a:'Ads help keep ConnectHub free for everyone. We show sponsored content from businesses relevant to your interests.' },
+    { q:'Why do I see ads?', a:'Ads help keep LynkApp free for everyone. We show sponsored content from businesses relevant to your interests. Premium members enjoy an ad-free experience.' },
     { q:'Are ads personalised?', a:'Yes — we use your onboarding interests and in-app activity to show relevant ads. We never sell your personal data.' },
-    { q:'How do I hide an ad?', a:'Tap the ••• menu on any ad card and choose "Not interested". We\'ll show fewer ads like that one.' },
-    { q:'How do I report a bad ad?', a:'Tap ••• → Report Ad. Our team reviews all reports within 24 hours.' },
-    { q:'Can I advertise on ConnectHub?', a:'Yes! Contact us at ads@connecthub.app or visit our Creator tools to get started.' },
+    { q:'How do I hide an ad?', a:'Tap the ••• menu on any ad card and choose "Not interested", or upgrade to LynkApp Premium to remove ads.' },
+    { q:'How do I report a bad ad?', a:'Tap ••• → Report Ad. Our moderation team reviews all reports within 24 hours.' },
+    { q:'Can I advertise on LynkApp?', a:'Yes! Launch a self-serve Sponsored Campaign in our Business Ad Manager or contact ads@lynkapp.net.' },
   ];
   return (
     <div style={S.page}>
@@ -749,10 +749,13 @@ export function AdsInfoPage() {
       {/* Hero */}
       <div style={{ margin:'16px', background:'linear-gradient(135deg,rgba(99,102,241,0.15),rgba(236,72,153,0.1))', border:'1px solid rgba(99,102,241,0.2)', borderRadius:20, padding:'24px', textAlign:'center' }}>
         <div style={{ fontSize:48, marginBottom:12 }}>📢</div>
-        <div style={{ fontWeight:800, fontSize:20, color:'#f1f5f9', marginBottom:8 }}>Advertising on ConnectHub</div>
-        <div style={{ fontSize:14, color:'#94a3b8', lineHeight:1.6 }}>
+        <div style={{ fontWeight:800, fontSize:20, color:'#f1f5f9', marginBottom:8 }}>Advertising on LynkApp</div>
+        <div style={{ fontSize:14, color:'#94a3b8', lineHeight:1.6, marginBottom:16 }}>
           We believe in transparent, respectful advertising. Here's everything you need to know about how ads work on our platform.
         </div>
+        <button onClick={() => nav('/business/ads')} style={{ padding:'11px 22px', borderRadius:14, background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', color:'#fff', fontWeight:700, fontSize:13, cursor:'pointer' }}>
+          📣 Launch a Sponsored Campaign →
+        </button>
       </div>
       {/* Principles */}
       <div style={S.card}>

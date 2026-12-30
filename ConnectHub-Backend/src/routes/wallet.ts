@@ -319,6 +319,20 @@ router.post('/webhook/stripe', async (req: Request, res: Response) => {
         console.log(`[stripe-webhook] Credited ${totalCoins} coins → ${uid} (${pi.id})`);
       }
 
+      // Self-Serve Ad Campaign activation
+      if (db && pi.metadata?.type === 'ad_campaign' && pi.metadata?.campaignId) {
+        const days = Math.max(1, Number(pi.metadata.durationDays) || 7);
+        const endsAt = new Date(Date.now() + days * 86400 * 1000).toISOString();
+        await db.collection('ad_campaigns').doc(String(pi.metadata.campaignId)).set({
+          status: 'active',
+          paidAt: new Date().toISOString(),
+          stripePaymentId: pi.id,
+          endsAt,
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        console.log(`[stripe-webhook] Activated ad_campaign ${pi.metadata.campaignId} until ${endsAt}`);
+      }
+
       // Paid Marketplace listing boost fulfillment
       if (db && pi.metadata?.type === 'listing_boost' && pi.metadata?.listingId) {
         const hours = Math.max(1, Number(pi.metadata.durationHours) || 24);

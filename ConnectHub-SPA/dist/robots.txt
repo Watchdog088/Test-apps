@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /settings/
+
+Sitemap: https://lynkapp.net/sitemap.xml

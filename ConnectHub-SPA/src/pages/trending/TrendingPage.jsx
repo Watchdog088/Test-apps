@@ -12,6 +12,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchRedditTrending, fetchRedditTopics } from '../../services/reddit-service';
 import { MUSIC_STATIONS, getYouTubeEmbedUrl } from '../../services/youtube-music-service';
+import AdUnit from '../../components/ads/AdUnit';
+import useAppStore from '@store/useAppStore';
 
 const TABS = ['All', 'Music', 'Videos', 'News', 'Sports', 'Tech'];
 
@@ -24,6 +26,7 @@ const STATIC_CREATORS = [
 
 export default function TrendingPage() {
   const navigate  = useNavigate();
+  const userProfile = useAppStore(s => s.userProfile);
   const [tab, setTab]               = useState('All');
   const [following, setFollowing]   = useState({});
   const [trending, setTrending]     = useState([]);
@@ -93,6 +96,9 @@ export default function TrendingPage() {
           <div key={t} style={{ padding:'10px 16px', fontSize:'13px', fontWeight:tab===t?700:500, color:tab===t?'#6366f1':'#64748b', borderBottom:tab===t?'2px solid #6366f1':'2px solid transparent', cursor:'pointer', whiteSpace:'nowrap' }} onClick={() => setTab(t)}>{t}</div>
         ))}
       </div>
+
+      {/* Sponsored / AdSense Banner (hidden automatically for Premium users) */}
+      <AdUnit type="banner" placement="trending-top" userProfile={userProfile} />
 
       {/* YouTube Music Stations Panel */}
       {showMusicPlayer && (

@@ -870,6 +870,15 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    match /ad_campaigns/{campaignId} {
+      allow read: if isAuth();
+      allow create: if isAuth() && request.resource.data.get('ownerId', '') == request.auth.uid;
+      allow update: if isAdmin()
+        || (isAuth() && resource.data.get('ownerId', '') == request.auth.uid)
+        || (isAuth() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['impressions', 'clicks', 'lastServedAt']));
+      allow delete: if isAdmin() || (isAuth() && resource.data.get('ownerId', '') == request.auth.uid);
+    }
+
     match /marketplace_reviews/{reviewId} {
       allow read: if isAuth();
       allow create: if isAuth();

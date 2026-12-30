@@ -47,6 +47,7 @@ import { useAuth } from '@hooks/useAuth';
 import useAppStore from '@store/useAppStore';
 // pendingPost: optimistic post set by CreatePostPage before nav(-1)
 import { PostSkeleton } from '@components/common/SkeletonLoader';
+import AdUnit from '@components/ads/AdUnit';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const QUOTE_GRADIENTS = [
@@ -891,6 +892,9 @@ export default function FeedPage() {
         items.push({ type:'welcome', key:'welcome-card' });
       }
       items.push({ type:'post', data:post, key:`post-${post.id}` });
+      if ((idx+1) % 6 === 0) {
+        items.push({ type:'ad', key:`ad-${idx}` });
+      }
       if ((idx+1) % 10 === 0) {
         items.push({ type:'suggested', key:`suggested-${idx}` });
       }
@@ -976,16 +980,8 @@ export default function FeedPage() {
         </div>
       )}
 
-      {/* Ads Info Banner */}
-      <div style={{ margin:'8px 16px', background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.07)', borderRadius:12, padding:'10px 14px', display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ fontSize:20 }}>📢</span>
-        <div style={{ flex:1 }}>
-          <div style={{ fontSize:12, color:'#64748b' }}>Sponsored content will appear between posts</div>
-        </div>
-        <button onClick={()=>navigate('/ads/info')} style={{ background:'rgba(99,102,241,0.2)', border:'1px solid rgba(99,102,241,0.3)', borderRadius:8, padding:'5px 10px', color:'#818cf8', fontSize:11, cursor:'pointer' }}>
-          Learn more
-        </button>
-      </div>
+      {/* Live Sponsored Campaign / Google AdSense / House Ad banner (hidden for Premium) */}
+      <AdUnit type="banner" placement="feed-top" userProfile={userProfile} />
 
       {/* Main feed */}
       {loading ? (
@@ -1004,6 +1000,7 @@ export default function FeedPage() {
         <>
           {feedItems.map(item => {
             if (item.type==='welcome') return <WelcomeCard key={item.key} user={user} navigate={navigate} />;
+            if (item.type==='ad') return <AdUnit key={item.key} type="banner" placement="feed-in-stream" userProfile={userProfile} />;
             if (item.type==='suggested') return <SuggestedUsersWidget key={item.key} navigate={navigate} showToast={showToast} realUsers={realUsers} />;
             return (
               <PostCard key={item.key} post={item.data} user={user}

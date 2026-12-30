@@ -153,7 +153,8 @@ export default function LoginPage() {
         /* ── FIX-08: Send email verification ── */
         try { await sendEmailVerification(cred.user); } catch {}
 
-        /* ── Create Firestore profile ── */
+        /* ── Create Firestore profile (including referralCode + captured ?ref= attribution) ── */
+        const refCode = (() => { try { return localStorage.getItem('lynk_ref_code') || ''; } catch { return ''; } })();
         await setDoc(doc(db, 'users', cred.user.uid), {
           uid: cred.user.uid,
           displayName: chosenName,
@@ -169,9 +170,13 @@ export default function LoginPage() {
           isVerified: false,
           emailVerified: false,
           onboardingComplete: false,
+          referralCode: cred.user.uid.slice(0, 8),
+          referralCount: 0,
+          ...(refCode ? { referredByCode: refCode } : {}),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         }).catch(() => {});
+        try { localStorage.removeItem('lynk_ref_code'); } catch {}
 
         navigate('/verify-email', { replace: true });
       }

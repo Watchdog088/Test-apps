@@ -16,33 +16,75 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import adService, { HOUSE_ADS } from '@services/ad-service';
+import { Capacitor } from '@capacitor/core';
+import { collection, doc, getDocs, updateDoc, query, where, limit, increment, serverTimestamp } from 'firebase/firestore';
+import { db } from '@fb/config';
+import adService from '@services/ad-service';
 
-// ─────────────────────────────────────────────────────────────
-// Banner / Rectangle Ad (inline in feed or sidebar)
-// ─────────────────────────────────────────────────────────────
+let _cachedCampaigns = null;
+let _cacheTs = 0;
+async function fetchActiveCampaigns() {
+  if (_cachedCampaigns && Date.now() - _cacheTs < 60000) return _cachedCampaigns;
+  if (!db) return [];
+  try {
+    const snap = await getDocs(query(collection(db, 'ad_campaigns'), where('status', '==', 'active'), limit(15)));
+    const now = Date.now();
+    _cachedCampaigns = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => !c.endsAt || new Date(c.endsAt).getTime() > now);
+    _cacheTs = Date.now();
+    return _cachedCampaigns;
+  } catch { return []; }
+}
+
+// Banner Ad: 1) Active Paid Sponsored Campaign (Web + iOS + Android) -> 2) Google AdSense (Web only) -> 3) House Ad
 function BannerAd({ placement, userProfile, style: extraStyle }) {
   const navigate      = useNavigate();
   const adRef         = useRef(null);
+  const trackedRef    = useRef(false);
   const [houseAd]     = useState(() => adService.nextHouseAd('banner'));
+  const [campaign, setCampaign] = useState(null);
   const [adsenseLoaded, setAdsenseLoaded] = useState(false);
 
+  const isNative = Capacitor.isNativePlatform();
   const adsensePublisherId = import.meta.env.VITE_ADSENSE_PUBLISHER_ID || '';
-  const adsenseValid = adsensePublisherId && !adsensePublisherId.includes('MISSING') && adsensePublisherId.startsWith('ca-pub-');
+  const adsenseValid = !isNative && Boolean(adsensePublisherId && adsensePublisherId.startsWith('ca-pub-'));
 
   useEffect(() => {
-    // Try to push AdSense unit — only if we have a real publisher ID
-    if (!adsenseValid) return;
-    try {
-      if (window.adsbygoogle && adRef.current) {
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
-        setAdsenseLoaded(true);
+    let cancelled = false;
+    if (adService.shouldShowAds(userProfile) === false) return;
+    fetchActiveCampaigns().then((list) => {
+      if (cancelled) return;
+      const matching = list.filter(c => !c.placement || c.placement === 'all' || String(placement || '').includes(c.placement));
+      if (matching.length) {
+        const picked = matching[Math.floor(Math.random() * matching.length)];
+        setCampaign(picked);
+        if (!trackedRef.current && db) {
+          trackedRef.current = true;
+          updateDoc(doc(db, 'ad_campaigns', picked.id), { impressions: increment(1), lastServedAt: serverTimestamp() }).catch(() => {});
+        }
+        return;
       }
-    } catch (_) {}
-    adService.recordBannerImpression();
-  }, [adsenseValid]);
+      if (adsenseValid) {
+        try {
+          if (window.adsbygoogle && adRef.current) {
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+            setAdsenseLoaded(true);
+          }
+        } catch (_) {}
+      }
+      adService.recordBannerImpression();
+    });
+    return () => { cancelled = true; };
+  }, [adsenseValid, placement, userProfile]);
 
   if (adService.shouldShowAds(userProfile) === false) return null;
+
+  const handleCampaignClick = () => {
+    if (!campaign) return;
+    if (db) updateDoc(doc(db, 'ad_campaigns', campaign.id), { clicks: increment(1) }).catch(() => {});
+    const target = campaign.ctaUrl || '/business/ads';
+    if (target.startsWith('/')) navigate(target);
+    else window.open(target, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <div style={{
@@ -51,21 +93,40 @@ function BannerAd({ placement, userProfile, style: extraStyle }) {
       ...extraStyle,
     }} data-ad-placement={placement}>
 
-      {/* Real AdSense slot (shown when SDK loaded) */}
-      {adsenseLoaded && (
+      {/* 1. Active Paid Sponsored Campaign (Works on Web, iOS & Android) */}
+      {campaign && (
+        <div onClick={handleCampaignClick} style={{
+          background: 'linear-gradient(135deg,#1e1b4b,#312e81)',
+          padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', minHeight: 74,
+        }}>
+          {campaign.imageUrl && (
+            <img src={campaign.imageUrl} alt={campaign.headline} style={{ width: 54, height: 54, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
+          )}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: 14, color: '#fff', marginBottom: 2 }}>{campaign.headline}</div>
+            <div style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.35 }}>{campaign.body}</div>
+          </div>
+          <button style={{ flexShrink: 0, padding: '7px 14px', borderRadius: 20, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+            {campaign.ctaText || 'Learn More'}
+          </button>
+        </div>
+      )}
+
+      {/* 2. Real AdSense slot (Web only) */}
+      {!campaign && adsenseLoaded && (
         <ins
           ref={adRef}
           className="adsbygoogle"
           style={{ display: 'block', minHeight: 80 }}
-          data-ad-client={import.meta.env.VITE_ADSENSE_PUBLISHER_ID || 'ca-pub-REPLACE'}
-          data-ad-slot={import.meta.env.VITE_ADSENSE_BANNER_SLOT   || '0000000000'}
+          data-ad-client={adsensePublisherId}
+          data-ad-slot={import.meta.env.VITE_ADSENSE_BANNER_SLOT || ''}
           data-ad-format="auto"
           data-full-width-responsive="true"
         />
       )}
 
-      {/* House Ad fallback (always visible in dev / when AdSense not loaded) */}
-      {!adsenseLoaded && houseAd && (
+      {/* 3. House Ad fallback */}
+      {!campaign && !adsenseLoaded && houseAd && (
         <div
           onClick={() => navigate(houseAd.ctaPath)}
           style={{
@@ -80,31 +141,19 @@ function BannerAd({ placement, userProfile, style: extraStyle }) {
           }}
         >
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 800, fontSize: 14, color: 'white', marginBottom: 2 }}>
-              {houseAd.headline}
-            </div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', lineHeight: 1.3 }}>
-              {houseAd.sub}
-            </div>
+            <div style={{ fontWeight: 800, fontSize: 14, color: 'white', marginBottom: 2 }}>{houseAd.headline}</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)', lineHeight: 1.3 }}>{houseAd.sub}</div>
           </div>
-          <button style={{
-            flexShrink: 0, padding: '7px 14px', borderRadius: 20,
-            background: 'rgba(255,255,255,0.25)', border: '1.5px solid rgba(255,255,255,0.6)',
-            color: 'white', fontWeight: 700, fontSize: 12, cursor: 'pointer',
-            backdropFilter: 'blur(4px)',
-          }}>
+          <button style={{ flexShrink: 0, padding: '7px 14px', borderRadius: 20, background: 'rgba(255,255,255,0.25)', border: '1.5px solid rgba(255,255,255,0.6)', color: 'white', fontWeight: 700, fontSize: 12, cursor: 'pointer', backdropFilter: 'blur(4px)' }}>
             {houseAd.cta}
           </button>
         </div>
       )}
 
-      {/* "Advertisement" label */}
-      <div style={{
-        textAlign: 'center', padding: '2px 0', fontSize: 9,
-        color: 'rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.4)',
-        letterSpacing: '0.08em', textTransform: 'uppercase',
-      }}>
-        Advertisement
+      {/* Sponsored / About Ads footer */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '3px 12px', fontSize: 9, color: 'rgba(255,255,255,0.38)', background: 'rgba(0,0,0,0.45)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+        <span>{campaign ? 'Sponsored' : 'Advertisement'}</span>
+        <span onClick={() => navigate('/ads/info')} style={{ cursor: 'pointer', textDecoration: 'underline' }}>Advertise / Why this ad?</span>
       </div>
     </div>
   );
@@ -232,7 +281,7 @@ function RewardedAd({ onReward, onClose, userProfile }) {
           <div style={{ fontSize: 52, marginBottom: 16 }}>🎬</div>
           <div style={{ fontWeight: 800, fontSize: 22, color: '#f1f5f9', marginBottom: 10 }}>Watch & Earn</div>
           <div style={{ color: '#94a3b8', fontSize: 14, marginBottom: 28, lineHeight: 1.5 }}>
-            Watch a short 10-second ad to earn <strong style={{ color: '#f59e0b' }}>50 ConnectHub Coins</strong>!
+            Watch a short 10-second ad to earn <strong style={{ color: '#f59e0b' }}>50 LynkApp Coins</strong>!
           </div>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
             <button onClick={onClose} style={{ padding: '12px 24px', borderRadius: 14, background: '#1e293b', border: 'none', color: '#94a3b8', fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>

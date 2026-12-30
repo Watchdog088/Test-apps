@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@fb/config';
 
 const S = {
   wrap: { minHeight:'100dvh', background:'linear-gradient(135deg,#0a0a18 0%,#1a0a2e 100%)', display:'flex', alignItems:'center', justifyContent:'center', padding:'24px' },
@@ -41,7 +43,27 @@ export default function SignupPage() {
     try {
       const auth = getAuth();
       const { user } = await createUserWithEmailAndPassword(auth, form.email.trim(), form.password);
-      await updateProfile(user, { displayName: `${form.firstName.trim()} ${form.lastName.trim()}`.trim() });
+      const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
+      await updateProfile(user, { displayName: fullName });
+      const refCode = (() => { try { return localStorage.getItem('lynk_ref_code') || ''; } catch { return ''; } })();
+      if (db) {
+        await setDoc(doc(db, 'users', user.uid), {
+          uid: user.uid,
+          displayName: fullName,
+          email: user.email,
+          photoURL: null,
+          bio: '',
+          postsCount: 0, followersCount: 0, followingCount: 0,
+          following: [], followers: [], interests: [],
+          isVerified: false, emailVerified: false, onboardingComplete: false,
+          referralCode: user.uid.slice(0, 8),
+          referralCount: 0,
+          ...(refCode ? { referredByCode: refCode } : {}),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }, { merge: true }).catch(() => {});
+        try { localStorage.removeItem('lynk_ref_code'); } catch {}
+      }
       await sendEmailVerification(user);
       navigate('/verify-email');
     } catch (err) {

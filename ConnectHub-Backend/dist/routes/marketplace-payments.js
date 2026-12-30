@@ -230,7 +230,22 @@ router.post('/webhook', async (req, res) => {
         case 'payment_intent.succeeded': {
             const pi = event.data.object;
             console.log(`[Stripe] PaymentIntent succeeded: ${pi.id} $${pi.amount / 100}`);
-            if (pi.metadata?.type === 'listing_boost' && pi.metadata?.listingId) {
+            if (pi.metadata?.type === 'ad_campaign' && pi.metadata?.campaignId) {
+                const db = getFirestore();
+                if (db) {
+                    const days = Math.max(1, Number(pi.metadata.durationDays) || 7);
+                    const endsAt = new Date(Date.now() + days * 86400 * 1000).toISOString();
+                    await db.collection('ad_campaigns').doc(String(pi.metadata.campaignId)).set({
+                        status: 'active',
+                        paidAt: new Date().toISOString(),
+                        stripePaymentId: pi.id,
+                        endsAt,
+                        updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                    }, { merge: true });
+                    console.log(`[Stripe] Activated ad_campaign ${pi.metadata.campaignId} until ${endsAt}`);
+                }
+            }
+            else if (pi.metadata?.type === 'listing_boost' && pi.metadata?.listingId) {
                 const db = getFirestore();
                 if (db) {
                     const hours = Math.max(1, Number(pi.metadata.durationHours) || 24);

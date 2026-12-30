@@ -109,6 +109,7 @@ const AdminPayoutsPage        = lazy(() => import('./pages/admin/AdminPayoutsPag
 const BuyCoinsPage            = lazy(() => import('./pages/wallet/BuyCoinsPage'));
 const StripeConnectReturnPage = lazy(() => import('./pages/wallet/StripeConnectReturnPage'));
 const CreateListingPage       = lazy(() => import('./pages/marketplace/CreateListingPage'));
+const BusinessAdsPage         = lazy(() => import('./pages/business/BusinessAdsPage'));
 const PhoneAuthPage           = lazy(() => import('./pages/auth/PhoneAuthPage'));
 const CreatorEarningsPage     = lazy(() => import('./pages/creator/CreatorExtraPages').then(m => ({ default: m.CreatorEarningsPage })));
 const CreatorContentPage      = lazy(() => import('./pages/creator/CreatorExtraPages').then(m => ({ default: m.CreatorContentPage })));
@@ -378,6 +379,16 @@ function SmartRoot() {
 }
 
 export default function App() {
+  // Capture ?ref= marketing referral code on first visit so it survives navigation to /login or /signup
+  useEffect(() => {
+    try {
+      const ref = new URLSearchParams(window.location.search).get('ref');
+      if (ref && ref.trim().length >= 4 && ref.trim().length <= 64) {
+        localStorage.setItem('lynk_ref_code', ref.trim());
+      }
+    } catch {}
+  }, []);
+
   // BLACK-SCREEN-FIX: Removed the top-level useAuth() loading gate.
   // SECTION-2 FIX (Sep 2026 — D1): Init push notifications once user is authenticated.
   // The service handles permission request, token registration, and Firestore save.
@@ -541,6 +552,7 @@ export default function App() {
             <Route path="creator/content"       element={<CreatorContentPage />} />
             {/* Business analytics */}
             <Route path="business/analytics"    element={<BusinessAnalyticsPage />} />
+            <Route path="business/ads"          element={<BusinessAdsPage />} />
             {/* Gaming sub-pages */}
             <Route path="gaming/library"        element={<GamingLibraryPage />} />
             <Route path="gaming/leaderboard"    element={<GamingLeaderboardPage />} />

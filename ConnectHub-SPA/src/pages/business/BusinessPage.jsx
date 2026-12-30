@@ -14,8 +14,9 @@ export default function BusinessPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {[
           { icon: '📊', label: 'Analytics', sub: 'Track your audience & reach', path: '/business/analytics' },
+          { icon: '📣', label: 'Ad Manager & Promotions', sub: 'Launch sponsored campaigns & track clicks', path: '/business/ads' },
           { icon: '🛍️', label: 'Marketplace', sub: 'Sell products & services', path: '/marketplace' },
-          { icon: '📣', label: 'Promotions', sub: 'Boost your posts & reach', path: '/feed' },
+          { icon: '🎉', label: 'Referral Program', sub: 'Invite friends & earn Ambassador badges', path: '/invite' },
         ].map(item => (
           <button key={item.path} onClick={() => nav(item.path)}
             style={{

@@ -664,6 +664,68 @@ exports.onDatingMessageCreate = functions.firestore
     return null;
   });
 
+// ─── 11. onUserCreateReferral — credit referrer on new signup with ?ref= code ──
+exports.onUserCreateReferral = functions.firestore
+  .document('users/{newUid}')
+  .onCreate(async (snap, context) => {
+    const newUser = snap.data();
+    const newUid = context.params.newUid;
+    if (!newUser || !newUser.referredByCode) return null;
+
+    const code = String(newUser.referredByCode).trim();
+    if (!code || code === newUid.slice(0, 8)) return null;
+
+    // Resolve referrer by referralCode field OR UID prefix
+    let referrerDoc = null;
+    const byCode = await db.collection('users').where('referralCode', '==', code).limit(1).get();
+    if (!byCode.empty) {
+      referrerDoc = byCode.docs[0];
+    } else {
+      const byRange = await db.collection('users')
+        .where(admin.firestore.FieldPath.documentId(), '>=', code)
+        .where(admin.firestore.FieldPath.documentId(), '<=', code + '\uf8ff')
+        .limit(1)
+        .get();
+      if (!byRange.empty) referrerDoc = byRange.docs[0];
+    }
+
+    if (!referrerDoc || referrerDoc.id === newUid) return null;
+
+    const referrerUid = referrerDoc.id;
+    const prevCount = Number(referrerDoc.data()?.referralCount || 0);
+    const nextCount = prevCount + 1;
+    const badgesToAdd = [];
+    if (nextCount >= 1) badgesToAdd.push('Early Adopter');
+    if (nextCount >= 3) badgesToAdd.push('Beta Pioneer');
+    if (nextCount >= 10) badgesToAdd.push('Ambassador');
+
+    await referrerDoc.ref.set({
+      referralCount: admin.firestore.FieldValue.increment(1),
+      ...(badgesToAdd.length ? { badges: admin.firestore.FieldValue.arrayUnion(...badgesToAdd) } : {}),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    const joinerName = newUser.displayName || 'A friend';
+    const title = '🎉 New Referral Joined!';
+    const body = `${joinerName} joined LynkApp using your invite link (${nextCount} total referrals)!`;
+
+    await Promise.all([
+      createInAppNotification({
+        recipientId: referrerUid,
+        senderId: newUid,
+        type: 'referral',
+        title,
+        body,
+        data: { type: 'referral', referredUid: newUid, referralCount: nextCount, url: '/invite' },
+      }),
+      sendOneSignalPush({ userIds: [referrerUid], title, body, data: { type: 'referral', url: '/invite' } }),
+      sendFcmPushToUser(referrerUid, title, body, { type: 'referral', url: '/invite' }),
+    ]);
+
+    console.log(`[onUserCreateReferral] Credited referral to ${referrerUid} (count=${nextCount}) for ${newUid}`);
+    return null;
+  });
+
 // ─── Keep any previously defined functions below this line ────────────────────
 // (admin role setter, etc.)
 try {
