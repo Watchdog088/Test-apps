@@ -1,7 +1,7 @@
 // ReportsAdminPage.jsx — Sprint 21: /admin/reports moderation queue
 // Protected by AdminGuard (isAdmin: true in Firestore user doc required)
 import React, { useState, useEffect } from 'react';
-import { collection, getDocs, doc, updateDoc, deleteDoc, orderBy, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 
 const SEVERITY = { spam: '🟡', prohibited: '🔴', misleading: '🟠', counterfeit: '🔴', offensive: '🟠', other: '⚪' };
@@ -27,30 +27,67 @@ function timeAgo(date) {
 
 export default function ReportsAdminPage() {
   const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('pending');
   const [selected, setSelected] = useState(null);
   const [toast, setToast] = useState(null);
-  const [stats, setStats] = useState({ pending: 3, resolved: 1, dismissed: 1, total: 5 });
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
   };
 
-  const handleAction = (id, action) => {
-    setReports(prev => prev.map(r => r.id === id ? { ...r, status: action } : r));
-    setStats(prev => {
-      const report = reports.find(r => r.id === id);
-      const oldStatus = report?.status;
+  useEffect(() => {
+    if (!db) { setLoading(false); return; }
+    let r1 = [];
+    let r2 = [];
+    const merge = () => {
+      const all = [...r1, ...r2].sort((a, b) => (b.reportedAt?.getTime?.() || 0) - (a.reportedAt?.getTime?.() || 0));
+      setReports(all);
+      setLoading(false);
+    };
+    const normalize = (col) => (d) => {
+      const data = d.data() || {};
+      const dt = data.createdAt?.toDate ? data.createdAt.toDate() : (data.reportedAt?.toDate ? data.reportedAt.toDate() : new Date());
       return {
-        ...prev,
-        [oldStatus]: Math.max(0, prev[oldStatus] - 1),
-        [action]: (prev[action] || 0) + 1,
+        id: d.id,
+        _col: col,
+        listingId: data.listingId || data.targetId || d.id,
+        listingTitle: data.listingTitle || data.targetTitle || data.type || 'Reported Item',
+        reportType: data.reportType || data.category || data.reason || 'other',
+        details: data.details || data.description || data.reason || 'No details provided',
+        reportedBy: data.reporterName || data.reportedBy || data.reporterId || 'Member',
+        reportedAt: dt,
+        status: data.status || 'pending',
+        listingUrl: data.listingId ? `/marketplace/product/${data.listingId}` : '/marketplace',
       };
-    });
-    setSelected(null);
-    if (action === 'resolved') showToast('✅ Listing removed and seller notified');
-    else showToast('✋ Report dismissed — listing remains active');
+    };
+    const u1 = onSnapshot(collection(db, 'reports'), (s) => { r1 = s.docs.map(normalize('reports')); merge(); }, () => { setLoading(false); });
+    const u2 = onSnapshot(collection(db, 'marketplace_reports'), (s) => { r2 = s.docs.map(normalize('marketplace_reports')); merge(); }, () => {});
+    return () => { u1(); u2(); };
+  }, []);
+
+  const stats = {
+    total: reports.length,
+    pending: reports.filter(r => r.status === 'pending').length,
+    resolved: reports.filter(r => r.status === 'resolved' || r.status === 'actioned').length,
+    dismissed: reports.filter(r => r.status === 'dismissed').length,
+  };
+
+  const handleAction = async (id, action) => {
+    const item = reports.find(r => r.id === id);
+    if (!item || !db) return;
+    try {
+      await updateDoc(doc(db, item._col || 'reports', id), {
+        status: action,
+        resolvedAt: serverTimestamp(),
+      });
+      setSelected(null);
+      if (action === 'resolved') showToast('✅ Report resolved and actioned');
+      else showToast('✋ Report dismissed');
+    } catch (err) {
+      showToast(`❌ Failed to update report: ${err?.message || 'error'}`, 'error');
+    }
   };
 
   const filtered = reports.filter(r => filter === 'all' ? true : r.status === filter);

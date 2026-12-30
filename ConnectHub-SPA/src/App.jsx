@@ -100,7 +100,7 @@ const ProductDetailPage    = lazy(() => import('./pages/marketplace/ProductDetai
 const MyOrdersPage         = lazy(() => import('./pages/marketplace/MyOrdersPage'));
 const SellerDashboardPage  = lazy(() => import('./pages/marketplace/SellerDashboardPage'));
 const AdminDashboardPage      = lazy(() => import('./pages/admin/AdminDashboardPage'));
-const AdminUsersPage          = lazy(() => import('./pages/admin/AdminSubPages').then(m => ({ default: m.AdminUsersPage })));
+const AdminUsersPage          = lazy(() => import('./pages/admin/AdminExtraPages').then(m => ({ default: m.AdminUsersFirestorePage })));
 const AdminAnnouncementsPage  = lazy(() => import('./pages/admin/AdminSubPages').then(m => ({ default: m.AdminAnnouncementsPage })));
 const VerificationAdminPage   = lazy(() => import('./pages/admin/VerificationAdminPage'));
 // ── LIVE STREAMING GAP FIX (Aug 2026): New admin + wallet + auth pages

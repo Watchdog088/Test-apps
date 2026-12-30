@@ -13,17 +13,15 @@ export default function AdminStreamsMonitorPage() {
   const [toast, setToast]       = useState('');
 
   useEffect(() => {
-    let q;
-    if (filter === 'active') {
-      q = query(collection(db, 'streams'), where('status', '==', 'active'), orderBy('startedAt', 'desc'));
-    } else if (filter === 'ended') {
-      q = query(collection(db, 'streams'), where('status', '==', 'ended'), orderBy('startedAt', 'desc'));
-    } else {
-      q = query(collection(db, 'streams'), orderBy('startedAt', 'desc'));
-    }
-
+    const q = query(collection(db, 'streams'), orderBy('startedAt', 'desc'));
     const unsub = onSnapshot(q, snap => {
-      setStreams(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const filtered = filter === 'active'
+        ? all.filter(st => st.status === 'live' || st.status === 'active')
+        : filter === 'ended'
+          ? all.filter(st => st.status === 'ended')
+          : all;
+      setStreams(filtered);
       setLoading(false);
     }, () => setLoading(false));
     return unsub;
@@ -96,7 +94,7 @@ export default function AdminStreamsMonitorPage() {
              onClick={() => setSelected(selected?.id === stream.id ? null : stream)}>
           <div style={s.row}>
             <div style={{ fontWeight: 700 }}>{stream.title || 'Untitled Stream'}</div>
-            <span style={stream.status === 'active' ? s.live : s.ended}>{stream.status?.toUpperCase()}</span>
+            <span style={(stream.status === 'live' || stream.status === 'active') ? s.live : s.ended}>{stream.status?.toUpperCase()}</span>
           </div>
           <div style={s.row}>
             <span style={{ color: '#94a3b8', fontSize: '13px' }}>👤 {stream.userName || stream.uid?.slice(0, 8)}</span>
@@ -113,7 +111,7 @@ export default function AdminStreamsMonitorPage() {
               <div style={{ color: '#64748b', fontSize: '12px', marginTop: '8px', fontFamily: 'monospace' }}>
                 ID: {stream.id} | Mux: {stream.muxStreamId || 'N/A'}
               </div>
-              {stream.status === 'active' && (
+              {(stream.status === 'live' || stream.status === 'active') && (
                 <button style={s.forceBtn} onClick={() => forceEnd(stream)}>
                   ⛔ Force End Stream
                 </button>

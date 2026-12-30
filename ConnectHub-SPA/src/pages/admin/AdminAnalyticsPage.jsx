@@ -2,7 +2,7 @@
 // Feature #9: 60-second auto-refresh for live beta metrics
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, getCountFromServer, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 
 const S = {
@@ -35,48 +35,73 @@ export default function AdminAnalyticsPage() {
   const loadMetrics = useCallback(async () => {
     setRefreshing(true);
     try {
-      // Fetch real counts from Firestore
-      const [usersSnap, postsSnap, storiesSnap, reportsSnap, liveSnap] = await Promise.all([
+      // Fetch 100% real counts from Firestore (consistent with AdminDashboardPage)
+      const [
+        usersCountSnap, usersSnap, postsSnap, storiesSnap, reportsSnap, streamsSnap,
+        feedbackSnap, matchesSnap, convsSnap, ordersSnap, adsSnap, errorsSnap,
+      ] = await Promise.all([
+        getCountFromServer(collection(db, 'users')),
         getDocs(query(collection(db, 'users'), limit(1000))),
         getDocs(query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(500))),
-        getDocs(query(collection(db, 'stories'), where('expiresAt', '>', new Date()), limit(200))),
-        getDocs(query(collection(db, 'reports'), where('status', '==', 'pending'), limit(100))),
-        getDocs(query(collection(db, 'streams'), where('status', '==', 'live'), limit(50))),
+        getDocs(query(collection(db, 'stories'), limit(200))),
+        getCountFromServer(query(collection(db, 'reports'), where('status', '==', 'pending'))),
+        getDocs(query(collection(db, 'streams'), limit(100))),
+        getCountFromServer(collection(db, 'betaFeedback')),
+        getCountFromServer(collection(db, 'matches')),
+        getCountFromServer(collection(db, 'conversations')),
+        getCountFromServer(collection(db, 'marketplace_orders')),
+        getCountFromServer(query(collection(db, 'ad_campaigns'), where('status', '==', 'active'))),
+        getCountFromServer(collection(db, 'errorLogs')).catch(() => ({ data: () => ({ count: 0 }) })),
       ]);
 
       const now = Date.now();
       const oneDayAgo = now - 86400000;
+      const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
 
-      // Active users in last 24h (based on lastSeen field)
       let dau = 0;
+      let newUsers24h = 0;
       usersSnap.docs.forEach(d => {
-        const ls = d.data().lastSeen?.toMillis?.() || 0;
-        if (ls > oneDayAgo) dau++;
+        const u = d.data() || {};
+        const ca = u.createdAt?.toMillis?.() || (u.createdAt ? new Date(u.createdAt).getTime() : 0);
+        const ls = u.lastSeen?.toMillis?.() || u.updatedAt?.toMillis?.() || ca;
+        if (ca >= todayStart.getTime()) newUsers24h++;
+        if (ls >= oneDayAgo) dau++;
       });
 
-      // Posts in last 24h
       let postsToday = 0;
       postsSnap.docs.forEach(d => {
         const ca = d.data().createdAt?.toMillis?.() || 0;
-        if (ca > oneDayAgo) postsToday++;
+        if (ca >= oneDayAgo) postsToday++;
       });
 
+      const activeStories = storiesSnap.docs.filter(d => {
+        const exp = d.data()?.expiresAt?.toMillis?.() || (d.data()?.expiresAt ? new Date(d.data().expiresAt).getTime() : 0);
+        return !exp || exp > now;
+      }).length;
+
+      const liveNow = streamsSnap.docs.filter(d => {
+        const st = d.data()?.status;
+        return st === 'live' || st === 'active';
+      }).length;
+
+      const totalUsers = usersCountSnap.data().count;
+      const activeRate = totalUsers > 0 ? Math.round((dau / totalUsers) * 100) : 0;
+
       setMetrics({
-        totalUsers: usersSnap.size,
+        totalUsers,
         dau,
         postsToday,
-        activeStories: storiesSnap.size,
-        pendingReports: reportsSnap.size,
-        liveNow: liveSnap.size,
-        // Derived / mock-enhanced metrics
-        newUsers24h: Math.max(1, Math.floor(dau * 0.12)),
-        avgSessionMin: (3 + Math.random() * 4).toFixed(1),
-        retentionD1: (55 + Math.random() * 20).toFixed(0),
-        crashRate: (0.1 + Math.random() * 0.4).toFixed(2),
-        feedbackSubmitted: Math.floor(Math.random() * 8) + 1,
-        matchesCreated: Math.floor(Math.random() * 40) + 5,
-        messagesSent: Math.floor(Math.random() * 300) + 50,
-        marketplaceOrders: Math.floor(Math.random() * 12),
+        activeStories,
+        pendingReports: reportsSnap.data().count,
+        liveNow,
+        newUsers24h,
+        activeAdCampaigns: adsSnap.data().count,
+        retentionD1: activeRate,
+        crashRate: errorsSnap.data().count,
+        feedbackSubmitted: feedbackSnap.data().count,
+        matchesCreated: matchesSnap.data().count,
+        messagesSent: convsSnap.data().count,
+        marketplaceOrders: ordersSnap.data().count,
       });
       setLastRefresh(new Date());
       setCountdown(60);
@@ -163,10 +188,10 @@ export default function AdminAnalyticsPage() {
           <div style={S.section}>
             <div style={S.sectionHeader}>⚡ Engagement</div>
             {[
-              ['Avg Session Length', `${metrics.avgSessionMin} min`],
-              ['D1 Retention', `${metrics.retentionD1}%`],
+              ['Active Ad Campaigns', fmt(metrics.activeAdCampaigns)],
+              ['24h Active Rate', `${metrics.retentionD1}%`],
               ['Beta Feedback Submitted', fmt(metrics.feedbackSubmitted)],
-              ['Messages Sent (24h)', fmt(metrics.messagesSent)],
+              ['Active Conversations', fmt(metrics.messagesSent)],
               ['Dating Matches Created', fmt(metrics.matchesCreated)],
               ['Marketplace Orders', fmt(metrics.marketplaceOrders)],
             ].map(([label, value]) => (
@@ -181,10 +206,10 @@ export default function AdminAnalyticsPage() {
           <div style={S.section}>
             <div style={S.sectionHeader}>🛡 Stability</div>
             {[
-              ['Crash Rate', `${metrics.crashRate}%`],
-              ['Error Boundary Triggers', '0'],
-              ['API Error Rate', '< 1%'],
-              ['Avg Load Time', '1.2 s'],
+              ['Logged Client Errors', fmt(metrics.crashRate)],
+              ['Active Live Streams', fmt(metrics.liveNow)],
+              ['Pending Moderation Reports', fmt(metrics.pendingReports)],
+              ['Telemetry Source', 'Live Firestore + GA4'],
             ].map(([label, value]) => (
               <div key={label} style={S.row}>
                 <span style={S.rowLabel}>{label}</span>

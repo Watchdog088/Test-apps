@@ -36,7 +36,7 @@ export default function AdminDashboardPage() {
   const [metrics, setMetrics] = useState({
     totalUsers: null, newToday: null, dau: null,
     reportsPending: null, reportsHigh: null,
-    kycPending: null, activeStreams: null,
+    kycPending: null, activeStreams: null, feedbackCount: null,
   });
 
   // ── Recent data state
@@ -45,51 +45,38 @@ export default function AdminDashboardPage() {
   const [allReports, setAllReports]       = useState([]);
   const [reportsLoading, setReportsLoading] = useState(true);
 
-  // ── Load aggregate counts from Firestore
+  // ── Load aggregate counts from Firestore (consistent with AdminAnalyticsPage)
   useEffect(() => {
     async function loadCounts() {
       try {
-        // Total users
-        const usersSnap = await getCountFromServer(collection(db, 'users'));
-        const total = usersSnap.data().count;
-
-        // New users today
-        const today = new Date(); today.setHours(0,0,0,0);
-        const newTodaySnap = await getCountFromServer(
-          query(collection(db, 'users'), where('createdAt', '>=', today))
-        );
-
-        // Reports pending
-        const repPendingSnap = await getCountFromServer(
-          query(collection(db, 'reports'), where('status', '==', 'pending'))
-        );
-        const repHighSnap = await getCountFromServer(
-          query(collection(db, 'reports'), where('status', '==', 'pending'), where('priority', '==', 'High'))
-        );
-
-        // KYC pending
-        const kycSnap = await getCountFromServer(
-          query(collection(db, 'kycSubmissions'), where('status', '==', 'pending'))
-        );
-
-        // Active live streams
-        const streamsSnap = await getCountFromServer(
-          query(collection(db, 'streams'), where('status', '==', 'live'))
-        );
-
+        const oneDayAgo = Date.now() - 86400000;
+        const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+        const [usersCountSnap, usersSampleSnap, repPendingSnap, repHighSnap, kycSnap, streamsSnap, fbSnap] = await Promise.all([
+          getCountFromServer(collection(db, 'users')),
+          getDocs(query(collection(db, 'users'), limit(1000))),
+          getCountFromServer(query(collection(db, 'reports'), where('status', '==', 'pending'))),
+          getCountFromServer(query(collection(db, 'reports'), where('status', '==', 'pending'), where('priority', '==', 'High'))),
+          getCountFromServer(query(collection(db, 'kycSubmissions'), where('status', '==', 'pending'))),
+          getDocs(query(collection(db, 'streams'), limit(100))),
+          getCountFromServer(collection(db, 'betaFeedback')),
+        ]);
+        let newToday = 0, dau = 0;
+        usersSampleSnap.docs.forEach((d) => {
+          const u = d.data() || {};
+          const ca = u.createdAt?.toMillis?.() || (u.createdAt ? new Date(u.createdAt).getTime() : 0);
+          const ls = u.lastSeen?.toMillis?.() || u.updatedAt?.toMillis?.() || ca;
+          if (ca >= todayStart.getTime()) newToday++;
+          if (ls >= oneDayAgo) dau++;
+        });
+        const activeStreams = streamsSnap.docs.filter((d) => ['live', 'active'].includes(d.data()?.status)).length;
         setMetrics({
-          totalUsers:    total,
-          newToday:      newTodaySnap.data().count,
-          dau:           Math.round(total * 0.33), // estimated DAU ~33% of total
-          reportsPending: repPendingSnap.data().count,
-          reportsHigh:    repHighSnap.data().count,
-          kycPending:    kycSnap.data().count,
-          activeStreams:  streamsSnap.data().count,
+          totalUsers: usersCountSnap.data().count, newToday, dau,
+          reportsPending: repPendingSnap.data().count, reportsHigh: repHighSnap.data().count,
+          kycPending: kycSnap.data().count, activeStreams, feedbackCount: fbSnap.data().count,
         });
       } catch (err) {
         console.warn('[Admin] count error:', err.message);
-        // Graceful fallback — show 0 instead of crash
-        setMetrics({ totalUsers: 0, newToday: 0, dau: 0, reportsPending: 0, reportsHigh: 0, kycPending: 0, activeStreams: 0 });
+        setMetrics({ totalUsers: 0, newToday: 0, dau: 0, reportsPending: 0, reportsHigh: 0, kycPending: 0, activeStreams: 0, feedbackCount: 0 });
       }
     }
     loadCounts();
@@ -110,11 +97,14 @@ export default function AdminDashboardPage() {
     return unsub;
   }, []);
 
-  // ── Live listener: KYC queue
+  // ── Live listener: KYC queue (supports both submittedAt and createdAt)
   useEffect(() => {
-    const q = query(collection(db, 'kycSubmissions'), where('status', '==', 'pending'), orderBy('createdAt', 'asc'), limit(15));
+    const q = query(collection(db, 'kycSubmissions'), where('status', '==', 'pending'), limit(25));
     const unsub = onSnapshot(q, snap => {
-      setKycQueue(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const list = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => ((a.submittedAt?.seconds || a.createdAt?.seconds || 0) - (b.submittedAt?.seconds || b.createdAt?.seconds || 0)));
+      setKycQueue(list);
     }, err => console.warn('[Admin] kyc listener:', err.message));
     return unsub;
   }, []);
@@ -129,8 +119,16 @@ export default function AdminDashboardPage() {
 
   const updateKYC = async (id, status) => {
     try {
-      const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');
-      await updateDoc(doc(db, 'kycSubmissions', id), { status, reviewedAt: serverTimestamp() });
+      const { doc, updateDoc, setDoc, serverTimestamp } = await import('firebase/firestore');
+      const target = kycQueue.find((k) => k.id === id);
+      const targetUid = target?.uid || target?.userId || id;
+      await updateDoc(doc(db, 'kycSubmissions', id), { status, reviewedAt: serverTimestamp(), decidedAt: serverTimestamp() });
+      await setDoc(doc(db, 'users', targetUid), {
+        kycVerified: status === 'approved',
+        sellerVerified: status === 'approved',
+        kycStatus: status,
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
     } catch (e) { console.error(e); }
   };
 
@@ -139,11 +137,11 @@ export default function AdminDashboardPage() {
 
   const METRIC_CARDS = [
     { label: 'Total Users',      val: fmt(metrics.totalUsers),    icon: '👥', change: metrics.newToday !== null ? `+${metrics.newToday} today` : '…',    color: '#6366f1' },
-    { label: 'Est. DAU',         val: fmt(metrics.dau),           icon: '📊', change: '~33% of total',                                                    color: '#ec4899' },
+    { label: 'Active (24h)',     val: fmt(metrics.dau),           icon: '📊', change: 'Last 24 hours',                                                    color: '#ec4899' },
     { label: 'Reports Pending',  val: fmt(metrics.reportsPending),icon: '⚠️', change: metrics.reportsHigh !== null ? `${metrics.reportsHigh} high priority` : '…', color: '#f59e0b' },
     { label: 'KYC Queue',        val: fmt(metrics.kycPending),    icon: '🪪', change: 'Awaiting review',                                                  color: '#3b82f6' },
     { label: 'Active Streams',   val: fmt(metrics.activeStreams), icon: '📡', change: 'Live right now',                                                    color: '#ef4444' },
-    { label: 'Beta Feedback',    val: '—',                        icon: '💬', change: 'View responses',                                                   color: '#22c55e' },
+    { label: 'Beta Feedback',    val: fmt(metrics.feedbackCount), icon: '💬', change: 'Total responses',                                                  color: '#22c55e' },
   ];
 
   return (
@@ -273,11 +271,11 @@ export default function AdminDashboardPage() {
             </div>
           ) : kycQueue.map(k => (
             <div key={k.id} style={{ ...S.card, marginBottom: 14 }}>
-              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{k.displayName || k.userName || k.userId}</div>
-              <div style={{ fontSize: 13, color: '#64748b', marginBottom: 2 }}>Document: {k.docType || 'ID Document'}</div>
-              <div style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>Submitted: {ts(k.createdAt)}</div>
-              {k.docUrl && (
-                <a href={k.docUrl} target="_blank" rel="noreferrer" style={{ display: 'block', fontSize: 13, color: '#818cf8', marginBottom: 12, textDecoration: 'none' }}>
+              <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>{k.fullName || k.legalName || k.displayName || k.userName || k.uid || k.id}</div>
+              <div style={{ fontSize: 13, color: '#64748b', marginBottom: 2 }}>Document: {k.idType || k.docType || 'ID Document'}</div>
+              <div style={{ fontSize: 12, color: '#64748b', marginBottom: 14 }}>Submitted: {ts(k.submittedAt || k.createdAt)}</div>
+              {(k.idFrontUrl || k.docUrl) && (
+                <a href={k.idFrontUrl || k.docUrl} target="_blank" rel="noreferrer" style={{ display: 'block', fontSize: 13, color: '#818cf8', marginBottom: 12, textDecoration: 'none' }}>
                   📎 View Document
                 </a>
               )}
@@ -313,6 +311,8 @@ export default function AdminDashboardPage() {
               ['📊', 'Analytics',            '/admin/analytics'],
               ['💬', 'Beta Feedback',        '/admin/beta-feedback'],
               ['🛡️', 'Content Moderation',  '/admin/content'],
+              ['📡', 'Live Streams',         '/admin/streams'],
+              ['💰', 'Payouts',              '/admin/payouts'],
             ].map(([icon, label, path]) => (
               <button key={label} onClick={() => navigate(path)} style={{ padding: '16px 10px', borderRadius: 14, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer', textAlign: 'center' }}>
                 <div style={{ fontSize: 26, marginBottom: 6 }}>{icon}</div>

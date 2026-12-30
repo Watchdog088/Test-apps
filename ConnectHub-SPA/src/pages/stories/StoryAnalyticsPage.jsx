@@ -61,18 +61,69 @@ function MiniBar({ value, max }) {
 export default function StoryAnalyticsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [stats, setStats]     = useState(DEMO_STATS);
+  const [stats, setStats]     = useState({ totalStories: 0, totalViews: 0, totalReactions: 0, totalReplies: 0, engagementRate: 0, stories: [], viewers: [], hourlyViews: Array(24).fill(0) });
   const [loading, setLoading] = useState(true);
   const [tab, setTab]         = useState('overview'); // 'overview' | 'stories' | 'viewers'
 
   useEffect(() => {
-    // In production: query Firestore for user's own stories + seenBy counts
-    // For now use demo data with a short delay to simulate loading
-    const t = setTimeout(() => setLoading(false), 600);
-    return () => clearTimeout(t);
-  }, [user]);
+    if (!user?.uid || !db) { setLoading(false); return; }
+    let alive = true;
+    (async () => {
+      try {
+        const [stSnap, reactSnap, replySnap] = await Promise.all([
+          getDocs(query(collection(db, 'stories'), where('userId', '==', user.uid), limit(50))),
+          getDocs(query(collection(db, 'storyReactions'), where('storyAuthorUid', '==', user.uid), limit(200))).catch(() => ({ docs: [] })),
+          getDocs(query(collection(db, 'storyReplies'), where('storyAuthorUid', '==', user.uid), limit(200))).catch(() => ({ docs: [] })),
+        ]);
+        if (!alive) return;
+        const colors = ['#ec4899', '#6366f1', '#10b981', '#8b5cf6', '#f59e0b'];
+        const viewerSet = new Map();
+        const hourly = Array(24).fill(0);
+        const storyList = stSnap.docs.map((d, idx) => {
+          const s = d.data() || {};
+          const seen = Array.isArray(s.seenBy) ? s.seenBy : [];
+          seen.forEach((v) => {
+            const vid = typeof v === 'string' ? v : (v?.uid || v?.name || 'Member');
+            if (!viewerSet.has(vid)) viewerSet.set(vid, { name: typeof v === 'object' ? (v.name || 'Member') : `Member ${String(vid).slice(0, 6)}`, emoji: '👤', color: colors[idx % colors.length], time: 'Recent' });
+          });
+          const dt = s.createdAt?.toDate ? s.createdAt.toDate() : new Date();
+          hourly[dt.getHours()] = (hourly[dt.getHours()] || 0) + seen.length;
+          const rCount = reactSnap.docs.filter((r) => r.data()?.storyId === d.id).length;
+          const repCount = replySnap.docs.filter((r) => r.data()?.storyId === d.id).length;
+          return {
+            id: d.id,
+            content: s.content || s.caption || 'Story',
+            views: seen.length,
+            reactions: rCount,
+            replies: repCount,
+            time: dt.toLocaleDateString(),
+            color: colors[idx % colors.length],
+          };
+        });
+        const totalViews = storyList.reduce((acc, s) => acc + s.views, 0);
+        const totalReactions = reactSnap.docs.length;
+        const totalReplies = replySnap.docs.length;
+        const engagementRate = totalViews > 0 ? Math.min(100, Math.round(((totalReactions + totalReplies) / totalViews) * 100)) : 0;
+        setStats({
+          totalStories: storyList.length,
+          totalViews,
+          totalReactions,
+          totalReplies,
+          engagementRate,
+          stories: storyList,
+          viewers: [...viewerSet.values()],
+          hourlyViews: hourly,
+        });
+      } catch (e) {
+        console.warn('[StoryAnalytics]', e?.message);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => { alive = false; };
+  }, [user?.uid]);
 
-  const maxViews = Math.max(...stats.stories.map(s => s.views));
+  const maxViews = Math.max(1, ...stats.stories.map(s => s.views));
 
   return (
     <div style={{ background:'#0a0a18', minHeight:'100vh', paddingBottom:80 }}>
