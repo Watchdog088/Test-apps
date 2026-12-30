@@ -66,11 +66,7 @@ export default function VerificationAdminPage() {
         setTotalCounts({ pending: pSnap.data().count, approved: aSnap.data().count, rejected: rSnap.data().count });
       } catch (err) {
         console.error('[VerificationAdmin load]', err);
-        // Fallback demo data for dev/preview
-        setRequests([
-          { id: 'demo1', uid: 'u1', displayName: 'Jordan Maxwell', email: 'jordan@example.com', category: 'creator', legalName: 'Jordan Maxwell', reason: 'Popular content creator with 50K+ followers across platforms.', links: 'https://youtube.com/c/jordanmax', status: 'pending', submittedAt: { toDate: () => new Date() } },
-          { id: 'demo2', uid: 'u2', displayName: 'Alex Chen', email: 'alex@example.com', category: 'journalist', legalName: 'Alexander Chen', reason: 'Staff writer at TechCrunch covering AI and social media.', links: 'https://techcrunch.com/author/alex', status: 'pending', submittedAt: { toDate: () => new Date(Date.now() - 86400000) } },
-        ]);
+        setRequests([]);
       }
       setLoading(false);
     })();

@@ -349,7 +349,7 @@ export default function StoriesPage() {
   // ── Real-time Firestore (24h window) ──────────────────────────────────────
   useEffect(() => {
     if (!db) {
-      setStories(DEMO_STORIES);
+      setStories([]);
       setLoading(false);
       return;
     }
@@ -361,9 +361,9 @@ export default function StoriesPage() {
       limit(50),
     );
     const unsub = onSnapshot(q, (snap) => {
-      setStories(snap.empty ? DEMO_STORIES : snap.docs.map(d => ({ id:d.id, ...d.data() })));
+      setStories(snap.docs.map(d => ({ id:d.id, ...d.data() })));
       setLoading(false);
-    }, () => { setStories(DEMO_STORIES); setLoading(false); });
+    }, () => { setStories([]); setLoading(false); });
     return () => unsub();
   }, []);
 

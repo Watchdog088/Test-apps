@@ -109,7 +109,7 @@ export function ShareListingModal({ item, onClose }) {
   if (!item) return null;
 
   const url  = `${window.location.origin}/marketplace?listing=${item.id}`;
-  const text = `Check out "${item.title}" for $${item.price} on ConnectHub Marketplace!`;
+  const text = `Check out "${item.title}" for $${item.price} on LynkApp Marketplace!`;
 
   async function handleNativeShare() {
     if (navigator.share) {
@@ -806,7 +806,7 @@ export function SafeSpotsModal({ sellerCity = 'your area', onClose }) {
         display:'flex', gap:'10px', alignItems:'flex-start' }}>
         <span style={{ fontSize:'20px' }}>🛡️</span>
         <div>
-          <div style={{ fontWeight:700, color:DARK.green, fontSize:'13px' }}>ConnectHub Safety Tip</div>
+          <div style={{ fontWeight:700, color:DARK.green, fontSize:'13px' }}>LynkApp Safety Tip</div>
           <div style={{ color:DARK.muted, fontSize:'12px', marginTop:'3px', lineHeight:1.5 }}>
             Never meet at a home or isolated location. Bring a friend if possible. Always tell someone where you're going.
           </div>
@@ -836,7 +836,7 @@ export function SafeSpotsModal({ sellerCity = 'your area', onClose }) {
         style={{ marginBottom:'10px' }} />
 
       <div style={{ textAlign:'center', fontSize:'11px', color:DARK.dim }}>
-        For emergencies call 911 | ConnectHub never facilitates cash payment
+        For emergencies call 911 | LynkApp never facilitates cash payment
       </div>
     </Backdrop>
   );
@@ -861,7 +861,7 @@ export function WishlistShareModal({ wishlist = [], onClose }) {
   // Encode wishlist as URL params (no server needed)
   const ids   = wishlist.map(i => i.id).join(',');
   const url   = `${window.location.origin}/marketplace?wishlist=${encodeURIComponent(ids)}&name=${encodeURIComponent(listName)}`;
-  const text  = `Check out my ConnectHub Marketplace wishlist: "${listName}" 🛍️`;
+  const text  = `Check out my LynkApp Marketplace wishlist: "${listName}" 🛍️`;
 
   async function handleShare() {
     if (navigator.share) {

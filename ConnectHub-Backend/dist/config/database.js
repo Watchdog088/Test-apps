@@ -12,9 +12,7 @@ const prisma = new client_1.PrismaClient({
 exports.prisma = prisma;
 const connectDB = async () => {
     try {
-        // Test the connection
         await prisma.$connect();
-        // Test with a simple query
         await prisma.$queryRaw `SELECT 1`;
         logger_1.default.info('✅ Database connected successfully (PostgreSQL with Prisma)');
     }
@@ -33,3 +31,4 @@ const closeDB = async () => {
     logger_1.default.info('✅ Database connection closed');
 };
 exports.closeDB = closeDB;
+//# sourceMappingURL=database.js.map

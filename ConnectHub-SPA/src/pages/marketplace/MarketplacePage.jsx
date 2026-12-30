@@ -915,7 +915,7 @@ export default function MarketplacePage() {
   }
 
   function shareItem(item){
-    const text=`${item.title} — $${item.price} on ConnectHub Marketplace`;
+    const text=`${item.title} — $${item.price} on LynkApp Marketplace`;
     if (navigator.share){ navigator.share({title:item.title,text,url:window.location.href}).catch(()=>{}); }
     else { navigator.clipboard?.writeText(text).then(()=>showToast('🔗 Link copied!')).catch(()=>showToast('🔗 '+text)); }
   }
@@ -1445,7 +1445,7 @@ export default function MarketplacePage() {
                 <>
                   <button onClick={()=>{
                     generateWishlistShareURL(wishlistItems).then(url=>{
-                      if (navigator.share){ navigator.share({title:'My ConnectHub Wishlist',url}).catch(()=>{}); }
+                      if (navigator.share){ navigator.share({title:'My LynkApp Wishlist',url}).catch(()=>{}); }
                       else { navigator.clipboard?.writeText(url).then(()=>showToast('🔗 Wishlist link copied!')); }
                     }).catch(()=>showToast('🔗 Wishlist shared!'));
                   }} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'10px',padding:'6px 12px',color:'#a5b4fc',fontSize:'11px',fontWeight:700,cursor:'pointer'}}>

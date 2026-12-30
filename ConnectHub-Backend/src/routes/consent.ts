@@ -15,7 +15,7 @@ import {
 } from '../types/consent';
 
 const router = express.Router();
-const prisma = new PrismaClient();
+const prisma: any = new PrismaClient();
 
 // Validation schemas
 const createConsentRequestSchema = z.object({

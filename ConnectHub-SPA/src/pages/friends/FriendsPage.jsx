@@ -157,10 +157,10 @@ export default function FriendsPage() {
   const [toast, setToast]       = useState('');
 
   // ── data state — Firestore realtime (falls back to mock)
-  const [friends, setFriends]           = useState(MOCK_FRIENDS);
-  const [requests, setRequests]         = useState(MOCK_REQUESTS);
+  const [friends, setFriends]           = useState([]);
+  const [requests, setRequests]         = useState([]);
   const [sentReqs, setSentReqs]         = useState([]);
-  const [suggestions, setSuggestions]   = useState(MOCK_SUGGESTIONS);
+  const [suggestions, setSuggestions]   = useState([]);
   const [birthdays, setBirthdays]       = useState([]);
   const [firebaseOk, setFirebaseOk]     = useState(false);
 

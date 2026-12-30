@@ -10,7 +10,6 @@ const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const matchingAlgorithm_1 = require("../services/matchingAlgorithm");
 const router = express_1.default.Router();
-// Validation rules
 const createProfileValidation = [
     (0, express_validator_1.body)('age').isInt({ min: 18, max: 100 }).withMessage('Age must be between 18-100'),
     (0, express_validator_1.body)('bio').isLength({ min: 10, max: 500 }).withMessage('Bio must be 10-500 characters'),
@@ -43,7 +42,6 @@ const discoveryValidation = [
     (0, express_validator_1.query)('ageMin').optional().isInt({ min: 18, max: 100 }).withMessage('Invalid age minimum'),
     (0, express_validator_1.query)('ageMax').optional().isInt({ min: 18, max: 100 }).withMessage('Invalid age maximum')
 ];
-// POST /api/v1/dating/profile - Create dating profile
 router.post('/profile', auth_1.authenticate, createProfileValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -55,7 +53,6 @@ router.post('/profile', auth_1.authenticate, createProfileValidation, async (req
         }
         const userId = req.user.id;
         const { age, bio, interests, photos, location, preferences } = req.body;
-        // Check if profile already exists
         const existingProfile = await database_1.prisma.datingProfile.findUnique({
             where: { userId }
         });
@@ -65,7 +62,6 @@ router.post('/profile', auth_1.authenticate, createProfileValidation, async (req
                 message: 'Dating profile already exists. Use PUT to update.'
             });
         }
-        // Create dating profile
         const profile = await database_1.prisma.datingProfile.create({
             data: {
                 userId,
@@ -93,7 +89,6 @@ router.post('/profile', auth_1.authenticate, createProfileValidation, async (req
         });
     }
 });
-// GET /api/v1/dating/profile - Get current user's dating profile
 router.get('/profile', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -117,7 +112,6 @@ router.get('/profile', auth_1.authenticate, async (req, res) => {
                 message: 'Dating profile not found'
             });
         }
-        // Parse JSON fields
         const profileData = {
             ...profile,
             interests: JSON.parse(profile.interests),
@@ -138,7 +132,6 @@ router.get('/profile', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// PUT /api/v1/dating/profile - Update dating profile
 router.put('/profile', auth_1.authenticate, updateProfileValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -150,7 +143,6 @@ router.put('/profile', auth_1.authenticate, updateProfileValidation, async (req,
         }
         const userId = req.user.id;
         const updateData = req.body;
-        // Check if profile exists
         const existingProfile = await database_1.prisma.datingProfile.findUnique({
             where: { userId }
         });
@@ -160,7 +152,6 @@ router.put('/profile', auth_1.authenticate, updateProfileValidation, async (req,
                 message: 'Dating profile not found'
             });
         }
-        // Prepare update data
         const profileUpdate = {
             updatedAt: new Date()
         };
@@ -196,7 +187,6 @@ router.put('/profile', auth_1.authenticate, updateProfileValidation, async (req,
         });
     }
 });
-// GET /api/v1/dating/discover - Discover potential matches
 router.get('/discover', auth_1.authenticate, discoveryValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -210,7 +200,6 @@ router.get('/discover', auth_1.authenticate, discoveryValidation, async (req, re
         const page = parseInt(req.query.page) || 1;
         const limit = Math.min(parseInt(req.query.limit) || 10, 50);
         const skip = (page - 1) * limit;
-        // Get current user's dating profile
         const userProfile = await database_1.prisma.datingProfile.findUnique({
             where: { userId, isActive: true }
         });
@@ -221,14 +210,12 @@ router.get('/discover', auth_1.authenticate, discoveryValidation, async (req, re
             });
         }
         const userPreferences = JSON.parse(userProfile.preferences);
-        // Get users already swiped on
         const swipedUserIds = await database_1.prisma.swipe.findMany({
             where: { swiperId: userId },
             select: { swipedUserId: true }
         });
         const excludeUserIds = swipedUserIds.map(s => s.swipedUserId);
-        excludeUserIds.push(userId); // Exclude self
-        // Build filter conditions
+        excludeUserIds.push(userId);
         const whereConditions = {
             userId: {
                 notIn: excludeUserIds
@@ -238,14 +225,12 @@ router.get('/discover', auth_1.authenticate, discoveryValidation, async (req, re
                 isActive: true
             }
         };
-        // Apply age filters from user preferences or query params
         const ageMin = parseInt(req.query.ageMin) || userPreferences.ageMin;
         const ageMax = parseInt(req.query.ageMax) || userPreferences.ageMax;
         if (ageMin)
             whereConditions.age = { ...whereConditions.age, gte: ageMin };
         if (ageMax)
             whereConditions.age = { ...whereConditions.age, lte: ageMax };
-        // Find potential matches
         const profiles = await database_1.prisma.datingProfile.findMany({
             where: whereConditions,
             include: {
@@ -266,7 +251,6 @@ router.get('/discover', auth_1.authenticate, discoveryValidation, async (req, re
                 lastActive: 'desc'
             }
         });
-        // Parse JSON fields and format response
         const formattedProfiles = profiles.map(profile => ({
             ...profile,
             interests: JSON.parse(profile.interests),
@@ -295,7 +279,6 @@ router.get('/discover', auth_1.authenticate, discoveryValidation, async (req, re
         });
     }
 });
-// POST /api/v1/dating/swipe - Swipe on a user
 router.post('/swipe', auth_1.authenticate, swipeValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -313,7 +296,6 @@ router.post('/swipe', auth_1.authenticate, swipeValidation, async (req, res) => 
                 message: 'Cannot swipe on yourself'
             });
         }
-        // Check if target user exists and has active dating profile
         const targetProfile = await database_1.prisma.datingProfile.findFirst({
             where: {
                 userId: targetUserId,
@@ -327,7 +309,6 @@ router.post('/swipe', auth_1.authenticate, swipeValidation, async (req, res) => 
                 message: 'Target user not found or inactive'
             });
         }
-        // Check if already swiped
         const existingSwipe = await database_1.prisma.swipe.findUnique({
             where: {
                 swiperId_swipedUserId: {
@@ -342,7 +323,6 @@ router.post('/swipe', auth_1.authenticate, swipeValidation, async (req, res) => 
                 message: 'You have already swiped on this user'
             });
         }
-        // Record the swipe
         const swipe = await database_1.prisma.swipe.create({
             data: {
                 swiperId,
@@ -352,7 +332,6 @@ router.post('/swipe', auth_1.authenticate, swipeValidation, async (req, res) => 
         });
         let isMatch = false;
         let matchId = null;
-        // Check for mutual like (match) if action is like or superlike
         if (action === 'like' || action === 'superlike') {
             const mutualSwipe = await database_1.prisma.swipe.findFirst({
                 where: {
@@ -362,9 +341,7 @@ router.post('/swipe', auth_1.authenticate, swipeValidation, async (req, res) => 
                 }
             });
             if (mutualSwipe) {
-                // It's a match! Create match record
                 isMatch = true;
-                // Use consistent ordering for user IDs
                 const user1Id = swiperId < targetUserId ? swiperId : targetUserId;
                 const user2Id = swiperId < targetUserId ? targetUserId : swiperId;
                 const match = await database_1.prisma.match.upsert({
@@ -405,14 +382,12 @@ router.post('/swipe', auth_1.authenticate, swipeValidation, async (req, res) => 
         });
     }
 });
-// GET /api/v1/dating/matches - Get user's matches
 router.get('/matches', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
         const page = parseInt(req.query.page) || 1;
         const limit = Math.min(parseInt(req.query.limit) || 20, 50);
         const skip = (page - 1) * limit;
-        // Get matches where user is involved
         const matches = await database_1.prisma.match.findMany({
             where: {
                 OR: [
@@ -439,7 +414,6 @@ router.get('/matches', auth_1.authenticate, async (req, res) => {
             skip,
             take: limit
         });
-        // Format matches to show the other user
         const formattedMatches = matches.map(match => {
             const otherUser = match.user1Id === userId ? match.user2 : match.user1;
             const otherProfile = otherUser.datingProfile;
@@ -463,7 +437,6 @@ router.get('/matches', auth_1.authenticate, async (req, res) => {
                 lastMessageAt: match.lastMessageAt
             };
         });
-        // Get total count
         const total = await database_1.prisma.match.count({
             where: {
                 OR: [
@@ -496,12 +469,10 @@ router.get('/matches', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// DELETE /api/v1/dating/matches/:matchId - Unmatch
 router.delete('/matches/:matchId', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
         const { matchId } = req.params;
-        // Verify user is part of this match
         const match = await database_1.prisma.match.findFirst({
             where: {
                 id: matchId,
@@ -518,7 +489,6 @@ router.delete('/matches/:matchId', auth_1.authenticate, async (req, res) => {
                 message: 'Match not found or access denied'
             });
         }
-        // Deactivate the match
         await database_1.prisma.match.update({
             where: { id: matchId },
             data: {
@@ -539,27 +509,22 @@ router.delete('/matches/:matchId', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// GET /api/v1/dating/stats - Get user's dating stats
 router.get('/stats', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
-        // Get various stats in parallel
         const [likesSent, likesReceived, totalMatches, profileViews] = await Promise.all([
-            // Likes sent
             database_1.prisma.swipe.count({
                 where: {
                     swiperId: userId,
                     action: { in: ['like', 'superlike'] }
                 }
             }),
-            // Likes received
             database_1.prisma.swipe.count({
                 where: {
                     swipedUserId: userId,
                     action: { in: ['like', 'superlike'] }
                 }
             }),
-            // Total active matches
             database_1.prisma.match.count({
                 where: {
                     OR: [
@@ -569,7 +534,6 @@ router.get('/stats', auth_1.authenticate, async (req, res) => {
                     isActive: true
                 }
             }),
-            // Profile views (unique users who swiped)
             database_1.prisma.swipe.count({
                 where: {
                     swipedUserId: userId
@@ -596,12 +560,10 @@ router.get('/stats', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// GET /api/v1/dating/smart-matches - AI-powered smart matching
 router.get('/smart-matches', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
         const limit = Math.min(parseInt(req.query.limit) || 10, 20);
-        // Check if user has a dating profile
         const userProfile = await database_1.prisma.datingProfile.findUnique({
             where: { userId, isActive: true }
         });
@@ -611,9 +573,7 @@ router.get('/smart-matches', auth_1.authenticate, async (req, res) => {
                 message: 'Dating profile not found. Please create a profile first.'
             });
         }
-        // Get AI-powered smart matches
         const smartMatches = await matchingAlgorithm_1.matchingAlgorithm.getSmartMatches(userId, limit);
-        // Get detailed profile information for each match
         const detailedMatches = await Promise.all(smartMatches.map(async (match) => {
             const profile = await database_1.prisma.datingProfile.findUnique({
                 where: { userId: match.userId },
@@ -651,7 +611,6 @@ router.get('/smart-matches', auth_1.authenticate, async (req, res) => {
                 }
             };
         }));
-        // Filter out null results
         const validMatches = detailedMatches.filter(match => match !== null);
         res.status(200).json({
             success: true,
@@ -671,11 +630,9 @@ router.get('/smart-matches', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// POST /api/v1/dating/update-preferences - Update AI preferences based on behavior
 router.post('/update-preferences', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
-        // Check if user has a dating profile
         const userProfile = await database_1.prisma.datingProfile.findUnique({
             where: { userId, isActive: true }
         });
@@ -685,7 +642,6 @@ router.post('/update-preferences', auth_1.authenticate, async (req, res) => {
                 message: 'Dating profile not found'
             });
         }
-        // Update user preferences based on swiping behavior
         await matchingAlgorithm_1.matchingAlgorithm.updateUserPreferences(userId);
         res.status(200).json({
             success: true,
@@ -704,7 +660,6 @@ router.post('/update-preferences', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// GET /api/v1/dating/compatibility/:targetUserId - Get compatibility score with specific user
 router.get('/compatibility/:targetUserId', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -715,7 +670,6 @@ router.get('/compatibility/:targetUserId', auth_1.authenticate, async (req, res)
                 message: 'Cannot check compatibility with yourself'
             });
         }
-        // Check if both users have dating profiles
         const [userProfile, targetProfile] = await Promise.all([
             database_1.prisma.datingProfile.findUnique({
                 where: { userId, isActive: true },
@@ -738,7 +692,6 @@ router.get('/compatibility/:targetUserId', auth_1.authenticate, async (req, res)
                 message: 'Target user profile not found'
             });
         }
-        // Transform profiles for AI algorithm
         const userProfileData = {
             id: userId,
             age: userProfile.age,
@@ -761,7 +714,6 @@ router.get('/compatibility/:targetUserId', auth_1.authenticate, async (req, res)
             lastActive: targetProfile.lastActive,
             isVerified: targetProfile.user.isVerified
         };
-        // Calculate compatibility score
         const compatibility = matchingAlgorithm_1.matchingAlgorithm.calculateMatchScore(userProfileData, targetProfileData);
         res.status(200).json({
             success: true,
@@ -798,3 +750,4 @@ router.get('/compatibility/:targetUserId', auth_1.authenticate, async (req, res)
     }
 });
 exports.default = router;
+//# sourceMappingURL=dating.js.map

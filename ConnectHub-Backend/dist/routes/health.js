@@ -6,10 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const database_1 = require("../config/database");
 const router = express_1.default.Router();
-// Health check endpoint
 router.get('/', async (req, res) => {
     try {
-        // Test database connection
         await database_1.prisma.$queryRaw `SELECT 1`;
         res.status(200).json({
             status: 'OK',
@@ -27,3 +25,4 @@ router.get('/', async (req, res) => {
     }
 });
 exports.default = router;
+//# sourceMappingURL=health.js.map

@@ -57,7 +57,7 @@ export default function FollowersPage() {
 
         if (uids.length === 0) {
           // Fallback to demo data
-          setUsers(DEMO_USERS);
+          setUsers([]);
         } else {
           // Load each user's profile doc
           const profiles = await Promise.all(
@@ -81,7 +81,7 @@ export default function FollowersPage() {
         }
       } catch (err) {
         console.error('[FollowersPage]', err);
-        setUsers(DEMO_USERS);
+        setUsers([]);
       }
       setLoading(false);
     })();

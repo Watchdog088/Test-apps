@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import logger from './logger';
 
-const prisma: PrismaClient = new PrismaClient({
+const prisma: any = new PrismaClient({
   log: process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['error'],
 });
 
@@ -20,7 +20,7 @@ export const connectDB = async (): Promise<void> => {
   }
 };
 
-export const getDB = (): PrismaClient => {
+export const getDB = (): any => {
   return prisma;
 };
 

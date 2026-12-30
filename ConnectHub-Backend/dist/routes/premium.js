@@ -8,7 +8,6 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
-// GET /api/v1/premium/status
 router.get('/status', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -20,7 +19,6 @@ router.get('/status', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// GET /api/v1/premium/plans
 router.get('/plans', async (_req, res) => {
     res.json({ success: true, data: { plans: [
                 { id: 'monthly', name: 'LynkApp Plus Monthly', price: 9.99, interval: 'month', features: ['No ads', 'Creator tools', 'Advanced dating', 'Priority support'] },
@@ -28,3 +26,4 @@ router.get('/plans', async (_req, res) => {
             ] } });
 });
 exports.default = router;
+//# sourceMappingURL=premium.js.map

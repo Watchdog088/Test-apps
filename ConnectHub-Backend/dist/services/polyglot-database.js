@@ -118,7 +118,7 @@ class PolyglotDatabaseService {
     }
     initializeS3() {
         try {
-            s3_storage_1.default.getInstance();
+            s3_storage_1.default.getInstance?.();
             console.log('✓ AWS S3 initialized - Blob/Object Storage');
         }
         catch (error) {

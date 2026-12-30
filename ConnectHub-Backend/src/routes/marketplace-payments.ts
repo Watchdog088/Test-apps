@@ -16,6 +16,7 @@ import { getApps, initializeApp, cert, applicationDefault } from 'firebase-admin
 import { getFirestore as getAdminFirestore, FieldValue, Firestore } from 'firebase-admin/firestore';
 import path from 'path';
 import fs from 'fs';
+import emailService from '../services/email.service';
 
 // ─── Firebase Admin — lazy init so server boots without creds configured ──────
 function getFirestore(): Firestore | null {
@@ -236,7 +237,27 @@ router.post('/webhook', async (req: Request, res: Response) => {
     case 'payment_intent.succeeded': {
       const pi = event.data.object;
       console.log(`[Stripe] PaymentIntent succeeded: ${pi.id} $${pi.amount / 100}`);
-      if (pi.metadata?.type === 'ad_campaign' && pi.metadata?.campaignId) {
+      if (pi.metadata?.type === 'premium_subscription' && pi.metadata?.uid) {
+        const db = getFirestore();
+        if (db) {
+          const days = Math.max(1, Number(pi.metadata.durationDays) || 30);
+          const expiresAt = new Date(Date.now() + days * 86400 * 1000).toISOString();
+          const plan = String(pi.metadata.plan || 'monthly');
+          await db.collection('users').doc(String(pi.metadata.uid)).set({
+            isPremium: true,
+            plan: `LynkApp Pro (${plan})`,
+            subscriptionTier: 'pro',
+            subscriptionPlan: plan,
+            subscriptionStatus: 'active',
+            premiumExpiresAt: expiresAt,
+            updatedAt: FieldValue.serverTimestamp(),
+          }, { merge: true });
+          console.log(`[Stripe] Activated Premium (${plan}) for ${pi.metadata.uid} until ${expiresAt}`);
+          if (pi.metadata.email) {
+            emailService.sendPremiumActivated(String(pi.metadata.email), plan, expiresAt).catch(() => {});
+          }
+        }
+      } else if (pi.metadata?.type === 'ad_campaign' && pi.metadata?.campaignId) {
         const db = getFirestore();
         if (db) {
           const days = Math.max(1, Number(pi.metadata.durationDays) || 7);

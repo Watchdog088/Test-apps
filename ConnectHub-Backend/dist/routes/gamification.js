@@ -8,7 +8,6 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
-// GET /api/v1/gamification/points
 router.get('/points', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -20,7 +19,6 @@ router.get('/points', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// POST /api/v1/gamification/points/award (internal/admin)
 router.post('/points/award', auth_1.authenticate, async (req, res) => {
     try {
         const { userId, points, reason } = req.body;
@@ -39,7 +37,6 @@ router.post('/points/award', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// GET /api/v1/gamification/badges
 router.get('/badges', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -52,3 +49,4 @@ router.get('/badges', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
+//# sourceMappingURL=gamification.js.map

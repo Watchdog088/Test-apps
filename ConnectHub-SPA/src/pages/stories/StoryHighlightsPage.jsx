@@ -148,7 +148,7 @@ export default function StoryHighlightsPage() {
   const navigate    = useNavigate();
   const { user }    = useAuth();
   const showToast   = useAppStore(s => s.showToast);
-  const [highlights, setHighlights] = useState(DEMO_HIGHLIGHTS);
+  const [highlights, setHighlights] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
   const [editItem, setEditItem]     = useState(null); // { id, name }
   const [editName, setEditName]     = useState('');

@@ -3,11 +3,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-/**
- * marketplace-shipping.ts — Mounted at /api/v1/marketplace/shipping
- * POST /rates — Live Shippo carrier rates (if SHIPPO_API_KEY set) or server-side USPS/UPS zone/weight table
- * POST /label — Seller-authenticated shipping label & packing slip generator + auto-marks order Shipped
- */
 const express_1 = require("express");
 const app_1 = require("firebase-admin/app");
 const firestore_1 = require("firebase-admin/firestore");
@@ -154,3 +149,4 @@ router.post('/label', async (req, res) => {
     }
 });
 exports.default = router;
+//# sourceMappingURL=marketplace-shipping.js.map

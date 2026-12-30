@@ -6,7 +6,7 @@ export default function CreatorPage() {
   const nav = useNavigate();
   return (
     <div style={{ padding: '24px 20px', color: '#f1f5f9', maxWidth: 480, margin: '0 auto' }}>
-      <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>� Creator Studio</h2>
+      <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>🎬 Creator Studio</h2>
       <p style={{ color: '#94a3b8', fontSize: 14, marginBottom: 24 }}>
         Create content, grow your audience, and monetize your passion.
       </p>

@@ -1,9 +1,4 @@
 "use strict";
-/**
- * wallet.ts — Sprint 2: Wallet routes
- * Coin purchases, Stripe Connect onboarding, balance queries, transactions.
- * Registered in server.ts as /api/v1/wallet
- */
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -14,6 +9,7 @@ const firestore_1 = require("firebase-admin/firestore");
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const auth_middleware_1 = require("../middleware/auth.middleware");
+const email_service_1 = __importDefault(require("../services/email.service"));
 const stripe_connect_service_1 = require("../services/stripe-connect-service");
 function getFirestore() {
     try {
@@ -34,19 +30,15 @@ function getFirestore() {
     }
 }
 const router = (0, express_1.Router)();
-// ── GET /api/v1/wallet/status ─────────────────────────────────────
 router.get('/status', (_req, res) => {
     res.json({
         stripeConfigured: (0, stripe_connect_service_1.isStripeConfigured)(),
         testMode: (process.env.STRIPE_SECRET_KEY || '').startsWith('sk_test_'),
     });
 });
-// ── GET /api/v1/wallet/coin-packages ─────────────────────────────
 router.get('/coin-packages', (_req, res) => {
     res.json({ packages: stripe_connect_service_1.COIN_PACKAGES });
 });
-// ── POST /api/v1/wallet/buy-coins ─────────────────────────────────
-// Creates a Stripe PaymentIntent for the selected coin package.
 router.post('/buy-coins', auth_middleware_1.authMiddleware, async (req, res) => {
     try {
         if (!(0, stripe_connect_service_1.isStripeConfigured)()) {
@@ -64,8 +56,6 @@ router.post('/buy-coins', auth_middleware_1.authMiddleware, async (req, res) => 
         return res.status(500).json({ error: err.message });
     }
 });
-// ── POST /api/v1/wallet/connect/create ───────────────────────────
-// Creates a Stripe Connect account for a creator wanting payouts.
 router.post('/connect/create', auth_middleware_1.authMiddleware, async (req, res) => {
     try {
         if (!(0, stripe_connect_service_1.isStripeConfigured)()) {
@@ -82,7 +72,6 @@ router.post('/connect/create', auth_middleware_1.authMiddleware, async (req, res
         return res.status(500).json({ error: err.message });
     }
 });
-// ── POST /api/v1/wallet/connect/onboarding-link ─────────────────
 router.post('/connect/onboarding-link', auth_middleware_1.authMiddleware, async (req, res) => {
     try {
         const { stripeAccountId, returnUrl, refreshUrl } = req.body;
@@ -96,7 +85,6 @@ router.post('/connect/onboarding-link', auth_middleware_1.authMiddleware, async 
         return res.status(500).json({ error: err.message });
     }
 });
-// ── GET /api/v1/wallet/connect/balance/:accountId ────────────────
 router.get('/connect/balance/:accountId', auth_middleware_1.authMiddleware, async (req, res) => {
     try {
         const { accountId } = req.params;
@@ -108,8 +96,6 @@ router.get('/connect/balance/:accountId', auth_middleware_1.authMiddleware, asyn
         return res.status(500).json({ error: err.message });
     }
 });
-// ── POST /api/v1/wallet/send-gift ─────────────────────────────────
-// Atomic coin transfer (70% creator / 30% platform split), stream totals, gift goal, chat banner & audit logs.
 router.post('/send-gift', auth_middleware_1.authMiddleware, async (req, res) => {
     try {
         const senderUid = req.user?.uid || req.user?.id;
@@ -214,8 +200,6 @@ router.post('/send-gift', auth_middleware_1.authMiddleware, async (req, res) => 
         return res.status(500).json({ error: 'Failed to process gift' });
     }
 });
-// ── POST /api/v1/wallet/subscribe-creator ────────────────────────
-// Creates a recurring $4.99/mo Stripe Checkout Subscription for a creator channel (70% creator / 30% LynkApp)
 router.post('/subscribe-creator', auth_middleware_1.authMiddleware, async (req, res) => {
     try {
         if (!(0, stripe_connect_service_1.isStripeConfigured)())
@@ -237,7 +221,7 @@ router.post('/subscribe-creator', auth_middleware_1.authMiddleware, async (req, 
             line_items: [{
                     price_data: {
                         currency: 'usd',
-                        unit_amount: 499, // $4.99/mo
+                        unit_amount: 499,
                         recurring: { interval: 'month' },
                         product_data: {
                             name: `${creatorName} — Channel Subscription`,
@@ -260,9 +244,6 @@ router.post('/subscribe-creator', auth_middleware_1.authMiddleware, async (req, 
         return res.status(500).json({ error: err.message || 'Subscription checkout failed' });
     }
 });
-// ── POST /api/v1/wallet/webhook/stripe ───────────────────────────
-// Stripe sends webhook events here (payment_intent.succeeded, etc.)
-// Must be publicly accessible — no authMiddleware.
 router.post('/webhook/stripe', async (req, res) => {
     try {
         const signature = req.headers['stripe-signature'];
@@ -284,7 +265,7 @@ router.post('/webhook/stripe', async (req, res) => {
                 await db.runTransaction(async (tx) => {
                     const existing = await tx.get(txRef);
                     if (existing.exists)
-                        return; // idempotent on Stripe webhook retries
+                        return;
                     tx.set(txRef, {
                         uid,
                         type: 'coin_purchase',
@@ -306,7 +287,24 @@ router.post('/webhook/stripe', async (req, res) => {
                 });
                 console.log(`[stripe-webhook] Credited ${totalCoins} coins → ${uid} (${pi.id})`);
             }
-            // Self-Serve Ad Campaign activation
+            if (db && pi.metadata?.type === 'premium_subscription' && pi.metadata?.uid) {
+                const days = Math.max(1, Number(pi.metadata.durationDays) || 30);
+                const expiresAt = new Date(Date.now() + days * 86400 * 1000).toISOString();
+                const plan = String(pi.metadata.plan || 'monthly');
+                await db.collection('users').doc(String(pi.metadata.uid)).set({
+                    isPremium: true,
+                    plan: `LynkApp Pro (${plan})`,
+                    subscriptionTier: 'pro',
+                    subscriptionPlan: plan,
+                    subscriptionStatus: 'active',
+                    premiumExpiresAt: expiresAt,
+                    updatedAt: firestore_1.FieldValue.serverTimestamp(),
+                }, { merge: true });
+                console.log(`[stripe-webhook] Activated Premium (${plan}) for ${pi.metadata.uid} until ${expiresAt}`);
+                if (pi.metadata.email) {
+                    email_service_1.default.sendPremiumActivated(String(pi.metadata.email), plan, expiresAt).catch(() => { });
+                }
+            }
             if (db && pi.metadata?.type === 'ad_campaign' && pi.metadata?.campaignId) {
                 const days = Math.max(1, Number(pi.metadata.durationDays) || 7);
                 const endsAt = new Date(Date.now() + days * 86400 * 1000).toISOString();
@@ -319,7 +317,6 @@ router.post('/webhook/stripe', async (req, res) => {
                 }, { merge: true });
                 console.log(`[stripe-webhook] Activated ad_campaign ${pi.metadata.campaignId} until ${endsAt}`);
             }
-            // Paid Marketplace listing boost fulfillment
             if (db && pi.metadata?.type === 'listing_boost' && pi.metadata?.listingId) {
                 const hours = Math.max(1, Number(pi.metadata.durationHours) || 24);
                 const boostedUntil = new Date(Date.now() + hours * 3600 * 1000).toISOString();
@@ -332,7 +329,6 @@ router.post('/webhook/stripe', async (req, res) => {
                 }, { merge: true });
                 console.log(`[stripe-webhook] Boosted listing ${pi.metadata.listingId} until ${boostedUntil}`);
             }
-            // Also update any matching marketplace_orders document & credit seller(s) 90% idempotently
             if (db) {
                 const orderSnap = await db.collection('marketplace_orders').where('stripePaymentId', '==', pi.id).limit(5).get();
                 if (!orderSnap.empty) {
@@ -501,3 +497,4 @@ router.post('/webhook/stripe', async (req, res) => {
     }
 });
 exports.default = router;
+//# sourceMappingURL=wallet.js.map

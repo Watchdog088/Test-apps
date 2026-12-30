@@ -17,19 +17,22 @@
  */
 
 import { Router, Request, Response, NextFunction } from 'express';
-import admin from 'firebase-admin';
+import { getApps, initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import emailService from '../services/email.service';
 
 const router = Router();
 
 // ─── Lazy-init Firebase Admin ────────────────────────────────────────────────
 function getDb() {
-  if (!admin.apps.length) {
-    admin.initializeApp({
-      credential: admin.credential.applicationDefault(),
+  if (!getApps().length) {
+    initializeApp({
+      credential: applicationDefault(),
       projectId: process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID,
     });
   }
-  return admin.firestore();
+  return getFirestore();
 }
 
 // ─── Middleware: require admin claim ─────────────────────────────────────────
@@ -40,7 +43,8 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   }
   const idToken = authHeader.split('Bearer ')[1];
   try {
-    const decoded = await admin.auth().verifyIdToken(idToken);
+    getDb();
+    const decoded = await getAuth().verifyIdToken(idToken);
     if (!decoded.admin) {
       return res.status(403).json({ error: 'Admin privileges required' });
     }
@@ -59,7 +63,8 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
   const idToken = authHeader.split('Bearer ')[1];
   try {
-    const decoded = await admin.auth().verifyIdToken(idToken);
+    getDb();
+    const decoded = await getAuth().verifyIdToken(idToken);
     (req as any).user = decoded;
     next();
   } catch (err: any) {
@@ -77,13 +82,17 @@ router.post('/verify', requireAdmin, async (req: Request, res: Response) => {
     await db.collection('users').doc(uid).set(
       {
         id_verified: true,
-        kycVerifiedAt: admin.firestore.FieldValue.serverTimestamp(),
+        kycVerifiedAt: FieldValue.serverTimestamp(),
         kycVerifiedBy: (req as any).adminUid,
         kycNote: note,
         kycStatus: 'approved',
       },
       { merge: true }
     );
+    const uSnap = await db.collection('users').doc(uid).get().catch(() => null);
+    if (uSnap?.exists && uSnap.data()?.email) {
+      emailService.sendKycDecision(String(uSnap.data()!.email), true, note).catch(() => {});
+    }
     console.log(`[KYC] Admin ${(req as any).adminUid} verified user ${uid}`);
     return res.json({ success: true, uid, id_verified: true });
   } catch (err: any) {
@@ -101,13 +110,17 @@ router.post('/revoke', requireAdmin, async (req: Request, res: Response) => {
     await db.collection('users').doc(uid).set(
       {
         id_verified: false,
-        kycRevokedAt: admin.firestore.FieldValue.serverTimestamp(),
+        kycRevokedAt: FieldValue.serverTimestamp(),
         kycRevokedBy: (req as any).adminUid,
         kycRevokeReason: reason,
         kycStatus: 'revoked',
       },
       { merge: true }
     );
+    const uSnap = await db.collection('users').doc(uid).get().catch(() => null);
+    if (uSnap?.exists && uSnap.data()?.email) {
+      emailService.sendKycDecision(String(uSnap.data()!.email), false, reason).catch(() => {});
+    }
     return res.json({ success: true, uid, id_verified: false });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
@@ -178,7 +191,7 @@ router.post('/submit', requireAuth, async (req: Request, res: Response) => {
         kycStatus: 'pending',
         kycDocType: docType,
         kycDocUrl: docUrl,
-        kycSubmittedAt: admin.firestore.FieldValue.serverTimestamp(),
+        kycSubmittedAt: FieldValue.serverTimestamp(),
         id_verified: false,
       },
       { merge: true }
@@ -189,7 +202,7 @@ router.post('/submit', requireAuth, async (req: Request, res: Response) => {
       uid,
       docType,
       docUrl,
-      submittedAt: admin.firestore.FieldValue.serverTimestamp(),
+      submittedAt: FieldValue.serverTimestamp(),
       status: 'pending',
     });
 

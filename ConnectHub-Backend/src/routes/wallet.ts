@@ -10,6 +10,7 @@ import { getFirestore as getAdminFirestore, FieldValue, Firestore } from 'fireba
 import path from 'path';
 import fs from 'fs';
 import { authMiddleware } from '../middleware/auth.middleware';
+import emailService from '../services/email.service';
 import {
   isStripeConfigured,
   COIN_PACKAGES,
@@ -317,6 +318,26 @@ router.post('/webhook/stripe', async (req: Request, res: Response) => {
           );
         });
         console.log(`[stripe-webhook] Credited ${totalCoins} coins → ${uid} (${pi.id})`);
+      }
+
+      // Premium Subscription activation
+      if (db && pi.metadata?.type === 'premium_subscription' && pi.metadata?.uid) {
+        const days = Math.max(1, Number(pi.metadata.durationDays) || 30);
+        const expiresAt = new Date(Date.now() + days * 86400 * 1000).toISOString();
+        const plan = String(pi.metadata.plan || 'monthly');
+        await db.collection('users').doc(String(pi.metadata.uid)).set({
+          isPremium: true,
+          plan: `LynkApp Pro (${plan})`,
+          subscriptionTier: 'pro',
+          subscriptionPlan: plan,
+          subscriptionStatus: 'active',
+          premiumExpiresAt: expiresAt,
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        console.log(`[stripe-webhook] Activated Premium (${plan}) for ${pi.metadata.uid} until ${expiresAt}`);
+        if (pi.metadata.email) {
+          emailService.sendPremiumActivated(String(pi.metadata.email), plan, expiresAt).catch(() => {});
+        }
       }
 
       // Self-Serve Ad Campaign activation

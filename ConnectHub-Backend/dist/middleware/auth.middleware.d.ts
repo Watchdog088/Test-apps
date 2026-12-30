@@ -9,4 +9,4 @@ export interface AuthRequest extends Omit<Request, 'user'> {
         isVerified?: boolean;
     };
 }
-export declare const authMiddleware: (req: AuthRequest, res: Response, next: NextFunction) => Promise<void | Response<any, Record<string, any>>>;
+export declare const authMiddleware: (req: Request, res: Response, next: NextFunction) => Promise<void | Response<any, Record<string, any>>>;

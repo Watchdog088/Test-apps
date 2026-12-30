@@ -250,9 +250,9 @@ export default function ProfilePage() {
           const rest = loaded.filter(p => !pinned.includes(p.id));
           setPosts([...pinnedItems, ...rest]);
         } else {
-          setPosts(DEMO_GRID);
+          setPosts([]);
         }
-      } catch { setPosts(DEMO_GRID); }
+      } catch { setPosts([]); }
       setPostsLoaded(true);
     })();
   }, [activeTab, postsLoaded, targetUid]);

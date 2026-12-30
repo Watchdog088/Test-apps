@@ -750,7 +750,9 @@ service cloud.firestore {
 
     match /kycSubmissions/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow create, update: if isOwner(uid);
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid) || isAdmin();
+      allow delete: if isAdmin();
     }
 
     match /cart/{uid} {
@@ -999,6 +1001,57 @@ service cloud.firestore {
       allow create: if request.auth != null;
       // Only admins can read, update status, or delete feedback
       allow read, update, delete: if isAdmin();
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // PREMIUM SUBSCRIPTIONS, 1-ON-1 VIDEO CALLS & LIVE SPEED DATING
+    // ══════════════════════════════════════════════════════════════════════════
+
+    match /premium_subscriptions/{subId} {
+      allow read: if isAdmin() || (isAuth() && resource.data.get('uid', '') == request.auth.uid);
+      allow create: if isAuth() && request.resource.data.get('uid', '') == request.auth.uid;
+      allow update: if isAdmin() || (isAuth() && resource.data.get('uid', '') == request.auth.uid);
+    }
+
+    match /video_calls/{roomId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isAuth() && (resource.data.get('callerId', '') == request.auth.uid || isAdmin());
+
+      match /offerCandidates/{cid} {
+        allow read, create, delete: if isAuth();
+      }
+      match /answerCandidates/{cid} {
+        allow read, create, delete: if isAuth();
+      }
+    }
+
+    match /callHistory/{callId} {
+      allow read: if isAdmin() || (isAuth() && (
+        resource.data.get('callerId', '') == request.auth.uid ||
+        resource.data.get('calleeId', '') == request.auth.uid ||
+        request.auth.uid in resource.data.get('participants', [])
+      ));
+      allow create, update: if isAuth();
+    }
+
+    match /speed_dating_queue/{uid} {
+      allow read: if isAuth();
+      allow create, update, delete: if isOwner(uid) || isAuth();
+    }
+
+    match /speed_dating_sessions/{sessionId} {
+      allow read, create, update: if isAuth();
+      allow delete: if isAdmin() || (isAuth() && request.auth.uid in resource.data.get('participants', []));
+
+      match /messages/{msgId} {
+        allow read, create: if isAuth();
+      }
+      match /offerCandidates/{cid} {
+        allow read, create, delete: if isAuth();
+      }
+      match /answerCandidates/{cid} {
+        allow read, create, delete: if isAuth();
+      }
     }
 
 

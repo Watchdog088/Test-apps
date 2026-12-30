@@ -623,8 +623,8 @@ export default function App() {
             <Route path="gaming/tournament"     element={<TournamentPage />} />
 
             {/* Video Calls */}
-            <Route path="videocalls/new"        element={<CallSetupPage />} />
-            <Route path="videocalls/call/:id"   element={<ActiveCallPage />} />
+            <Route path="videocalls/new"        element={<VideoCallRoomPage />} />
+            <Route path="videocalls/call/:id"   element={<VideoCallRoomPage />} />
             <Route path="videocalls/history"    element={<VideoCallsHistoryPage />} />
 
             {/* AR/VR */}

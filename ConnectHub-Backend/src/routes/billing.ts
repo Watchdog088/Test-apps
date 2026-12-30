@@ -7,8 +7,16 @@
 // Auth: Firebase ID token in Authorization header
 
 import express, { Request, Response } from 'express';
-import * as admin from 'firebase-admin';
+import { getApps, initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { authMiddleware } from '../middleware/auth.middleware';
+
+function getDb() {
+  if (!getApps().length) {
+    initializeApp({ credential: applicationDefault() });
+  }
+  return getFirestore();
+}
 
 const router = express.Router();
 
@@ -33,7 +41,7 @@ router.post('/verify-purchase', authMiddleware, async (req: Request, res: Respon
     return res.status(400).json({ error: `Unknown productId: ${productId}` });
   }
 
-  const db = admin.firestore();
+  const db = getDb();
   const coinsToCredit = PRODUCT_COIN_MAP[productId];
 
   try {
@@ -75,7 +83,7 @@ router.post('/verify-purchase', authMiddleware, async (req: Request, res: Respon
       const currentBalance = userSnap.data()?.coinBalance || 0;
       tx.update(userRef, {
         coinBalance: currentBalance + coinsToCredit,
-        lastIAPAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastIAPAt: FieldValue.serverTimestamp(),
       });
     });
 
@@ -87,7 +95,7 @@ router.post('/verify-purchase', authMiddleware, async (req: Request, res: Respon
         productId,
         coinsGranted: coinsToCredit,
         packageId,
-        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+        processedAt: FieldValue.serverTimestamp(),
       });
     }
 
@@ -100,7 +108,7 @@ router.post('/verify-purchase', authMiddleware, async (req: Request, res: Respon
       coinsGranted: coinsToCredit,
       packageId,
       receiptId: receiptId || null,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     console.log(`[Billing] ✅ Credited ${coinsToCredit} coins to user ${uid} for ${productId}`);

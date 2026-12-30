@@ -42,7 +42,7 @@ function getFirebaseAuth(): Auth | null {
     }
 }
 
-export const authMiddleware = async (req: AuthRequest, res: Response, next: NextFunction) => {
+export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const authHeader = req.headers.authorization;
 
@@ -60,7 +60,7 @@ export const authMiddleware = async (req: AuthRequest, res: Response, next: Next
         try {
             const decoded = jwt.verify(token, secret) as any;
             const uid = decoded.uid || decoded.id || decoded.userId;
-            req.user = {
+            (req as AuthRequest).user = {
                 id: uid,
                 uid,
                 email: decoded.email || '',
@@ -75,7 +75,7 @@ export const authMiddleware = async (req: AuthRequest, res: Response, next: Next
         const fbAuth = getFirebaseAuth();
         if (fbAuth) {
             const decodedFb = await fbAuth.verifyIdToken(token);
-            req.user = {
+            (req as AuthRequest).user = {
                 id: decodedFb.uid,
                 uid: decodedFb.uid,
                 email: decodedFb.email || '',

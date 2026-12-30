@@ -43,7 +43,7 @@ export default function StoryArchivePage() {
   const navigate  = useNavigate();
   const { user }  = useAuth();
   const showToast = useAppStore(s => s.showToast);
-  const [stories, setStories]   = useState(DEMO_ARCHIVE);
+  const [stories, setStories]   = useState([]);
   const [loading, setLoading]   = useState(true);
   const [filter, setFilter]     = useState('all'); // 'all' | 'active' | 'archived'
   const [deleting, setDeleting] = useState(null);

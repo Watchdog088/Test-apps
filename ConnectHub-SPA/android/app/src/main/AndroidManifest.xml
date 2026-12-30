@@ -23,10 +23,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- BLOCKER 4 FIX: Android App Links (Deep Links) for lynkapp.com -->
+            <!-- BLOCKER 4 FIX: Android App Links (Deep Links) for lynkapp.net -->
             <!-- This enables email verification links, password reset links, and share links
                  to open directly in the LynkApp instead of the browser.
-                 Requires assetlinks.json at https://lynkapp.com/.well-known/assetlinks.json -->
+                 Requires assetlinks.json at https://lynkapp.net/.well-known/assetlinks.json -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -34,7 +34,7 @@
                 <!-- Primary domain -->
                 <data
                     android:scheme="https"
-                    android:host="lynkapp.com" />
+                    android:host="lynkapp.net" />
             </intent-filter>
 
             <intent-filter android:autoVerify="true">
@@ -44,7 +44,7 @@
                 <!-- www subdomain -->
                 <data
                     android:scheme="https"
-                    android:host="www.lynkapp.com" />
+                    android:host="www.lynkapp.net" />
             </intent-filter>
 
             <!-- Custom URI scheme for deep links (fallback for older Android) -->

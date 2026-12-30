@@ -27,7 +27,7 @@ export default function EventsPage() {
   const showToast = useAppStore((s) => s.showToast);
   const [filter, setFilter]   = useState('All');
   const [search, setSearch]   = useState('');
-  const [events, setEvents]   = useState(DEMO_EVENTS);
+  const [events, setEvents]   = useState([]);
   const [rsvpMap, setRsvpMap] = useState({});   // { eventId: 'going' | 'maybe' | null }
   const [loading, setLoading] = useState(false);
 
@@ -38,7 +38,7 @@ export default function EventsPage() {
         setLoading(true);
         const data = await getUpcomingEvents(20);
         if (data.length) {
-          setEvents([...data, ...DEMO_EVENTS.filter(d => d.status === 'past')]);
+          setEvents(data);
         }
       } catch (e) {
         console.warn('[EventsPage] Firestore load failed — using demo data', e);

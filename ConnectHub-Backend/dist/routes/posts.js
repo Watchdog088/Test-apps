@@ -9,7 +9,6 @@ const express_validator_1 = require("express-validator");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
-// Validation rules
 const createPostValidation = [
     (0, express_validator_1.body)('content').isLength({ min: 1, max: 2000 }).withMessage('Content must be 1-2000 characters'),
     (0, express_validator_1.body)('contentType').optional().isIn(['text', 'image', 'video', 'mixed']).withMessage('Invalid content type'),
@@ -30,7 +29,6 @@ const commentValidation = [
     (0, express_validator_1.body)('content').isLength({ min: 1, max: 500 }).withMessage('Comment must be 1-500 characters'),
     (0, express_validator_1.body)('parentCommentId').optional().isString().withMessage('Parent comment ID must be a string')
 ];
-// Create a new post
 router.post('/', auth_1.authenticate, createPostValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -71,7 +69,6 @@ router.post('/', auth_1.authenticate, createPostValidation, async (req, res) => 
                 }
             }
         });
-        // Update user's posts count
         await database_1.prisma.user.update({
             where: { id: userId },
             data: {
@@ -79,7 +76,6 @@ router.post('/', auth_1.authenticate, createPostValidation, async (req, res) => 
                 updatedAt: new Date()
             }
         });
-        // Parse JSON fields for response
         const responsePost = {
             ...post,
             mediaUrls: JSON.parse(post.mediaUrls),
@@ -100,18 +96,16 @@ router.post('/', auth_1.authenticate, createPostValidation, async (req, res) => 
         });
     }
 });
-// Get posts feed (with pagination)
 router.get('/feed', auth_1.authenticate, async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1;
         const limit = Math.min(parseInt(req.query.limit) || 20, 50);
         const skip = (page - 1) * limit;
         const userId = req.user.id;
-        // Get posts from followed users and own posts
         const posts = await database_1.prisma.post.findMany({
             where: {
                 OR: [
-                    { userId: userId }, // Own posts
+                    { userId: userId },
                     {
                         user: {
                             followers: {
@@ -121,8 +115,8 @@ router.get('/feed', auth_1.authenticate, async (req, res) => {
                             }
                         },
                         visibility: { in: ['public', 'followers'] }
-                    }, // Posts from followed users
-                    { visibility: 'public' } // All public posts
+                    },
+                    { visibility: 'public' }
                 ]
             },
             include: {
@@ -147,7 +141,6 @@ router.get('/feed', auth_1.authenticate, async (req, res) => {
             skip,
             take: limit
         });
-        // Get user's engagements with these posts
         const postIds = posts.map(post => post.id);
         const userEngagements = await database_1.prisma.postEngagement.findMany({
             where: {
@@ -161,7 +154,6 @@ router.get('/feed', auth_1.authenticate, async (req, res) => {
             acc[engagement.postId].push(engagement.type);
             return acc;
         }, {});
-        // Format response posts
         const responsePosts = posts.map(post => ({
             ...post,
             mediaUrls: JSON.parse(post.mediaUrls),
@@ -192,7 +184,6 @@ router.get('/feed', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// Get single post by ID
 router.get('/:postId', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
@@ -223,14 +214,12 @@ router.get('/:postId', auth_1.authenticate, async (req, res) => {
                 message: 'Post not found'
             });
         }
-        // Check if user can view this post
         if (post.visibility === 'private' && post.userId !== userId) {
             return res.status(403).json({
                 success: false,
                 message: 'Access denied'
             });
         }
-        // Get user's engagement with this post
         const userEngagements = await database_1.prisma.postEngagement.findMany({
             where: {
                 userId: userId,
@@ -238,7 +227,6 @@ router.get('/:postId', auth_1.authenticate, async (req, res) => {
             }
         });
         const engagementTypes = userEngagements.map(e => e.type);
-        // Record view if not the post owner
         if (post.userId !== userId && !engagementTypes.includes('view')) {
             await database_1.prisma.postEngagement.create({
                 data: {
@@ -270,7 +258,6 @@ router.get('/:postId', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// Update post
 router.put('/:postId', auth_1.authenticate, updatePostValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -283,7 +270,6 @@ router.put('/:postId', auth_1.authenticate, updatePostValidation, async (req, re
         const { postId } = req.params;
         const { content, visibility, location } = req.body;
         const userId = req.user.id;
-        // Check if post exists and user owns it
         const existingPost = await database_1.prisma.post.findUnique({
             where: { id: postId }
         });
@@ -341,12 +327,10 @@ router.put('/:postId', auth_1.authenticate, updatePostValidation, async (req, re
         });
     }
 });
-// Delete post
 router.delete('/:postId', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
         const userId = req.user.id;
-        // Check if post exists and user owns it
         const existingPost = await database_1.prisma.post.findUnique({
             where: { id: postId }
         });
@@ -362,11 +346,9 @@ router.delete('/:postId', auth_1.authenticate, async (req, res) => {
                 message: 'Access denied'
             });
         }
-        // Delete post (cascade will handle comments and engagements)
         await database_1.prisma.post.delete({
             where: { id: postId }
         });
-        // Update user's posts count
         await database_1.prisma.user.update({
             where: { id: userId },
             data: {
@@ -387,12 +369,10 @@ router.delete('/:postId', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// Like/Unlike post
 router.post('/:postId/like', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
         const userId = req.user.id;
-        // Check if post exists
         const post = await database_1.prisma.post.findUnique({
             where: { id: postId }
         });
@@ -402,7 +382,6 @@ router.post('/:postId/like', auth_1.authenticate, async (req, res) => {
                 message: 'Post not found'
             });
         }
-        // Check if user already liked this post
         const existingLike = await database_1.prisma.postEngagement.findUnique({
             where: {
                 postId_userId_type: {
@@ -413,7 +392,6 @@ router.post('/:postId/like', auth_1.authenticate, async (req, res) => {
             }
         });
         if (existingLike) {
-            // Unlike: remove like and decrement count
             await database_1.prisma.postEngagement.delete({
                 where: { id: existingLike.id }
             });
@@ -428,7 +406,6 @@ router.post('/:postId/like', auth_1.authenticate, async (req, res) => {
             });
         }
         else {
-            // Like: create like and increment count
             await database_1.prisma.postEngagement.create({
                 data: {
                     postId: postId,
@@ -455,7 +432,6 @@ router.post('/:postId/like', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// Add comment to post
 router.post('/:postId/comments', auth_1.authenticate, commentValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -468,7 +444,6 @@ router.post('/:postId/comments', auth_1.authenticate, commentValidation, async (
         const { postId } = req.params;
         const { content, parentCommentId } = req.body;
         const userId = req.user.id;
-        // Check if post exists
         const post = await database_1.prisma.post.findUnique({
             where: { id: postId }
         });
@@ -478,7 +453,6 @@ router.post('/:postId/comments', auth_1.authenticate, commentValidation, async (
                 message: 'Post not found'
             });
         }
-        // Create comment
         const comment = await database_1.prisma.comment.create({
             data: {
                 postId: postId,
@@ -499,12 +473,10 @@ router.post('/:postId/comments', auth_1.authenticate, commentValidation, async (
                 }
             }
         });
-        // Update post comments count
         await database_1.prisma.post.update({
             where: { id: postId },
             data: { commentsCount: { increment: 1 } }
         });
-        // If it's a reply, update parent comment replies count
         if (parentCommentId) {
             await database_1.prisma.comment.update({
                 where: { id: parentCommentId },
@@ -525,14 +497,12 @@ router.post('/:postId/comments', auth_1.authenticate, commentValidation, async (
         });
     }
 });
-// Get comments for a post
 router.get('/:postId/comments', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
         const page = parseInt(req.query.page) || 1;
         const limit = Math.min(parseInt(req.query.limit) || 10, 50);
         const skip = (page - 1) * limit;
-        // Check if post exists
         const post = await database_1.prisma.post.findUnique({
             where: { id: postId }
         });
@@ -542,7 +512,6 @@ router.get('/:postId/comments', auth_1.authenticate, async (req, res) => {
                 message: 'Post not found'
             });
         }
-        // Get top-level comments (not replies)
         const comments = await database_1.prisma.comment.findMany({
             where: {
                 postId: postId,
@@ -572,7 +541,7 @@ router.get('/:postId/comments', auth_1.authenticate, async (req, res) => {
                             }
                         }
                     },
-                    take: 3, // Only show first 3 replies
+                    take: 3,
                     orderBy: { createdAt: 'asc' }
                 }
             },
@@ -599,8 +568,6 @@ router.get('/:postId/comments', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// ── POST /api/v1/posts/:postId/share ──────────────────────────────
-// Increments the sharesCount and records the engagement.
 router.post('/:postId/share', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
@@ -608,7 +575,6 @@ router.post('/:postId/share', auth_1.authenticate, async (req, res) => {
         const post = await database_1.prisma.post.findUnique({ where: { id: postId } });
         if (!post)
             return res.status(404).json({ success: false, message: 'Post not found' });
-        // Record share engagement (allow duplicates — a user can share many times)
         await database_1.prisma.postEngagement.create({
             data: { postId, userId, type: 'share' },
         });
@@ -624,8 +590,6 @@ router.post('/:postId/share', auth_1.authenticate, async (req, res) => {
         return res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// ── POST /api/v1/posts/:postId/save  (toggle) ─────────────────────
-// Save or un-save a post. Returns { isSaved: boolean }.
 router.post('/:postId/save', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
@@ -637,13 +601,11 @@ router.post('/:postId/save', auth_1.authenticate, async (req, res) => {
             where: { postId_userId_type: { postId, userId, type: 'save' } },
         });
         if (existing) {
-            // Un-save
             await database_1.prisma.postEngagement.delete({ where: { id: existing.id } });
             await database_1.prisma.post.update({ where: { id: postId }, data: { savesCount: { decrement: 1 } } });
             return res.json({ success: true, isSaved: false, message: 'Post removed from saved' });
         }
         else {
-            // Save
             await database_1.prisma.postEngagement.create({ data: { postId, userId, type: 'save' } });
             await database_1.prisma.post.update({ where: { id: postId }, data: { savesCount: { increment: 1 } } });
             return res.json({ success: true, isSaved: true, message: 'Post saved successfully' });
@@ -654,8 +616,6 @@ router.post('/:postId/save', auth_1.authenticate, async (req, res) => {
         return res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// ── GET /api/v1/posts/:postId/likes ───────────────────────────────
-// Returns a paginated list of users who liked a post.
 router.get('/:postId/likes', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
@@ -689,10 +649,6 @@ router.get('/:postId/likes', auth_1.authenticate, async (req, res) => {
         return res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// ── DELETE /api/v1/posts/:postId/comments/:commentId ──────────────
-// Allows the comment author OR the post owner OR an admin to delete
-// a specific comment. Returns 404 if comment/post not found,
-// 403 if the caller is not authorised.
 router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, res) => {
     try {
         const { postId, commentId } = req.params;
@@ -700,7 +656,6 @@ router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, r
         if (!requesterId) {
             return res.status(401).json({ success: false, message: 'Unauthorised' });
         }
-        // 1. Verify the post exists
         const post = await database_1.prisma.post.findUnique({
             where: { id: postId },
             select: { id: true, userId: true },
@@ -708,7 +663,6 @@ router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, r
         if (!post) {
             return res.status(404).json({ success: false, message: 'Post not found' });
         }
-        // 2. Load the comment
         const comment = await database_1.prisma.comment.findUnique({
             where: { id: commentId },
             select: { id: true, userId: true, postId: true },
@@ -716,10 +670,6 @@ router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, r
         if (!comment || comment.postId !== postId) {
             return res.status(404).json({ success: false, message: 'Comment not found' });
         }
-        // 3. Permission check:
-        //    • comment author can always delete their own comment
-        //    • post owner can delete any comment on their post
-        //    • admin role can delete any comment
         const isCommentAuthor = comment.userId === requesterId;
         const isPostOwner = post.userId === requesterId;
         const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin === true;
@@ -729,16 +679,14 @@ router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, r
                 message: 'You do not have permission to delete this comment',
             });
         }
-        // 4. Delete the comment (cascade handles nested replies if schema uses onDelete: Cascade)
         await database_1.prisma.comment.delete({ where: { id: commentId } });
-        // 5. Decrement post comment count (best-effort, non-fatal)
         try {
             await database_1.prisma.post.update({
                 where: { id: postId },
                 data: { commentCount: { decrement: 1 } },
             });
         }
-        catch (_) { /* ignore if column doesn't exist yet */ }
+        catch (_) { }
         logger_1.default.info(`Comment ${commentId} deleted by ${requesterId} (author=${isCommentAuthor}, postOwner=${isPostOwner}, admin=${isAdmin})`);
         return res.json({
             success: true,
@@ -755,8 +703,6 @@ router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, r
         });
     }
 });
-// ── POST /posts/:postId/share ─────────────────────────────────────────────────
-// Increments sharesCount and records the share in PostEngagement.
 router.post('/:postId/share', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
@@ -764,16 +710,13 @@ router.post('/:postId/share', auth_1.authenticate, async (req, res) => {
         const post = await database_1.prisma.post.findUnique({ where: { id: postId } });
         if (!post)
             return res.status(404).json({ success: false, message: 'Post not found' });
-        // Upsert engagement record — mark as shared
         await database_1.prisma.postEngagement.upsert({
             where: { userId_postId: { userId, postId } },
             update: { shared: true, updatedAt: new Date() },
             create: { userId, postId, shared: true },
         }).catch(() => {
-            // If unique constraint doesn't exist, just create
             return database_1.prisma.postEngagement.create({ data: { userId, postId, shared: true } });
         });
-        // Increment sharesCount on the post
         const updated = await database_1.prisma.post.update({
             where: { id: postId },
             data: { sharesCount: { increment: 1 } },
@@ -786,8 +729,6 @@ router.post('/:postId/share', auth_1.authenticate, async (req, res) => {
         return res.status(500).json({ success: false, message: 'Failed to share post' });
     }
 });
-// ── POST /posts/:postId/save ──────────────────────────────────────────────────
-// Toggles save state and increments/decrements savesCount.
 router.post('/:postId/save', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
@@ -795,7 +736,6 @@ router.post('/:postId/save', auth_1.authenticate, async (req, res) => {
         const post = await database_1.prisma.post.findUnique({ where: { id: postId } });
         if (!post)
             return res.status(404).json({ success: false, message: 'Post not found' });
-        // Check existing save
         const existing = await database_1.prisma.postEngagement.findFirst({
             where: { userId, postId },
         });
@@ -823,8 +763,6 @@ router.post('/:postId/save', auth_1.authenticate, async (req, res) => {
         return res.status(500).json({ success: false, message: 'Failed to save post' });
     }
 });
-// ── GET /posts/:postId/likes ──────────────────────────────────────────────────
-// Returns paginated list of users who liked this post.
 router.get('/:postId/likes', auth_1.authenticate, async (req, res) => {
     try {
         const { postId } = req.params;
@@ -859,8 +797,6 @@ router.get('/:postId/likes', auth_1.authenticate, async (req, res) => {
         return res.status(500).json({ success: false, message: 'Failed to fetch likes' });
     }
 });
-// ── DELETE /posts/:postId/comments/:commentId ─────────────────────────────────
-// Allows the comment owner OR the post owner OR an admin to delete a comment.
 router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, res) => {
     try {
         const { postId, commentId } = req.params;
@@ -874,7 +810,6 @@ router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, r
             return res.status(404).json({ success: false, message: 'Comment not found' });
         if (comment.postId !== postId)
             return res.status(400).json({ success: false, message: 'Comment does not belong to this post' });
-        // Check the post owner
         const post = await database_1.prisma.post.findUnique({ where: { id: postId }, select: { userId: true } });
         const isOwner = comment.userId === requesterId;
         const isPostOwner = post?.userId === requesterId;
@@ -883,11 +818,10 @@ router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, r
             return res.status(403).json({ success: false, message: 'You do not have permission to delete this comment' });
         }
         await database_1.prisma.comment.delete({ where: { id: commentId } });
-        // Decrement comment count on the post
         await database_1.prisma.post.update({
             where: { id: postId },
             data: { commentsCount: { decrement: 1 } },
-        }).catch(() => { }); // Non-fatal if column doesn't exist
+        }).catch(() => { });
         return res.json({ success: true, message: 'Comment deleted' });
     }
     catch (err) {
@@ -896,3 +830,4 @@ router.delete('/:postId/comments/:commentId', auth_1.authenticate, async (req, r
     }
 });
 exports.default = router;
+//# sourceMappingURL=posts.js.map

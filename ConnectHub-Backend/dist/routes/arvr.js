@@ -8,7 +8,6 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
-// GET /api/v1/arvr/filters — list available AR filters/effects
 router.get('/filters', async (_req, res) => {
     res.json({ success: true, data: { filters: [
                 { id: 'beauty', name: 'Beauty', category: 'face', thumbnailUrl: '/assets/ar/beauty.jpg' },
@@ -17,7 +16,6 @@ router.get('/filters', async (_req, res) => {
                 { id: 'vr_space', name: 'VR Space', category: 'vr', thumbnailUrl: '/assets/ar/vr_space.jpg' },
             ] } });
 });
-// POST /api/v1/arvr/sessions — record AR/VR session usage
 router.post('/sessions', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -31,3 +29,4 @@ router.post('/sessions', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
+//# sourceMappingURL=arvr.js.map

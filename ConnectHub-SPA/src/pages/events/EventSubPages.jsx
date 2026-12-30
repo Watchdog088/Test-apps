@@ -36,8 +36,8 @@ export function MyEventsPage() {
   const navigate  = useNavigate();
   const showToast = useAppStore(s => s.showToast);
   const [tab, setTab]           = useState('attending');
-  const [attending, setAttending] = useState(DEMO_ATTENDING);
-  const [created, setCreated]   = useState(DEMO_CREATED);
+  const [attending, setAttending] = useState([]);
+  const [created, setCreated]   = useState([]);
   const [loading, setLoading]   = useState(false);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export function MyEventsPage() {
     load();
   }, []);
 
-  const list = tab === 'attending' ? attending : tab === 'created' ? created : DEMO_PAST;
+  const list = tab === 'attending' ? attending : tab === 'created' ? created : [];
 
   return (
     <div style={S.page}>
@@ -65,7 +65,7 @@ export function MyEventsPage() {
 
       {/* Stats row */}
       <div style={{ display:'flex', gap:8, padding:'12px 16px' }}>
-        {[['📅', attending.length, 'Going'], ['🎤', created.length, 'Hosting'], ['⏪', DEMO_PAST.length, 'Past']].map(([icon, n, label]) => (
+        {[['📅', attending.length, 'Going'], ['🎤', created.length, 'Hosting'], ['⏪', 0, 'Past']].map(([icon, n, label]) => (
           <div key={label} style={{ flex:1, background:'rgba(255,255,255,0.04)', borderRadius:14, padding:'12px 8px', textAlign:'center', border:'1px solid rgba(255,255,255,0.07)' }}>
             <div style={{ fontSize:20 }}>{icon}</div>
             <div style={{ fontSize:18, fontWeight:800, color:'#f1f5f9' }}>{n}</div>

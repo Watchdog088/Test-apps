@@ -8,7 +8,6 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
-// POST /api/v1/content-control/block — block a user
 router.post('/block', auth_1.authenticate, async (req, res) => {
     try {
         const blockerId = req.user.id;
@@ -23,7 +22,6 @@ router.post('/block', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// DELETE /api/v1/content-control/block/:id — unblock
 router.delete('/block/:id', auth_1.authenticate, async (req, res) => {
     try {
         const blockerId = req.user.id;
@@ -35,7 +33,6 @@ router.delete('/block/:id', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// GET /api/v1/content-control/blocked — list blocked users
 router.get('/blocked', auth_1.authenticate, async (req, res) => {
     try {
         const blockerId = req.user.id;
@@ -47,7 +44,6 @@ router.get('/blocked', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// POST /api/v1/content-control/mute — mute a user (hide from feed without blocking)
 router.post('/mute', auth_1.authenticate, async (req, res) => {
     try {
         const muterId = req.user.id;
@@ -63,3 +59,4 @@ router.post('/mute', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
+//# sourceMappingURL=content-control.js.map

@@ -13,32 +13,45 @@
  *  - Filter tabs: Pending | Approved | Rejected | All
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  collection, onSnapshot, doc, updateDoc, setDoc, addDoc, serverTimestamp,
+} from 'firebase/firestore';
+import { auth, db } from '@fb/config';
 
-// ── Seed KYC applications ──────────────────────────────────────────────────
-const SEED_KYC = [
-  { id:'kyc1',  name:'Jordan M.',  avatar:'🎵', color:'#ec4899', submittedAt:'2026-05-01', status:'pending',  govt:'DL-4892',  selfie:true, business:false, docs:['ID_front.jpg','ID_back.jpg'] },
-  { id:'kyc2',  name:'Riley J.',   avatar:'💪', color:'#10b981', submittedAt:'2026-05-03', status:'pending',  govt:'PP-77231', selfie:true, business:false, docs:['passport.jpg'] },
-  { id:'kyc3',  name:'Casey L.',   avatar:'🎮', color:'#3b82f6', submittedAt:'2026-05-05', status:'pending',  govt:'DL-1123',  selfie:true, business:true,  docs:['license.jpg','business_reg.pdf'] },
-  { id:'kyc4',  name:'Sam R.',     avatar:'📚', color:'#8b5cf6', submittedAt:'2026-05-06', status:'pending',  govt:'DL-5590',  selfie:false, business:false, docs:['ID_front.jpg'] },
-  { id:'kyc5',  name:'Quinn P.',   avatar:'🎸', color:'#ef4444', submittedAt:'2026-04-20', status:'approved', govt:'PP-33812', selfie:true, business:false, docs:['passport.jpg'] },
-  { id:'kyc6',  name:'Jamie A.',   avatar:'🖥️', color:'#64748b', submittedAt:'2026-04-18', status:'approved', govt:'DL-0019',  selfie:true, business:false, docs:['ID_front.jpg','ID_back.jpg'] },
-  { id:'kyc7',  name:'Blake V.',   avatar:'🛹', color:'#84cc16', submittedAt:'2026-04-15', status:'rejected', govt:'DL-9911',  selfie:false, business:false, docs:['ID_front_blurry.jpg'] },
-  { id:'kyc8',  name:'Peyton G.',  avatar:'🌵', color:'#22c55e', submittedAt:'2026-05-08', status:'pending',  govt:'DL-2277',  selfie:true, business:false, docs:['ID_front.jpg'] },
-  { id:'kyc9',  name:'Taylor H.',  avatar:'🍳', color:'#f97316', submittedAt:'2026-05-07', status:'pending',  govt:'PP-18847', selfie:true, business:false, docs:['passport.jpg'] },
-  { id:'kyc10', name:'Avery N.',   avatar:'📷', color:'#a855f7', submittedAt:'2026-04-28', status:'approved', govt:'PP-22091', selfie:true, business:false, docs:['passport.jpg'] },
-];
+const COLORS = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#14b8a6'];
 
-function loadApps() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('kyc_apps') || 'null');
-    return saved || SEED_KYC;
-  } catch { return SEED_KYC; }
-}
+function normalizeKycDoc(d) {
+  const data = d.data() || {};
+  const uid = data.uid || d.id;
+  const name = data.fullName || data.legalName || data.name || data.displayName || data.email || 'Seller';
+  const submittedRaw = data.submittedAt?.toDate ? data.submittedAt.toDate() : (data.submittedAt ? new Date(data.submittedAt) : null);
+  const decidedRaw = data.decidedAt?.toDate ? data.decidedAt.toDate() : (data.decidedAt ? new Date(data.decidedAt) : null);
+  const docs = [];
+  if (data.idFrontUrl || data.idFrontName) docs.push(data.idFrontName || 'ID Front');
+  if (data.idBackUrl || data.idBackName) docs.push(data.idBackName || 'ID Back');
+  if (data.selfieUrl || data.selfieName) docs.push(data.selfieName || 'Selfie Verification');
+  if (data.businessDocUrl || data.businessDocName) docs.push(data.businessDocName || 'Business Registration');
+  if (!docs.length && Array.isArray(data.docs)) docs.push(...data.docs);
 
-function saveApps(apps) {
-  try { localStorage.setItem('kyc_apps', JSON.stringify(apps)); } catch {}
+  return {
+    id: d.id,
+    uid,
+    name,
+    email: data.email || '',
+    avatar: (name[0] || 'S').toUpperCase(),
+    color: COLORS[uid.charCodeAt(0) % COLORS.length],
+    submittedAt: submittedRaw && !Number.isNaN(submittedRaw.getTime()) ? submittedRaw.toLocaleDateString() : 'Recent',
+    decidedAt: decidedRaw && !Number.isNaN(decidedRaw.getTime()) ? decidedRaw.toLocaleDateString() : (typeof data.decidedAt === 'string' ? data.decidedAt : ''),
+    status: data.status || 'pending',
+    govt: data.idNumber || data.idType || data.govt || (data.idFrontUrl ? 'Uploaded' : ''),
+    selfie: Boolean(data.selfieUrl || data.selfie),
+    business: Boolean(data.businessDocUrl || data.businessName || data.business),
+    docs,
+    docUrls: [data.idFrontUrl, data.idBackUrl, data.selfieUrl, data.businessDocUrl].filter(Boolean),
+    adminNote: data.adminNote || '',
+  };
 }
 
 const S = {
@@ -61,24 +74,71 @@ const S = {
 
 export default function KYCAdminPage() {
   const navigate              = useNavigate();
-  const [apps, setApps]       = useState(loadApps);
+  const [apps, setApps]       = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId]   = useState(null);
   const [search, setSearch]   = useState('');
   const [filter, setFilter]   = useState('pending');
   const [detail, setDetail]   = useState(null);
   const [rejectNote, setRejectNote] = useState('');
   const [toast, setToast]     = useState('');
 
-  function showToast(msg) { setToast(msg); setTimeout(() => setToast(''), 2500); }
+  function showToast(msg) { setToast(msg); setTimeout(() => setToast(''), 3000); }
 
-  function updateStatus(id, newStatus, note = '') {
-    setApps(prev => {
-      const next = prev.map(a => a.id === id ? { ...a, status: newStatus, adminNote: note, decidedAt: new Date().toLocaleDateString() } : a);
-      saveApps(next);
-      return next;
-    });
-    showToast(newStatus === 'approved' ? '✅ Seller approved & verified badge granted' : '❌ Application rejected — seller notified');
-    setDetail(null);
-    setRejectNote('');
+  useEffect(() => {
+    if (!db) { setLoading(false); return; }
+    const unsub = onSnapshot(
+      collection(db, 'kycSubmissions'),
+      (snap) => {
+        setApps(snap.docs.map(normalizeKycDoc));
+        setLoading(false);
+      },
+      (err) => {
+        console.warn('[KYCAdminPage] Firestore load failed:', err?.message);
+        setLoading(false);
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  async function updateStatus(id, newStatus, note = '') {
+    const target = apps.find(a => a.id === id);
+    if (!target || !db) return;
+    setBusyId(id);
+    try {
+      await updateDoc(doc(db, 'kycSubmissions', id), {
+        status: newStatus,
+        adminNote: note,
+        reviewedBy: auth?.currentUser?.uid || 'admin',
+        decidedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(db, 'users', target.uid), {
+        kycVerified: newStatus === 'approved',
+        sellerVerified: newStatus === 'approved',
+        kycStatus: newStatus,
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+      await addDoc(collection(db, 'notifications'), {
+        recipientId: target.uid,
+        senderId: auth?.currentUser?.uid || 'admin',
+        type: 'kyc_status',
+        title: newStatus === 'approved' ? '✅ Seller KYC Approved!' : '❌ Seller KYC Update',
+        body: newStatus === 'approved'
+          ? 'Your seller verification has been approved! Your Verified Seller badge is now live.'
+          : `Your seller KYC application needs attention.${note ? ` Note: ${note}` : ''}`,
+        route: '/marketplace/seller-kyc',
+        read: false,
+        createdAt: serverTimestamp(),
+      }).catch(() => {});
+      showToast(newStatus === 'approved' ? '✅ Seller approved & verified badge granted' : '❌ Application rejected — seller notified');
+      setDetail(null);
+      setRejectNote('');
+    } catch (err) {
+      showToast(`❌ Failed to update KYC: ${err?.message || 'Permission denied'}`);
+    } finally {
+      setBusyId(null);
+    }
   }
 
   const totals = {
@@ -137,7 +197,9 @@ export default function KYCAdminPage() {
         </div>
 
         {/* Application list */}
-        {displayed.length === 0 ? (
+        {loading ? (
+          <div style={{ textAlign:'center', padding:'60px 20px', color:'#64748b' }}>Loading live KYC submissions…</div>
+        ) : displayed.length === 0 ? (
           <div style={{ textAlign:'center', padding:'60px 20px', color:'#64748b' }}>
             <div style={{ fontSize:'40px', marginBottom:'12px' }}>📭</div>
             <div style={{ fontWeight:600, color:'#94a3b8' }}>No applications in this category</div>

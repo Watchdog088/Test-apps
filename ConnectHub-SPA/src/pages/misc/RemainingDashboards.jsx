@@ -1,10 +1,12 @@
 // RemainingDashboards.jsx — All remaining dashboard pages from "NEEDS DASHBOARD WHEN CLICKED"
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 import ComingSoonGate from '@components/common/ComingSoonGate';
+import PremiumCheckoutPage from '../premium/PremiumCheckoutPage';
+export { PremiumCheckoutPage };
 
 const S = {
   page: { minHeight: '100dvh', background: '#0a0a18', color: '#f1f5f9', fontFamily: 'system-ui,sans-serif', paddingBottom: 80 },
@@ -635,72 +637,98 @@ export function VRViewerPage() {
 }
 
 // ==================== PREMIUM SUBPAGES ====================
-export function PremiumCheckoutPage() {
-  const nav = useNavigate();
-  const [plan, setPlan] = useState('monthly');
-  const plans = { monthly: { price: '$9.99', save: '' }, yearly: { price: '$7.99', save: 'Save 20%' }, lifetime: { price: '$99.99', save: 'Best Value' } };
-  return (
-    <div style={S.page}>
-      <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>⭐ Upgrade to Premium</span></div>
-      <div style={{ padding: 16 }}>
-        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-          <div style={{ fontSize: 56, marginBottom: 8 }}>⭐</div>
-          <h2 style={{ margin: '0 0 8px', background: 'linear-gradient(135deg,#f59e0b,#ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontSize: 26 }}>LynkApp Premium</h2>
-          <p style={{ color: '#94a3b8', margin: 0 }}>Unlock all features and remove ads</p>
-        </div>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-          {Object.entries(plans).map(([k, v]) => (
-            <button key={k} onClick={() => setPlan(k)} style={{ flex: 1, background: plan === k ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.04)', border: plan === k ? '2px solid #f59e0b' : '1px solid rgba(255,255,255,0.1)', borderRadius: 14, padding: '12px 6px', cursor: 'pointer', textAlign: 'center' }}>
-              <div style={{ fontWeight: 700, textTransform: 'capitalize', fontSize: 13, color: plan === k ? '#f59e0b' : '#f1f5f9' }}>{k}</div>
-              <div style={{ fontWeight: 800, fontSize: 16, color: plan === k ? '#f59e0b' : '#f1f5f9' }}>{v.price}</div>
-              {v.save && <div style={{ fontSize: 10, color: '#10b981', fontWeight: 700 }}>{v.save}</div>}
-            </button>
-          ))}
-        </div>
-        <div style={{ ...S.card, marginBottom: 16 }}>
-          <div style={{ fontWeight: 700, marginBottom: 10 }}>✨ Premium Benefits</div>
-          {['No ads ever', 'Unlimited story views', '10x more matches in Dating', 'Exclusive profile badge', 'Advanced analytics', 'Priority customer support', 'Early access to new features', 'Larger media uploads (5GB)'].map(b => (
-            <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-              <span style={{ color: '#10b981', fontWeight: 700 }}>✓</span>
-              <span style={{ fontSize: 14, color: '#cbd5e1' }}>{b}</span>
-            </div>
-          ))}
-        </div>
-        <button onClick={() => nav('/premium')} style={{ ...S.btn, width: '100%', fontSize: 16, padding: '14px', background: 'linear-gradient(135deg,#f59e0b,#ec4899)' }}>🚀 Start Premium — {plans[plan].price}/{plan === 'lifetime' ? 'once' : plan.slice(0, 5)}</button>
-        <p style={{ color: '#475569', fontSize: 12, textAlign: 'center', marginTop: 10 }}>Cancel anytime · Secure payment · 7-day free trial</p>
-      </div>
-    </div>
-  );
-}
+// PremiumCheckoutPage moved to src/pages/premium/PremiumCheckoutPage.jsx (live Stripe Elements)
 
 export function SubscriptionManagePage() {
   const nav = useNavigate();
-  const [plan] = useState({ name: 'Premium Monthly', price: '$9.99/month', nextBilling: 'June 20, 2026', status: 'Active', method: 'Visa •••• 4242' });
+  const showToast = useAppStore((s) => s.showToast);
+  const [loading, setLoading] = useState(true);
+  const [canceling, setCanceling] = useState(false);
+  const [subInfo, setSubInfo] = useState(null);
+  const [history, setHistory] = useState([]);
+
+  useEffect(() => {
+    const uid = auth?.currentUser?.uid;
+    if (!uid || !db) { setLoading(false); return; }
+    (async () => {
+      try {
+        const [uSnap, hSnap] = await Promise.all([
+          getDoc(doc(db, 'users', uid)),
+          getDocs(query(collection(db, 'premium_subscriptions'), where('uid', '==', uid))),
+        ]);
+        const u = uSnap.exists() ? uSnap.data() : {};
+        const items = hSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        setHistory(items);
+        setSubInfo({
+          isPremium: Boolean(u.isPremium),
+          name: u.plan || (u.isPremium ? 'LynkApp Pro' : 'Free Plan'),
+          status: u.subscriptionStatus || (u.isPremium ? 'active' : 'free'),
+          expiresAt: u.premiumExpiresAt ? new Date(u.premiumExpiresAt).toLocaleDateString() : '—',
+          email: u.email || auth.currentUser.email || '—',
+          price: items[0]?.priceDisplay || (u.isPremium ? '$9.99/month' : '$0'),
+        });
+      } catch (e) { console.warn('[SubscriptionManagePage]', e?.message); }
+      finally { setLoading(false); }
+    })();
+  }, []);
+
+  const handleCancel = async () => {
+    const uid = auth?.currentUser?.uid;
+    if (!uid || !db || canceling) return;
+    if (!window.confirm('Cancel your LynkApp Premium plan? You can re-subscribe anytime.')) return;
+    setCanceling(true);
+    try {
+      await setDoc(doc(db, 'users', uid), {
+        isPremium: false, subscriptionStatus: 'canceled', plan: 'Free', subscriptionTier: 'free',
+        canceledAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      }, { merge: true });
+      setSubInfo(prev => prev ? { ...prev, isPremium: false, status: 'canceled', name: 'Free' } : prev);
+      showToast('Subscription canceled', 'info');
+    } catch { showToast('Could not cancel subscription', 'error'); }
+    finally { setCanceling(false); }
+  };
+
   return (
     <div style={S.page}>
       <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>⭐ Manage Subscription</span></div>
       <div style={{ padding: 16 }}>
-        <div style={{ ...S.card, background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)', textAlign: 'center', marginBottom: 16 }}>
-          <div style={{ fontSize: 36, marginBottom: 8 }}>⭐</div>
-          <div style={{ fontWeight: 800, fontSize: 18, color: '#f59e0b' }}>{plan.name}</div>
-          <div style={{ fontSize: 14, color: '#94a3b8', marginTop: 4 }}>{plan.price}</div>
-          <span style={{ background: 'rgba(16,185,129,0.2)', color: '#10b981', borderRadius: 20, padding: '4px 12px', fontSize: 12, fontWeight: 700 }}>ACTIVE</span>
-        </div>
-        {[['📅 Next Billing', plan.nextBilling], ['💳 Payment Method', plan.method], ['📧 Receipt Email', 'user@email.com']].map(([l, v]) => (
-          <div key={l} style={S.row}><span style={{ flex: 1, color: '#94a3b8', fontSize: 14 }}>{l}</span><span style={{ fontWeight: 600 }}>{v}</span></div>
-        ))}
-        <div style={{ marginTop: 20 }}>
-          <div style={{ fontWeight: 700, marginBottom: 10 }}>📋 Billing History</div>
-          {[['May 20, 2026', '$9.99', 'Paid'], ['Apr 20, 2026', '$9.99', 'Paid'], ['Mar 20, 2026', '$9.99', 'Paid']].map(([d, amt, s]) => (
-            <div key={d} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: 14 }}>
-              <span style={{ color: '#94a3b8' }}>{d}</span><span>{amt}</span><span style={{ color: '#10b981' }}>{s}</span><button style={{ background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer', fontSize: 12 }}>Receipt</button>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>Loading subscription details…</div>
+        ) : (
+          <>
+            <div style={{ ...S.card, margin: '0 0 16px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.3)', textAlign: 'center' }}>
+              <div style={{ fontSize: 36, marginBottom: 8 }}>⭐</div>
+              <div style={{ fontWeight: 800, fontSize: 18, color: '#f59e0b' }}>{subInfo?.name || 'Free Plan'}</div>
+              <div style={{ fontSize: 14, color: '#94a3b8', marginTop: 4 }}>{subInfo?.price || '$0'}</div>
+              <span style={{ display: 'inline-block', marginTop: 8, background: subInfo?.isPremium ? 'rgba(16,185,129,0.2)' : 'rgba(148,163,184,0.18)', color: subInfo?.isPremium ? '#10b981' : '#94a3b8', borderRadius: 20, padding: '4px 12px', fontSize: 12, fontWeight: 700, textTransform: 'uppercase' }}>
+                {subInfo?.status || 'FREE'}
+              </span>
             </div>
-          ))}
-        </div>
-        <div style={{ marginTop: 24, display: 'flex', gap: 10 }}>
-          <button style={{ ...S.btnO, flex: 1 }}>Change Plan</button>
-          <button style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '10px 20px', color: '#ef4444', fontWeight: 600, cursor: 'pointer', flex: 1 }}>Cancel Subscription</button>
-        </div>
+            {[['📅 Access Valid Until', subInfo?.expiresAt || '—'], ['💳 Payment Processor', 'Stripe'], ['📧 Receipt Email', subInfo?.email || '—']].map(([l, v]) => (
+              <div key={l} style={S.row}><span style={{ flex: 1, color: '#94a3b8', fontSize: 14 }}>{l}</span><span style={{ fontWeight: 600 }}>{v}</span></div>
+            ))}
+            <div style={{ marginTop: 20 }}>
+              <div style={{ fontWeight: 700, marginBottom: 10 }}>📋 Billing History</div>
+              {history.length === 0 ? (
+                <div style={{ color: '#64748b', fontSize: 13, padding: '12px 0' }}>No billing records yet.</div>
+              ) : history.map((h) => (
+                <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: 14 }}>
+                  <span style={{ color: '#94a3b8' }}>{h.createdAt?.toDate ? h.createdAt.toDate().toLocaleDateString() : 'Recent'}</span>
+                  <span>{h.priceDisplay || `$${((h.amountCents || 0) / 100).toFixed(2)}`}</span>
+                  <span style={{ color: '#10b981', textTransform: 'capitalize' }}>{h.status || 'Paid'}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 24, display: 'flex', gap: 10 }}>
+              <button onClick={() => nav('/premium/checkout')} style={{ ...S.btnO, flex: 1 }}>{subInfo?.isPremium ? 'Change Plan' : 'Upgrade to Pro'}</button>
+              {subInfo?.isPremium && (
+                <button disabled={canceling} onClick={handleCancel} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '10px 20px', color: '#ef4444', fontWeight: 600, cursor: 'pointer', flex: 1 }}>
+                  {canceling ? 'Canceling…' : 'Cancel Subscription'}
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

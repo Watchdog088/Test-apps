@@ -53,9 +53,9 @@ export default function FriendBirthdaysPage() {
     getBirthdayReminders()
       .then(data => {
         if (data.length > 0) setBirthdays(data);
-        else setBirthdays(DEMO_BIRTHDAYS);
+        else setBirthdays([]);
       })
-      .catch(() => setBirthdays(DEMO_BIRTHDAYS))
+      .catch(() => setBirthdays([]))
       .finally(() => setLoading(false));
   }, []);
 

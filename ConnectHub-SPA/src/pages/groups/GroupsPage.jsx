@@ -48,9 +48,9 @@ export default function GroupsPage() {
     setLoading(true);
     try {
       const groups = await getMyGroups();
-      setMyGroups(groups.length > 0 ? groups : DEMO_MY_GROUPS);
+      setMyGroups(groups);
     } catch (e) {
-      setMyGroups(DEMO_MY_GROUPS);
+      setMyGroups([]);
     } finally {
       setLoading(false);
     }
@@ -60,9 +60,9 @@ export default function GroupsPage() {
     setLoading(true);
     try {
       const groups = await getPublicGroups(category);
-      setDiscoverGroups(groups.length > 0 ? groups : DEMO_DISCOVER);
+      setDiscoverGroups(groups);
     } catch (e) {
-      setDiscoverGroups(DEMO_DISCOVER);
+      setDiscoverGroups([]);
     } finally {
       setLoading(false);
     }

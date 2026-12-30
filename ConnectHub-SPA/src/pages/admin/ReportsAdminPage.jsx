@@ -26,7 +26,7 @@ function timeAgo(date) {
 }
 
 export default function ReportsAdminPage() {
-  const [reports, setReports] = useState(DEMO_REPORTS);
+  const [reports, setReports] = useState([]);
   const [filter, setFilter] = useState('pending');
   const [selected, setSelected] = useState(null);
   const [toast, setToast] = useState(null);

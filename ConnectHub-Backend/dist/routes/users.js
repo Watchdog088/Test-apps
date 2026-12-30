@@ -10,7 +10,6 @@ const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const router = express_1.default.Router();
-// Validation rules
 const updateProfileValidation = [
     (0, express_validator_1.body)('firstName').optional().isLength({ min: 1, max: 50 }).withMessage('First name must be 1-50 characters'),
     (0, express_validator_1.body)('lastName').optional().isLength({ min: 1, max: 50 }).withMessage('Last name must be 1-50 characters'),
@@ -35,7 +34,6 @@ const changePasswordValidation = [
         .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
         .withMessage('Password must contain lowercase, uppercase, and number')
 ];
-// GET /api/v1/users/profile - Get current user's profile
 router.get('/profile', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -86,7 +84,6 @@ router.get('/profile', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// PUT /api/v1/users/profile - Update current user's profile
 router.put('/profile', auth_1.authenticate, updateProfileValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -131,7 +128,6 @@ router.put('/profile', auth_1.authenticate, updateProfileValidation, async (req,
         });
     }
 });
-// GET /api/v1/users/:userId - Get user profile by ID
 router.get('/:userId', auth_1.authenticate, async (req, res) => {
     try {
         const { userId } = req.params;
@@ -164,14 +160,12 @@ router.get('/:userId', auth_1.authenticate, async (req, res) => {
                 message: 'User not found'
             });
         }
-        // Check if current user follows this user
         const isFollowing = await database_1.prisma.follow.findFirst({
             where: {
                 followerId: currentUserId,
                 followingId: userId
             }
         });
-        // Check if this user follows current user back
         const followsYou = await database_1.prisma.follow.findFirst({
             where: {
                 followerId: userId,
@@ -183,7 +177,6 @@ router.get('/:userId', auth_1.authenticate, async (req, res) => {
             isFollowing: !!isFollowing,
             followsYou: !!followsYou
         };
-        // If account is private and current user doesn't follow, limit info
         if (profile.isPrivate && !isFollowing && profile.id !== currentUserId) {
             const limitedProfile = {
                 id: profile.id,
@@ -217,7 +210,6 @@ router.get('/:userId', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// POST /api/v1/users/:userId/follow - Follow a user
 router.post('/:userId/follow', auth_1.authenticate, async (req, res) => {
     try {
         const { userId } = req.params;
@@ -228,7 +220,6 @@ router.post('/:userId/follow', auth_1.authenticate, async (req, res) => {
                 message: 'Cannot follow yourself'
             });
         }
-        // Check if target user exists
         const targetUser = await database_1.prisma.user.findUnique({
             where: {
                 id: userId,
@@ -246,7 +237,6 @@ router.post('/:userId/follow', auth_1.authenticate, async (req, res) => {
                 message: 'User not found'
             });
         }
-        // Check if already following
         const existingFollow = await database_1.prisma.follow.findFirst({
             where: {
                 followerId: currentUserId,
@@ -259,14 +249,12 @@ router.post('/:userId/follow', auth_1.authenticate, async (req, res) => {
                 message: 'Already following this user'
             });
         }
-        // Create new follow
         await database_1.prisma.follow.create({
             data: {
                 followerId: currentUserId,
                 followingId: userId
             }
         });
-        // Update follower counts
         await database_1.prisma.user.update({
             where: { id: userId },
             data: {
@@ -301,7 +289,6 @@ router.post('/:userId/follow', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// DELETE /api/v1/users/:userId/follow - Unfollow a user
 router.delete('/:userId/follow', auth_1.authenticate, async (req, res) => {
     try {
         const { userId } = req.params;
@@ -312,7 +299,6 @@ router.delete('/:userId/follow', auth_1.authenticate, async (req, res) => {
                 message: 'Cannot unfollow yourself'
             });
         }
-        // Check if following
         const follow = await database_1.prisma.follow.findFirst({
             where: {
                 followerId: currentUserId,
@@ -325,11 +311,9 @@ router.delete('/:userId/follow', auth_1.authenticate, async (req, res) => {
                 message: 'Not following this user'
             });
         }
-        // Delete follow
         await database_1.prisma.follow.delete({
             where: { id: follow.id }
         });
-        // Update follower counts
         await database_1.prisma.user.update({
             where: { id: userId },
             data: {
@@ -357,7 +341,6 @@ router.delete('/:userId/follow', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// GET /api/v1/users/:userId/followers - Get user's followers
 router.get('/:userId/followers', auth_1.authenticate, async (req, res) => {
     try {
         const { userId } = req.params;
@@ -365,7 +348,6 @@ router.get('/:userId/followers', auth_1.authenticate, async (req, res) => {
         const page = parseInt(req.query.page) || 1;
         const limit = Math.min(parseInt(req.query.limit) || 20, 50);
         const skip = (page - 1) * limit;
-        // Check if user exists and if profile is accessible
         const user = await database_1.prisma.user.findUnique({
             where: { id: userId, isActive: true },
             select: {
@@ -379,21 +361,18 @@ router.get('/:userId/followers', auth_1.authenticate, async (req, res) => {
                 message: 'User not found'
             });
         }
-        // Check if current user follows this user
         const isFollowing = await database_1.prisma.follow.findFirst({
             where: {
                 followerId: currentUserId,
                 followingId: userId
             }
         });
-        // Check access permissions
         if (user.isPrivate && !isFollowing && userId !== currentUserId) {
             return res.status(403).json({
                 success: false,
                 message: 'Access denied to private profile'
             });
         }
-        // Get followers with pagination
         const followers = await database_1.prisma.follow.findMany({
             where: {
                 followingId: userId
@@ -415,7 +394,6 @@ router.get('/:userId/followers', auth_1.authenticate, async (req, res) => {
             skip,
             take: limit
         });
-        // Get total count
         const total = await database_1.prisma.follow.count({
             where: {
                 followingId: userId
@@ -444,7 +422,6 @@ router.get('/:userId/followers', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// GET /api/v1/users/:userId/following - Get users that this user follows
 router.get('/:userId/following', auth_1.authenticate, async (req, res) => {
     try {
         const { userId } = req.params;
@@ -452,7 +429,6 @@ router.get('/:userId/following', auth_1.authenticate, async (req, res) => {
         const page = parseInt(req.query.page) || 1;
         const limit = Math.min(parseInt(req.query.limit) || 20, 50);
         const skip = (page - 1) * limit;
-        // Check if user exists and if profile is accessible
         const user = await database_1.prisma.user.findUnique({
             where: { id: userId, isActive: true },
             select: {
@@ -466,21 +442,18 @@ router.get('/:userId/following', auth_1.authenticate, async (req, res) => {
                 message: 'User not found'
             });
         }
-        // Check if current user follows this user
         const isFollowing = await database_1.prisma.follow.findFirst({
             where: {
                 followerId: currentUserId,
                 followingId: userId
             }
         });
-        // Check access permissions
         if (user.isPrivate && !isFollowing && userId !== currentUserId) {
             return res.status(403).json({
                 success: false,
                 message: 'Access denied to private profile'
             });
         }
-        // Get following with pagination
         const following = await database_1.prisma.follow.findMany({
             where: {
                 followerId: userId
@@ -502,7 +475,6 @@ router.get('/:userId/following', auth_1.authenticate, async (req, res) => {
             skip,
             take: limit
         });
-        // Get total count
         const total = await database_1.prisma.follow.count({
             where: {
                 followerId: userId
@@ -531,7 +503,6 @@ router.get('/:userId/following', auth_1.authenticate, async (req, res) => {
         });
     }
 });
-// GET /api/v1/users/search - Search users
 router.get('/search', auth_1.authenticate, searchValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -553,7 +524,6 @@ router.get('/search', auth_1.authenticate, searchValidation, async (req, res) =>
                 id: currentUserId
             }
         };
-        // Build search condition based on type
         if (type === 'username') {
             whereCondition.username = {
                 contains: q,
@@ -567,7 +537,6 @@ router.get('/search', auth_1.authenticate, searchValidation, async (req, res) =>
             ];
         }
         else {
-            // Search in both username and names
             whereCondition.OR = [
                 { username: { contains: q, mode: 'insensitive' } },
                 { firstName: { contains: q, mode: 'insensitive' } },
@@ -616,7 +585,6 @@ router.get('/search', auth_1.authenticate, searchValidation, async (req, res) =>
         });
     }
 });
-// PUT /api/v1/users/password - Change password
 router.put('/password', auth_1.authenticate, changePasswordValidation, async (req, res) => {
     try {
         const errors = (0, express_validator_1.validationResult)(req);
@@ -628,7 +596,6 @@ router.put('/password', auth_1.authenticate, changePasswordValidation, async (re
         }
         const { currentPassword, newPassword } = req.body;
         const userId = req.user.id;
-        // Get current user with password
         const user = await database_1.prisma.user.findUnique({
             where: {
                 id: userId,
@@ -645,7 +612,6 @@ router.put('/password', auth_1.authenticate, changePasswordValidation, async (re
                 message: 'User not found'
             });
         }
-        // Verify current password
         const isValid = await bcryptjs_1.default.compare(currentPassword, user.passwordHash);
         if (!isValid) {
             return res.status(400).json({
@@ -653,10 +619,8 @@ router.put('/password', auth_1.authenticate, changePasswordValidation, async (re
                 message: 'Current password is incorrect'
             });
         }
-        // Hash new password
         const salt = await bcryptjs_1.default.genSalt(12);
         const hashedPassword = await bcryptjs_1.default.hash(newPassword, salt);
-        // Update password
         await database_1.prisma.user.update({
             where: { id: userId },
             data: {
@@ -677,9 +641,6 @@ router.put('/password', auth_1.authenticate, changePasswordValidation, async (re
         });
     }
 });
-// ── GET /api/v1/users/:userId/saved-posts ────────────────────────────────────
-// Returns paginated list of posts saved by the user.
-// Used by SavedPage and profile saved-posts tab.
 router.get('/:userId/saved-posts', auth_1.authenticate, async (req, res) => {
     try {
         const { userId } = req.params;
@@ -720,3 +681,4 @@ router.get('/:userId/saved-posts', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
+//# sourceMappingURL=users.js.map

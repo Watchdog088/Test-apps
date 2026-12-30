@@ -8,7 +8,6 @@ const database_1 = require("../config/database");
 const auth_1 = require("../middleware/auth");
 const logger_1 = __importDefault(require("../config/logger"));
 const router = express_1.default.Router();
-// GET /api/v1/gaming/leaderboard
 router.get('/leaderboard', auth_1.authenticate, async (req, res) => {
     try {
         const entries = await database_1.prisma.gamingScore.findMany({ orderBy: { score: 'desc' }, take: 50, include: { user: { select: { id: true, username: true, avatar: true } } } });
@@ -19,7 +18,6 @@ router.get('/leaderboard', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// POST /api/v1/gaming/scores
 router.post('/scores', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -34,7 +32,6 @@ router.post('/scores', auth_1.authenticate, async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error' });
     }
 });
-// GET /api/v1/gaming/achievements
 router.get('/achievements', auth_1.authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
@@ -47,3 +44,4 @@ router.get('/achievements', auth_1.authenticate, async (req, res) => {
     }
 });
 exports.default = router;
+//# sourceMappingURL=gaming.js.map
