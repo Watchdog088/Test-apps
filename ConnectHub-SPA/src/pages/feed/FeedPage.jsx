@@ -79,13 +79,13 @@ function timeAgo(ts) {
   return `${Math.floor(s / 86400)}d`;
 }
 function engagementScore(post) {
-  const likes    = post.likes    || 0;
-  const comments = post.comments || 0;
-  const shares   = post.shares   || 0;
+  const likes    = Number(post.likesCount ?? post.likes ?? 0);
+  const comments = Number(post.commentsCount ?? post.comments ?? 0);
+  const shares   = Number(post.sharesCount ?? post.shares ?? 0);
   const score    = likes + comments * 2 + shares * 3;
-  const ts       = post.createdAt?.toDate ? post.createdAt.toDate() : new Date();
-  const hoursAgo = (Date.now() - ts.getTime()) / 3_600_000;
-  return score / Math.pow(hoursAgo + 2, 1.5);
+  const ts       = post.createdAt?.toDate ? post.createdAt.toDate() : (post.createdAt ? new Date(post.createdAt) : new Date());
+  const hoursAgo = Math.max(0, (Date.now() - ts.getTime()) / 3_600_000);
+  return (score + 1) / Math.pow(hoursAgo + 2, 1.5);
 }
 function isGif(url)   { if (!url) return false; return url.toLowerCase().includes('.gif') || url.toLowerCase().includes('giphy.com'); }
 function isVideo(url) { if (!url) return false; return /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url) || url.includes('video'); }
@@ -595,6 +595,7 @@ export default function FeedPage() {
   const [optionsPost, setOptionsPost]   = useState(null);
   const [reportPost, setReportPost]     = useState(null);
   const [hiddenIds, setHiddenIds]       = useState(new Set());
+  const [blockedUids, setBlockedUids]   = useState(new Set());
   const [userInterests, setUserInterests] = useState([]);
   const [isNewUser, setIsNewUser]       = useState(false);
 
@@ -625,18 +626,20 @@ export default function FeedPage() {
 
   const PAGE_SIZE = 20;
 
-  // ── Load user profile (interests + new-user flag) ──────────────────────────
+  // ── Load user profile (interests + new-user flag) & blocked users ──────────
   useEffect(() => {
     if (!user?.uid || !db()) return;
     getDoc(doc(db(),'users',user.uid)).then(snap => {
       if (snap.exists()) {
         const data = snap.data();
         setUserInterests(data.interests || data.onboardingInterests || []);
-        // FEAT-01: new user if created < 48h ago and has 0 posts
         const created = data.createdAt?.toDate?.() || new Date();
         const ageHours = (Date.now()-created.getTime()) / 3_600_000;
         if (ageHours < 48) setIsNewUser(true);
       }
+    }).catch(()=>{});
+    getDocs(query(collection(db(),'blocks'), where('blockerId','==',user.uid), limit(200))).then(snap => {
+      setBlockedUids(new Set(snap.docs.map(d => d.data().blockedId || d.data().targetId).filter(Boolean)));
     }).catch(()=>{});
   }, [user?.uid]);
 
@@ -859,26 +862,29 @@ export default function FeedPage() {
     }
   }
 
-  // ── Filter posts ──────────────────────────────────────────────────────────
+  // ── Filter & Rank posts (Following, Friends, Trending, weighted For You) ──
   const filteredPosts = (() => {
-    let base = posts.filter(p=>!hiddenIds.has(p.id));
+    let base = posts.filter(p => !hiddenIds.has(p.id) && !blockedUids.has(p.authorUid || p.userId));
     if (activeFilter==='Following') {
       if (!followingIds?.length) return [];
-      base = base.filter(p=>followingIds.includes(p.authorUid));
+      base = base.filter(p=>followingIds.includes(p.authorUid || p.userId));
     } else if (activeFilter==='Friends') {
       if (!friendIds?.length) return [];
-      base = base.filter(p=>friendIds.includes(p.authorUid));
+      base = base.filter(p=>friendIds.includes(p.authorUid || p.userId));
     } else if (activeFilter==='Trending') {
       base = [...base].sort((a,b)=>engagementScore(b)-engagementScore(a));
     } else if (activeFilter==='Live') {
       navigate('/live');
       return base;
-    } else if (activeFilter==='For You' && userInterests.length > 0) {
-      base = [...base].sort((a,b) => {
-        const aM = userInterests.some(i=>a.content?.toLowerCase().includes(i.toLowerCase())||a.hashtags?.some(h=>h.toLowerCase().includes(i.toLowerCase())));
-        const bM = userInterests.some(i=>b.content?.toLowerCase().includes(i.toLowerCase())||b.hashtags?.some(h=>h.toLowerCase().includes(i.toLowerCase())));
-        if (aM&&!bM) return -1; if (!aM&&bM) return 1; return 0;
-      });
+    } else if (activeFilter==='For You') {
+      const forYouScore = (p) => {
+        const author = p.authorUid || p.userId;
+        const text = `${p.content || ''} ${Array.isArray(p.hashtags) ? p.hashtags.join(' ') : ''}`.toLowerCase();
+        const interestHits = userInterests.reduce((acc, i) => acc + (text.includes(String(i).toLowerCase()) ? 1 : 0), 0);
+        const socialBoost = (followingIds?.includes(author) ? 25 : 0) + (friendIds?.includes(author) ? 20 : 0);
+        return interestHits * 35 + socialBoost + engagementScore(p) * 12;
+      };
+      base = [...base].sort((a,b) => forYouScore(b) - forYouScore(a));
     }
     return base;
   })();

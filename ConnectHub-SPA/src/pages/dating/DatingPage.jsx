@@ -144,17 +144,46 @@ function saveDailySuperCount(n) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// COMPAT SCORE (deterministic)
+// COMPAT SCORE (real deterministic multi-factor dating algorithm, 0–99%)
+// Factors: Shared Interests (40) + Distance (25) + Goal (15) + Age Fit (10) + Trust/Activity (10)
 // ─────────────────────────────────────────────────────────────────────────────
-function computeCompat(profile, userInterests, fuzz) {
-  const interests = Array.isArray(profile.interests) ? profile.interests : [];
-  const shared = interests.filter(i => userInterests.includes(i));
-  const base   = Math.round((shared.length / Math.max(interests.length, 1)) * 100);
-  const numId  = typeof profile.id === 'number'
-    ? profile.id
-    : String(profile.id || '').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  const jitter = ((numId * 7) % 15) - 7;
-  return { score: Math.min(99, Math.max(55, base + 25 + jitter)), shared };
+function computeCompat(profile, userInterests, prefs = {}) {
+  const pInterests = Array.isArray(profile.interests) ? profile.interests : [];
+  const uLower = new Set((userInterests || []).map(i => String(i).toLowerCase()));
+  const shared = pInterests.filter(i => uLower.has(String(i).toLowerCase()));
+
+  // 1. Interest compatibility (40 pts)
+  const interestScore = pInterests.length > 0
+    ? Math.min(40, Math.round((shared.length / Math.min(Math.max(pInterests.length, 1), 5)) * 40))
+    : 18;
+
+  // 2. GPS distance proximity (25 pts)
+  const maxDist = Math.max(5, Number(prefs.distance || 25));
+  const dist = Number(profile.distance ?? 10);
+  const distScore = Math.max(0, Math.round(25 * (1 - Math.min(dist, maxDist) / (maxDist * 1.15))));
+
+  // 3. Relationship goal alignment (15 pts)
+  const pGoal = String(profile.lookingFor || profile.lookingForKey || '').toLowerCase();
+  const uGoal = String(prefs.lookingFor || prefs['Relationship Goal'] || '').toLowerCase();
+  let goalScore = 10;
+  if (uGoal && pGoal) {
+    const keyWord = uGoal.split(' ')[0];
+    goalScore = (pGoal.includes(keyWord) || pGoal.includes('open')) ? 15 : 4;
+  }
+
+  // 4. Age window fit (10 pts)
+  const minA = Number(prefs.ageMin || 18);
+  const maxA = Number(prefs.ageMax || 45);
+  const midA = (minA + maxA) / 2;
+  const halfSpan = Math.max(1, (maxA - minA) / 2);
+  const ageDiff = Math.abs(Number(profile.age || midA) - midA);
+  const ageScore = Math.max(2, Math.round(10 * (1 - Math.min(ageDiff / (halfSpan * 1.25), 0.8))));
+
+  // 5. Trust & activity (10 pts)
+  const trustScore = (profile.verified ? 4 : 0) + (profile.online ? 3 : 0) + (profile.bio ? 3 : 0);
+
+  const total = Math.min(99, Math.max(35, interestScore + distScore + goalScore + ageScore + trustScore));
+  return { score: total, shared };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -815,7 +844,7 @@ function useBoost(showToast, userProfile) {
   const fmtTime = (s) => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 
   const activateBoost = () => {
-    const isPremium = userProfile?.premium === true;
+    const isPremium = Boolean(userProfile?.isPremium || userProfile?.premium);
     if (!isPremium) {
       showToast('🚀 Boost is a Premium feature — upgrade to supercharge your profile!', 'info');
       return;
@@ -992,23 +1021,30 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     lookingFor:'', showMe:true, fuzzLocation:false,
   });
 
-  // Load real dating profiles + already-swiped IDs from Firestore
+  const [myDatingInterests, setMyDatingInterests] = useState([]);
+
+  // Load real dating profiles + already-swiped IDs + blocked users from Firestore
   useEffect(() => {
     if (!myUid || !db) return;
     let cancelled = false;
     (async () => {
       try {
-        const [profSnap, swipedSnap, prefsSnap, incomingSnap, favSnap, myDpSnap] = await Promise.all([
-          getDocs(query(collection(db, 'datingProfiles'), limit(50))).catch(() => ({ docs: [] })),
-          getDocs(query(collection(db, 'dating_swipes'), where('fromUid', '==', myUid), limit(200))).catch(() => ({ docs: [] })),
+        const [profSnap, swipedSnap, prefsSnap, incomingSnap, favSnap, myDpSnap, blocksSnap] = await Promise.all([
+          getDocs(query(collection(db, 'datingProfiles'), limit(60))).catch(() => ({ docs: [] })),
+          getDocs(query(collection(db, 'dating_swipes'), where('fromUid', '==', myUid), limit(250))).catch(() => ({ docs: [] })),
           getDoc(doc(db, 'datingPreferences', myUid)).catch(() => null),
           getDocs(query(collection(db, 'dating_swipes'), where('toUid', '==', myUid), limit(50))).catch(() => ({ docs: [] })),
           getDoc(doc(db, 'users', myUid, 'meta', 'datingFavorites')).catch(() => null),
           getDoc(doc(db, 'datingProfiles', myUid)).catch(() => null),
+          getDocs(query(collection(db, 'blocks'), where('blockerId', '==', myUid), limit(200))).catch(() => ({ docs: [] })),
         ]);
         if (cancelled) return;
         if (prefsSnap?.exists()) setPrefs((p) => ({ ...p, ...prefsSnap.data() }));
         if (favSnap?.exists() && Array.isArray(favSnap.data().ids)) setFavorites(favSnap.data().ids);
+        if (myDpSnap?.exists() && Array.isArray(myDpSnap.data().interests) && myDpSnap.data().interests.length) {
+          setMyDatingInterests(myDpSnap.data().interests);
+        }
+        const blockedSet = new Set(blocksSnap.docs.map((d) => d.data().blockedId || d.data().targetId).filter(Boolean));
         const myCoords = (myDpSnap?.exists() && typeof myDpSnap.data().lat === 'number' && typeof myDpSnap.data().lng === 'number')
           ? { lat: myDpSnap.data().lat, lng: myDpSnap.data().lng }
           : null;
@@ -1020,9 +1056,9 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
           return Math.max(1, Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))));
         };
         const swipedSet = new Set(swipedSnap.docs.map((d) => d.data().toUid));
-        // Real incoming likes (people who swiped right/superlike on us, excluding people we already swiped on)
+        // Real incoming likes (excluding swiped & blocked users)
         const likerUids = incomingSnap.docs
-          .filter((d) => ['right', 'like', 'superlike'].includes(d.data().direction || d.data().action) && !swipedSet.has(d.data().fromUid))
+          .filter((d) => ['right', 'like', 'superlike'].includes(d.data().direction || d.data().action) && !swipedSet.has(d.data().fromUid) && !blockedSet.has(d.data().fromUid))
           .map((d) => d.data().fromUid)
           .filter(Boolean);
         if (likerUids.length) {
@@ -1039,7 +1075,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
         const colors = ['#7c3aed', '#db2777', '#0891b2', '#d97706', '#16a34a'];
         const nowMs = Date.now();
         const realProfiles = profSnap.docs
-          .filter((d) => d.id !== myUid && !swipedSet.has(d.id) && d.data().showMe !== false)
+          .filter((d) => d.id !== myUid && !swipedSet.has(d.id) && !blockedSet.has(d.id) && d.data().showMe !== false)
           .map((d, i) => {
             const p = d.data();
             const dist = (myCoords && typeof p.lat === 'number' && typeof p.lng === 'number')
@@ -1050,6 +1086,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
               uid: d.id,
               name: p.displayName || p.name || 'LynkApp Member',
               age: Number(p.age || 25),
+              gender: String(p.gender || '').toLowerCase(),
               city: p.city || p.location || 'Nearby',
               job: p.job || p.occupation || '',
               distance: dist,
@@ -1058,7 +1095,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
               color: p.color || colors[i % colors.length],
               bio: p.bio || '',
               lookingFor: p.lookingFor || 'Open to anything ✨',
-              lookingForKey: p.lookingForKey || 'open',
+              lookingForKey: p.lookingForKey || (String(p.lookingFor || '').toLowerCase().includes('serious') ? 'serious' : String(p.lookingFor || '').toLowerCase().includes('casual') ? 'casual' : 'open'),
               mutualFriends: p.mutualFriends || 0,
               verified: Boolean(p.verified || p.isVerified),
               online: Boolean(p.online),
@@ -1068,8 +1105,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
               videoDuration: p.videoDuration || '0:25',
               boosted: Boolean(p.boostedUntil && new Date(p.boostedUntil).getTime() > nowMs),
             };
-          })
-          .sort((a, b) => (b.boosted ? 1 : 0) - (a.boosted ? 1 : 0));
+          });
         setProfiles(realProfiles);
       } catch (e) {
         console.warn('[DatingPage] Firestore discovery load error:', e.message);
@@ -1156,21 +1192,35 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
   const cardRef      = useRef(null);
 
   const userInterests = useMemo(() =>
-    userProfile?.interests || ['Art','Coffee','Music','Travel','Photography'],
-    [userProfile]
+    (myDatingInterests.length ? myDatingInterests : (userProfile?.interests || ['Art','Coffee','Music','Travel','Photography'])),
+    [myDatingInterests, userProfile]
   );
 
-  // ── P-01 FIX: deterministic compat per profile set, no random jitter ──────
+  // ── Multi-factor deterministic compat score + Boosted-first -> Compat-desc ranking ──
   const profilesWithCompat = useMemo(() =>
-    profiles.map(p => ({ ...p, compat: computeCompat(p, userInterests, prefs.fuzzLocation) })),
-    [profiles, userInterests, prefs.fuzzLocation]
+    profiles
+      .map(p => ({ ...p, compat: computeCompat(p, userInterests, prefs) }))
+      .sort((a, b) => {
+        if (a.boosted !== b.boosted) return (b.boosted ? 1 : 0) - (a.boosted ? 1 : 0);
+        return (b.compat?.score || 0) - (a.compat?.score || 0);
+      }),
+    [profiles, userInterests, prefs]
   );
 
-  // ── Filter logic ──────────────────────────────────────────────────────────
+  // ── Filter logic (age, distance, gender, verified, activeOnly, active pill) ──
   const filteredProfiles = useMemo(() => {
+    const wantGender = String(prefs.showGender || 'Everyone').toLowerCase();
     let list = profilesWithCompat.filter(p => {
       if (p.age < prefs.ageMin || p.age > prefs.ageMax) return false;
       if (p.distance > prefs.distance) return false;
+      if (wantGender && wantGender !== 'everyone' && p.gender) {
+        const g = p.gender;
+        if (wantGender === 'women' && !['woman', 'women', 'female', 'f'].includes(g)) return false;
+        if (wantGender === 'men' && !['man', 'men', 'male', 'm'].includes(g)) return false;
+        if (wantGender === 'nonbinary' && !['nonbinary', 'non-binary', 'nb', 'other'].includes(g)) return false;
+      }
+      if (prefs.verified && !p.verified) return false;
+      if (prefs.activeOnly && !p.online) return false;
       return true;
     });
     switch (activeFilter) {
@@ -1259,11 +1309,13 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     }
   }, [idx]);
 
+  const isPremiumUser = Boolean(userProfile?.isPremium || userProfile?.premium);
+
   // ── Handle Like — persists to Firestore dating_swipes (triggers onSwipeCreate) ──
   const handleLike = useCallback(async () => {
     if (!current || isAnimating.current) return;
-    if (swipeCount >= DAILY_LIMIT) {
-      showToast('💔 Daily limit reached (100 Lynks). Come back tomorrow!', 'warning');
+    if (!isPremiumUser && swipeCount >= DAILY_LIMIT) {
+      showToast('💔 Daily limit reached (100 Lynks). Go Premium for unlimited!', 'warning');
       return;
     }
     isAnimating.current = true;
@@ -1320,10 +1372,10 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     advance('left');
   }, [current, myUid, advance, showToast]);
 
-  // ── Handle Super Like — persists superlike to Firestore dating_swipes ─────
-  const handleSuperLike = useCallback(() => {
+  // ── Handle Super Like — persists superlike + checks instant mutual match ──
+  const handleSuperLike = useCallback(async () => {
     if (!current || isAnimating.current) return;
-    if (superCount >= SUPER_LIMIT) {
+    if (!isPremiumUser && superCount >= SUPER_LIMIT) {
       showToast('⭐ Out of Super Likes! Go Premium for unlimited.', 'warning');
       return;
     }
@@ -1333,16 +1385,32 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     setSuperCount(newSuper); saveDailySuperCount(newSuper);
     const targetUid = String(current.uid || current.id);
     if (myUid && db) {
-      setDoc(doc(db, 'dating_swipes', `${myUid}_${targetUid}`), {
-        fromUid: myUid,
-        toUid: targetUid,
-        direction: 'superlike',
-        createdAt: serverTimestamp(),
-      }).catch(() => {});
+      try {
+        await setDoc(doc(db, 'dating_swipes', `${myUid}_${targetUid}`), {
+          fromUid: myUid,
+          toUid: targetUid,
+          direction: 'superlike',
+          createdAt: serverTimestamp(),
+        });
+        const reverseSnap = await getDoc(doc(db, 'dating_swipes', `${targetUid}_${myUid}`)).catch(() => null);
+        const reverseDir = reverseSnap?.exists() ? reverseSnap.data().direction : null;
+        if (reverseDir === 'right' || reverseDir === 'like' || reverseDir === 'superlike') {
+          const newMatch = { id: targetUid, uid: targetUid, name: current.name, emoji: current.emoji, color: current.color };
+          setMatchModal(newMatch);
+          setMatchedCompat(current.compat);
+          incMatches();
+          try { navigator.vibrate([100, 50, 100, 50, 200]); } catch {}
+        } else {
+          showToast(`⭐ Super Like sent to ${current.name}!`, 'success');
+        }
+      } catch {
+        showToast(`⭐ Super Like sent to ${current.name}!`, 'success');
+      }
+    } else {
+      showToast(`⭐ Super Like sent to ${current.name}!`, 'success');
     }
-    showToast(`⭐ Super Like sent to ${current.name}!`, 'success');
     advance('up');
-  }, [current, superCount, myUid, advance, showToast]);
+  }, [current, superCount, isPremiumUser, myUid, advance, incMatches, showToast]);
 
   // ── Rewind (deletes last Firestore dating_swipes doc too) ──────────────────
   const handleRewind = useCallback(() => {
@@ -1380,17 +1448,22 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
     }, 280);
   };
 
-  // ── Match modal dismiss → trigger Date Assistant (MISSING-15) ─────────────
+  // ── Match modal dismiss → direct match chat OR Date Assistant ─────────────
   const dismissMatch = (goMessage) => {
+    const matchedTargetUid = matchModal?.uid || matchModal?.id;
     setMatchModal(null);
     if (!pushPromptShown) {
       setPushPromptShown(true);
       setTimeout(() => setShowPushPrompt(true), 600);
     }
     if (goMessage) {
-      navigate('/messages');
+      if (myUid && matchedTargetUid) {
+        const directMatchId = [myUid, String(matchedTargetUid)].sort().join('_');
+        navigate(`/dating/chat/${directMatchId}`);
+      } else {
+        navigate('/dating/matches');
+      }
     } else {
-      // Show Date Assistant after "Keep Swiping"
       setShowDateAssist(true);
     }
   };
@@ -1403,13 +1476,13 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
       ? `rgba(239,68,68,${glowOpacity})`
       : 'transparent';
 
-  const swipesLeft = DAILY_LIMIT - swipeCount;
-  const supersLeft = SUPER_LIMIT - superCount;
+  const swipesLeft = isPremiumUser ? '∞' : Math.max(0, DAILY_LIMIT - swipeCount);
+  const supersLeft = isPremiumUser ? '∞' : Math.max(0, SUPER_LIMIT - superCount);
   const isFav = current ? favorites.includes(current.id) : false;
 
-  // ── Card rotation ─────────────────────────────────────────────────────────
+  // ── Card rotation & real uploaded photos first ────────────────────────────
   const rotate = (dragX / 20).toFixed(2);
-  const photos = current ? (PLACEHOLDER_PHOTOS[current.id] || []) : [];
+  const photos = current ? (current.photos?.length ? current.photos : (PLACEHOLDER_PHOTOS[current.id] || [])) : [];
 
   return (
     <div style={{
@@ -1453,12 +1526,12 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
       }}>
         <div style={{ display:'flex', alignItems:'center', gap:8 }}>
           <span style={{ fontSize:20, fontWeight:900 }}>💕 Dating</span>
-          {matches.length > 4 && (
+          {matches.length > 0 && (
             <span style={{
               background:'#22c55e', borderRadius:20, padding:'2px 8px',
               fontSize:11, fontWeight:800, color:'white',
             }}>
-              {matches.length - 4} new
+              {matches.length} {matches.length === 1 ? 'match' : 'matches'}
             </span>
           )}
         </div>
