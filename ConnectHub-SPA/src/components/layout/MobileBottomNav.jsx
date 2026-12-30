@@ -51,7 +51,7 @@ export default function MobileBottomNav({ onCreatePost }) {
         bottom: 0,
         left: 0,
         right: 0,
-        height: MOBILE_NAV_H,
+        height: `calc(${MOBILE_NAV_H}px + env(safe-area-inset-bottom, 0px))`,
         background: 'rgba(8, 6, 24, 0.97)',
         backdropFilter: 'blur(24px)',
         WebkitBackdropFilter: 'blur(24px)',

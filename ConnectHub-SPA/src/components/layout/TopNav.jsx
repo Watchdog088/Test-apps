@@ -91,13 +91,13 @@ export default function TopNav() {
   return (
     <header style={{
       position:'fixed', top:0, left:0, right:0, zIndex:200,
-      height:'var(--top-nav-h, 56px)',
-      // DESIGN: Deeper, cleaner dark glass effect
+      height:'calc(var(--top-nav-h, 56px) + env(safe-area-inset-top, 0px))',
+      // DESIGN: Deeper, cleaner dark glass effect + iOS Notch / Android 15 edge-to-edge safe area
       background:'rgba(8,6,24,0.94)', backdropFilter:'blur(24px)',
       WebkitBackdropFilter: 'blur(24px)',
       borderBottom:'1px solid rgba(99,102,241,0.12)',
       display:'flex', alignItems:'center', justifyContent:'space-between',
-      padding:'0 14px',
+      padding:'env(safe-area-inset-top, 0px) 14px 0',
     }}>
       {/* Left: Back button on nested pages, Logo on Feed, title elsewhere */}
       <div style={{ display:'flex', alignItems:'center', gap:6, minWidth:0 }}>

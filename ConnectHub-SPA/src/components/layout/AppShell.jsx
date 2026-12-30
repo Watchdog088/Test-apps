@@ -642,7 +642,7 @@ export default function AppShell({ children }) {
         ref={mainRef}
         style={{
           flex:1, overflowY:'auto', WebkitOverflowScrolling:'touch',
-          paddingTop: hideChrome ? 0 : 'var(--top-nav-h, 56px)',
+          paddingTop: hideChrome ? 0 : 'calc(var(--top-nav-h, 56px) + env(safe-area-inset-top, 0px))',
           paddingLeft: hideChrome ? 0 : (isMobile ? 0 : 72),
           paddingBottom: mainPaddingBottom,
         }}
