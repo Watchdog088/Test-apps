@@ -28,8 +28,8 @@ service cloud.firestore {
     }
     function isAnyStaff() {
       return isAdmin() || (isAuth() && (
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('staffRole', '') in ['hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin'] ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin']
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('staffRole', '') in ['developer', 'hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin'] ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['developer', 'hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin']
       ));
     }
     // BLOCK ENFORCEMENT: check if caller blocked target OR target blocked caller
@@ -1038,6 +1038,27 @@ service cloud.firestore {
     match /hrArchives/{archiveId} {
       allow read, create, update: if hasStaffRole('hr');
       allow delete: if isAdmin();
+    }
+
+    match /devConfigs/production {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /devConfigs/staging {
+      allow read, write: if hasStaffRole('developer');
+    }
+
+    match /devChangeRequests/{reqId} {
+      allow read: if hasStaffRole('developer');
+      allow create: if hasStaffRole('developer');
+      allow update: if isAdmin() || (hasStaffRole('developer') && resource.data.get('authorUid', '') == request.auth.uid && resource.data.get('status', '') == 'pending_approval');
+      allow delete: if isAdmin();
+    }
+
+    match /devReleases/{relId} {
+      allow read: if hasStaffRole('developer');
+      allow write: if isAdmin();
     }
 
     // ══════════════════════════════════════════════════════════════════════════

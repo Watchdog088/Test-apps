@@ -207,6 +207,7 @@ export default function AdminDashboardPage() {
             <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 10 }}>Quick Actions</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
               {[
+                ['💻', 'Dev Sandbox & Releases', () => navigate('/admin/dev'),       'dev'],
                 ['🧑‍🤝‍🧑', 'HR Portal & Timecard', () => navigate('/admin/hr'),          'hr'],
                 ['🧑‍💼', 'Team & Onboarding',  () => navigate('/admin/team'),          'team'],
                 ['📣', 'Marketing Hub',       () => navigate('/admin/marketing'),     'marketing'],
@@ -324,6 +325,7 @@ export default function AdminDashboardPage() {
         {activeTab === 'More' && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {[
+              ['💻', 'Dev Sandbox & Releases', '/admin/dev',         'dev'],
               ['🧑‍🤝‍🧑', 'HR Portal & Timecards', '/admin/hr',          'hr'],
               ['🧑‍💼', 'Team & Onboarding',    '/admin/team',          'team'],
               ['📣', 'Marketing Hub',         '/admin/marketing',     'marketing'],

@@ -14,9 +14,10 @@ import { getAuth } from 'firebase-admin/auth';
 import emailService from '../services/email.service';
 
 const router = Router();
-const VALID_STAFF_ROLES = ['super_admin', 'hr', 'marketing', 'support', 'moderator', 'finance'] as const;
+const VALID_STAFF_ROLES = ['super_admin', 'developer', 'hr', 'marketing', 'support', 'moderator', 'finance'] as const;
 const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
+  developer: 'Developer',
   hr: 'HR / People Ops',
   marketing: 'Marketing',
   support: 'Support',
@@ -484,6 +485,142 @@ router.post('/offboard', async (req: Request, res: Response) => {
   } catch (err: any) {
     console.error('[admin-team/offboard]', err);
     return res.status(500).json({ error: err?.message || 'Failed to offboard employee' });
+  }
+});
+
+// POST /api/v1/admin-team/deploy-release — Super Admin approves a developer change request & publishes to Production
+router.post('/deploy-release', async (req: Request, res: Response) => {
+  const caller = await verifyCaller(req);
+  if (!caller || !caller.isSuperAdmin) return res.status(403).json({ error: 'Only Super Admin (CEO) can deploy changes to Production' });
+
+  const requestId = String(req.body?.requestId || '').trim();
+  const reviewNote = String(req.body?.reviewNote || '').trim().slice(0, 500);
+  if (!requestId) return res.status(400).json({ error: 'requestId is required' });
+
+  try {
+    const { db } = getFirebase();
+    const reqRef = db.collection('devChangeRequests').doc(requestId);
+    const reqSnap = await reqRef.get();
+    if (!reqSnap.exists) return res.status(404).json({ error: 'Change request not found' });
+    const reqData = reqSnap.data() as any;
+    if (reqData.status !== 'pending_approval') {
+      return res.status(400).json({ error: `Change request is already ${reqData.status}` });
+    }
+
+    const prodRef = db.collection('devConfigs').doc('production');
+    const prodSnap = await prodRef.get();
+    const prevProd: any = prodSnap.exists ? prodSnap.data() : {};
+    const nextVersion = Number(prevProd.version || 0) + 1;
+    const proposedConfig = reqData.proposedConfig || {};
+    const deployedAtIso = new Date().toISOString();
+
+    const nextProd = {
+      ...proposedConfig,
+      version: nextVersion,
+      lastReleaseId: requestId,
+      lastReleaseTitle: reqData.title || `Release v${nextVersion}`,
+      deployedBy: caller.email,
+      deployedAtIso,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    await prodRef.set(nextProd, { merge: false });
+    const relRef = await db.collection('devReleases').add({
+      version: nextVersion,
+      requestId,
+      title: reqData.title || `Release v${nextVersion}`,
+      summary: reqData.summary || '',
+      authorName: reqData.authorName || reqData.authorEmail || 'Developer',
+      authorEmail: reqData.authorEmail || '',
+      approvedBy: caller.email,
+      reviewNote,
+      deployedAtIso,
+      deployedAt: FieldValue.serverTimestamp(),
+      configSnapshot: proposedConfig,
+      previousConfigSnapshot: prevProd || {},
+    });
+
+    await reqRef.update({
+      status: 'deployed',
+      releaseId: relRef.id,
+      releaseVersion: nextVersion,
+      approvedBy: caller.email,
+      reviewNote,
+      deployedAtIso,
+      deployedAt: FieldValue.serverTimestamp(),
+    });
+
+    await db.collection('adminLogs').add({
+      action: 'dev_release_deployed',
+      releaseVersion: nextVersion,
+      requestId,
+      title: reqData.title || '',
+      actorUid: caller.uid,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return res.json({ success: true, version: nextVersion, releaseId: relRef.id, deployedAtIso });
+  } catch (err: any) {
+    console.error('[admin-team/deploy-release]', err);
+    return res.status(500).json({ error: err?.message || 'Failed to deploy release' });
+  }
+});
+
+// POST /api/v1/admin-team/rollback-release — Super Admin rolls Production back to any previous release snapshot
+router.post('/rollback-release', async (req: Request, res: Response) => {
+  const caller = await verifyCaller(req);
+  if (!caller || !caller.isSuperAdmin) return res.status(403).json({ error: 'Only Super Admin (CEO) can rollback Production' });
+
+  const releaseId = String(req.body?.releaseId || '').trim();
+  if (!releaseId) return res.status(400).json({ error: 'releaseId is required' });
+
+  try {
+    const { db } = getFirebase();
+    const relSnap = await db.collection('devReleases').doc(releaseId).get();
+    if (!relSnap.exists) return res.status(404).json({ error: 'Release snapshot not found' });
+    const relData = relSnap.data() as any;
+
+    const prodRef = db.collection('devConfigs').doc('production');
+    const prodSnap = await prodRef.get();
+    const prevProd: any = prodSnap.exists ? prodSnap.data() : {};
+    const nextVersion = Number(prevProd.version || 0) + 1;
+    const restoredConfig = relData.configSnapshot || {};
+    const deployedAtIso = new Date().toISOString();
+
+    await prodRef.set({
+      ...restoredConfig,
+      version: nextVersion,
+      lastReleaseTitle: `Rollback to v${relData.version} (${relData.title || 'Previous'})`,
+      deployedBy: caller.email,
+      deployedAtIso,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: false });
+
+    await db.collection('devReleases').add({
+      version: nextVersion,
+      rollbackFromVersion: relData.version,
+      title: `⏪ Rollback to v${relData.version}`,
+      summary: `Restored production config from release v${relData.version}`,
+      authorName: caller.email,
+      authorEmail: caller.email,
+      approvedBy: caller.email,
+      deployedAtIso,
+      deployedAt: FieldValue.serverTimestamp(),
+      configSnapshot: restoredConfig,
+    });
+
+    await db.collection('adminLogs').add({
+      action: 'dev_release_rollback',
+      releaseVersion: nextVersion,
+      restoredFromVersion: relData.version,
+      actorUid: caller.uid,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return res.json({ success: true, version: nextVersion, restoredFromVersion: relData.version });
+  } catch (err: any) {
+    console.error('[admin-team/rollback-release]', err);
+    return res.status(500).json({ error: err?.message || 'Failed to rollback release' });
   }
 });
 

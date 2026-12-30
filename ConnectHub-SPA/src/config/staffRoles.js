@@ -10,10 +10,19 @@ export const STAFF_ROLES = {
     bg: 'rgba(239,68,68,0.16)',
     desc: 'Full platform access including Team & Staff Onboarding, Billing, Moderation & Audit Logs',
     sections: [
-      'overview', 'hr', 'team', 'marketing', 'finance', 'analytics',
+      'overview', 'dev', 'hr', 'team', 'marketing', 'finance', 'analytics',
       'users', 'kyc', 'verification', 'reports', 'content',
       'streams', 'payouts', 'announcements', 'beta-feedback',
     ],
+  },
+  developer: {
+    id: 'developer',
+    label: 'Developer',
+    badge: '💻 DEVELOPER',
+    color: '#06b6d4',
+    bg: 'rgba(6,182,212,0.16)',
+    desc: 'Dev Sandbox, Staging Feature Flags, Safe UI/Config Studio & Release Proposals (Requires CEO Approval to Deploy)',
+    sections: ['overview', 'dev', 'hr', 'analytics'],
   },
   hr: {
     id: 'hr',
@@ -62,7 +71,7 @@ export const STAFF_ROLES = {
   },
 };
 
-export const ASSIGNABLE_STAFF_ROLES = ['hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin'];
+export const ASSIGNABLE_STAFF_ROLES = ['developer', 'hr', 'marketing', 'support', 'moderator', 'finance', 'super_admin'];
 
 /**
  * Resolve normalized staff role from Firestore userProfile (or null for regular users).
