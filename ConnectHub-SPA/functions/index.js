@@ -511,6 +511,111 @@ exports.onStreamCreate = functions.firestore
     return null;
   });
 
+// ─── 8. onMarketplaceOrderCreate — notify seller(s) on new purchase ──────────
+exports.onMarketplaceOrderCreate = functions.firestore
+  .document('marketplace_orders/{orderId}')
+  .onCreate(async (snap, context) => {
+    const order = snap.data();
+    const orderId = context.params.orderId;
+    if (!order) return null;
+
+    const buyerId = order.buyerId || '';
+    const buyerName = order.buyerName || 'A buyer';
+    const items = Array.isArray(order.items) ? order.items : [];
+    const firstTitle = items[0]?.title || 'your item';
+    const extraCount = items.length > 1 ? ` (+${items.length - 1} more)` : '';
+    const totalStr = `$${Number(order.total || 0).toFixed(2)}`;
+
+    const sellerIds = Array.from(new Set(
+      (Array.isArray(order.sellerIds) ? order.sellerIds : [])
+        .concat(order.sellerId ? [order.sellerId] : [])
+        .concat(items.map((i) => i.sellerId).filter(Boolean))
+    )).filter((sUid) => sUid && sUid !== buyerId);
+
+    if (!sellerIds.length) {
+      console.log(`[onMarketplaceOrderCreate] Order ${orderId} has no distinct sellerId — skipping`);
+      return null;
+    }
+
+    const title = '🛍️ New Marketplace Sale!';
+    const body = `${buyerName} ordered "${firstTitle}"${extraCount} (${totalStr})`;
+    const actionUrl = '/marketplace/seller/dashboard';
+
+    await Promise.all([
+      ...sellerIds.map((sellerUid) =>
+        createInAppNotification({
+          recipientId: sellerUid,
+          senderId: buyerId || 'system',
+          type: 'marketplace_sale',
+          title,
+          body,
+          data: { type: 'marketplace_sale', orderId, url: actionUrl },
+        }).catch(() => {})
+      ),
+      sendOneSignalPush({ userIds: sellerIds, title, body, data: { type: 'marketplace_sale', orderId, url: actionUrl } }),
+      ...sellerIds.map((sellerUid) =>
+        sendFcmPushToUser(sellerUid, title, body, { type: 'marketplace_sale', orderId, url: actionUrl }).catch(() => {})
+      ),
+    ]);
+
+    console.log(`[onMarketplaceOrderCreate] Notified ${sellerIds.length} seller(s) for order ${orderId}`);
+    return null;
+  });
+
+// ─── 9. onMarketplaceOrderUpdate — notify buyer on shipment/refund & seller on delivery ──
+exports.onMarketplaceOrderUpdate = functions.firestore
+  .document('marketplace_orders/{orderId}')
+  .onUpdate(async (change, context) => {
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+    const orderId = context.params.orderId;
+
+    if (!after.status || before.status === after.status) return null;
+
+    const status = String(after.status);
+    const buyerId = after.buyerId || '';
+    const firstTitle = (Array.isArray(after.items) && after.items[0]?.title) || 'your order';
+    const buyerUrl = `/marketplace/orders/${orderId}`;
+
+    if (status === 'Shipped' && buyerId) {
+      const trackingInfo = after.trackingCode ? ` · Track: ${after.trackingCode}` : '';
+      const title = '🚚 Your order has shipped!';
+      const body = `"${firstTitle}" is on the way${trackingInfo}`;
+      await Promise.all([
+        createInAppNotification({ recipientId: buyerId, senderId: after.sellerId || 'system', type: 'marketplace_shipped', title, body, data: { type: 'marketplace_shipped', orderId, trackingCode: after.trackingCode || '', url: buyerUrl } }),
+        sendOneSignalPush({ userIds: [buyerId], title, body, data: { type: 'marketplace_shipped', orderId, url: buyerUrl } }),
+        sendFcmPushToUser(buyerId, title, body, { type: 'marketplace_shipped', orderId, url: buyerUrl }),
+      ]);
+      console.log(`[onMarketplaceOrderUpdate] Sent Shipped alert to buyer ${buyerId} for ${orderId}`);
+    } else if ((status === 'Cancelled' || status === 'Refunded' || status === 'Payment Failed') && buyerId) {
+      const title = `📦 Order ${status}`;
+      const body = `Your order for "${firstTitle}" is now ${status}.`;
+      await Promise.all([
+        createInAppNotification({ recipientId: buyerId, senderId: after.sellerId || 'system', type: 'marketplace_status', title, body, data: { type: 'marketplace_status', orderId, status, url: buyerUrl } }),
+        sendOneSignalPush({ userIds: [buyerId], title, body, data: { type: 'marketplace_status', orderId, url: buyerUrl } }),
+        sendFcmPushToUser(buyerId, title, body, { type: 'marketplace_status', orderId, url: buyerUrl }),
+      ]);
+      console.log(`[onMarketplaceOrderUpdate] Sent ${status} alert to buyer ${buyerId} for ${orderId}`);
+    } else if (status === 'Delivered') {
+      const sellerIds = Array.from(new Set(
+        (Array.isArray(after.sellerIds) ? after.sellerIds : []).concat(after.sellerId ? [after.sellerId] : [])
+      )).filter((sUid) => sUid && sUid !== buyerId);
+      if (sellerIds.length) {
+        const title = '✅ Buyer Confirmed Delivery!';
+        const body = `Order "${firstTitle}" (#${orderId.slice(-8)}) was marked delivered.`;
+        const sellerUrl = '/marketplace/seller/dashboard';
+        await Promise.all([
+          ...sellerIds.map((sUid) => createInAppNotification({ recipientId: sUid, senderId: buyerId || 'system', type: 'marketplace_delivered', title, body, data: { type: 'marketplace_delivered', orderId, url: sellerUrl } }).catch(() => {})),
+          sendOneSignalPush({ userIds: sellerIds, title, body, data: { type: 'marketplace_delivered', orderId, url: sellerUrl } }),
+          ...sellerIds.map((sUid) => sendFcmPushToUser(sUid, title, body, { type: 'marketplace_delivered', orderId, url: sellerUrl }).catch(() => {})),
+        ]);
+        console.log(`[onMarketplaceOrderUpdate] Sent Delivered alert to seller(s) for ${orderId}`);
+      }
+    }
+
+    return null;
+  });
+
 // ─── Keep any previously defined functions below this line ────────────────────
 // (admin role setter, etc.)
 try {
