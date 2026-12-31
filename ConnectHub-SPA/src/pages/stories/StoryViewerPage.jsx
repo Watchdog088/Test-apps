@@ -4,9 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 const DEMO = [
-  { id:'1', user:'Alex Rivera', avatar:'AR', text:'Good morning! ☀️', bg:'linear-gradient(135deg,#6366f1,#ec4899)', ts:'2h ago' },
-  { id:'2', user:'Sam Chen', avatar:'SC', text:'Just finished my workout 💪', bg:'linear-gradient(135deg,#f59e0b,#ef4444)', ts:'1h ago' },
-  { id:'3', user:'Jordan Lee', avatar:'JL', text:'Beautiful day in the city 🌆', bg:'linear-gradient(135deg,#10b981,#3b82f6)', ts:'45m ago' },
+  { id:'empty', user:'LynkApp Stories', avatar:'⚡', text:'No active stories right now — tap + to share your first story!', bg:'linear-gradient(135deg,#6366f1,#ec4899)', ts:'Now' },
 ];
 
 const S = {

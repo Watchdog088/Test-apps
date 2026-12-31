@@ -34,15 +34,8 @@ const ALL_INTERESTS = [
 const STEP_LABELS = ['Welcome','Profile','Interests','Photo','Friends'];
 const TOTAL_STEPS = 5;
 
-/* ─── Dummy suggested users (real data would come from Firestore) ─── */
-const SUGGESTED_USERS = [
-  { uid:'u1', displayName:'Alex Chen', handle:'alexchen', avatar:'https://api.dicebear.com/8.x/avataaars/svg?seed=alex', bio:'Photographer & traveler' },
-  { uid:'u2', displayName:'Jordan Lee', handle:'jordanlee', avatar:'https://api.dicebear.com/8.x/avataaars/svg?seed=jordan', bio:'Music producer 🎵' },
-  { uid:'u3', displayName:'Sam Rivera', handle:'samrivera', avatar:'https://api.dicebear.com/8.x/avataaars/svg?seed=sam', bio:'Fitness coach 💪' },
-  { uid:'u4', displayName:'Morgan Kim', handle:'morgankim', avatar:'https://api.dicebear.com/8.x/avataaars/svg?seed=morgan', bio:'Design & UX nerd' },
-  { uid:'u5', displayName:'Taylor Swift', handle:'tswift99', avatar:'https://api.dicebear.com/8.x/avataaars/svg?seed=taylor', bio:'Coffee ☕ & code' },
-  { uid:'u6', displayName:'Casey Brown', handle:'caseybrown', avatar:'https://api.dicebear.com/8.x/avataaars/svg?seed=casey', bio:'Foodie & chef 🍕' },
-];
+/* ─── Suggested users loaded live from Firestore (no fake users) ─── */
+const SUGGESTED_USERS = [];
 
 const AVATAR_SEEDS = ['happy1','cool2','fun3','pro4','vibe5','star6','ace7','zen8'];
 

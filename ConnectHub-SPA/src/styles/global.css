@@ -11,13 +11,59 @@
 *::-webkit-scrollbar { display: none; }
 * { scrollbar-width: none; }
 
-/* ── Layout tokens — centralised so all pages share the same values ── */
+/* ── Layout & Platform-Adaptive Icon Tokens ── */
 :root {
-  --top-nav-h:      56px;
-  --bottom-nav-h:   64px;  /* must match MOBILE_NAV_H in MobileBottomNav.jsx */
-  --side-nav-w:     72px;  /* desktop icon-rail width */
+  --top-nav-h:       56px;
+  --bottom-nav-h:    66px;  /* must match MOBILE_NAV_H in MobileBottomNav.jsx */
+  --side-nav-w:      72px;  /* tablet/desktop icon-rail width */
+  --nav-btn-dim:     40px;  /* touch/click target for UnixIconBtn */
+  --nav-icon-size:   20px;  /* SVG icon size inside UnixIconBtn */
+  --mobile-tab-icon: 22px;  /* mobile bottom nav SVG icon size */
+  --avatar-nav-dim:  40px;
+  --nav-gap:         5px;
   /* Safe scroll clearance: nav + FAB zone + iOS safe-area */
   --page-pad-bottom: calc(var(--bottom-nav-h) + 32px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  :root {
+    --top-nav-h:      62px;
+    --side-nav-w:     80px;
+    --nav-btn-dim:    44px;
+    --nav-icon-size:  22px;
+    --avatar-nav-dim: 42px;
+    --nav-gap:        6px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --top-nav-h:      66px;
+    --side-nav-w:     88px;
+    --nav-btn-dim:    46px;
+    --nav-icon-size:  24px;
+    --avatar-nav-dim: 44px;
+    --nav-gap:        8px;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --top-nav-h:      68px;
+    --side-nav-w:     94px;
+    --nav-btn-dim:    48px;
+    --nav-icon-size:  26px;
+    --avatar-nav-dim: 46px;
+    --nav-gap:        10px;
+  }
+}
+
+/* Guarantee SVG icons inside UnixIconBtn always fill their container cleanly */
+.unix-icon-glyph svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  stroke-width: 1.9;
 }
 
 /* -- Reset -------------------------------------------------------- */
@@ -194,10 +240,8 @@ ul, ol { list-style: none; }
   --radius-xl:  24px;
   --radius-full: 9999px;
 
-  /* Nav heights */
-  --top-nav-h:    56px;
+  /* Nav heights (inherited from top-level responsive tokens) */
   --pill-nav-h:   44px;
-  --bottom-nav-h: 64px;
   --safe-bottom:  env(safe-area-inset-bottom, 0px);
 }
 

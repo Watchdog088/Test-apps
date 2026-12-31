@@ -8,12 +8,7 @@ import { collection, query, where, onSnapshot, updateDoc, deleteDoc, doc, limit 
 import { db } from '../../firebase/config';
 import { useAuth } from '../../hooks/useAuth';
 
-const SEED_REQUESTS = [
-  { id:'req1', name:'Jamie Patel',    emoji:'🎭', color:'#8b5cf6', preview:"Hey! I love your photography posts. Would love to connect!", time:'2h ago', mutual:3 },
-  { id:'req2', name:'Sky Nakamura',   emoji:'🌸', color:'#ec4899', preview:"We met at the music festival last week! Remember me?",        time:'5h ago', mutual:1 },
-  { id:'req3', name:'Drew Carter',    emoji:'🏄', color:'#14b8a6', preview:"Your gaming clips are insane. Can we team up sometime?",      time:'1d ago', mutual:0 },
-  { id:'req4', name:'Quinn Rivera',   emoji:'🎨', color:'#f59e0b', preview:"Loved your artwork at the gallery! Are you taking commissions?", time:'2d ago', mutual:7 },
-];
+const SEED_REQUESTS = [];
 
 export default function MessageRequestsPage() {
   const navigate = useNavigate();

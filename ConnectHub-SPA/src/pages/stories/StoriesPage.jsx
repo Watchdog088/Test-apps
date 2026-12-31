@@ -15,15 +15,7 @@ import useAppStore from '@store/useAppStore';
 import { SkeletonBlock } from '@components/common/SkeletonLoader';
 
 // ─── Demo fallback stories ────────────────────────────────────────────────────
-const DEMO_STORIES = [
-  { id:'d1', authorName:'Jordan',  authorEmoji:'🎵', color:'#ec4899', content:'🎵 New music drop today!',          seen:false, seenBy:[], timestamp:{ toDate:()=>new Date() } },
-  { id:'d2', authorName:'Alex',    authorEmoji:'✈️', color:'#6366f1', content:'✈️ Tokyo vibes 🗼',                 seen:true,  seenBy:['u1','u2'], timestamp:{ toDate:()=>new Date() } },
-  { id:'d3', authorName:'Riley',   authorEmoji:'💪', color:'#10b981', content:'💪 Morning run complete!',           seen:false, seenBy:[], timestamp:{ toDate:()=>new Date() } },
-  { id:'d4', authorName:'Morgan',  authorEmoji:'🎨', color:'#8b5cf6', content:'🎨 New artwork finished!',          seen:true,  seenBy:['u1'], timestamp:{ toDate:()=>new Date() } },
-  { id:'d5', authorName:'Sam',     authorEmoji:'🍕', color:'#f59e0b', content:'🍕 Best ramen in the city!',        seen:false, seenBy:[], timestamp:{ toDate:()=>new Date() } },
-  { id:'d6', authorName:'Casey',   authorEmoji:'🎮', color:'#3b82f6', content:'🎮 Anyone up for gaming tonight?',  seen:false, seenBy:[], timestamp:{ toDate:()=>new Date() } },
-  { id:'d7', authorName:'Taylor',  authorEmoji:'📸', color:'#14b8a6', content:'📸 Golden hour magic ✨',            seen:true,  seenBy:['u1','u2','u3'], timestamp:{ toDate:()=>new Date() } },
-];
+const DEMO_STORIES = [];
 
 const STORY_DURATION = 5000; // ms per story
 

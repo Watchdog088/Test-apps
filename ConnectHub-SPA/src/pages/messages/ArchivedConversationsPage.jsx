@@ -8,12 +8,7 @@ import { collection, query, where, onSnapshot, updateDoc, deleteDoc, doc, limit 
 import { db } from '../../firebase/config';
 import { useAuth } from '../../hooks/useAuth';
 
-const SEED_ARCHIVED = [
-  { id:'arc1', name:'Old Coworker Mike', emoji:'💼', color:'#475569', last:"See you at the reunion?",           time:'2 weeks ago', unread:0 },
-  { id:'arc2', name:'Study Group 2024',  emoji:'📚', color:'#6366f1', last:"Final exam scores are in!",         time:'3 weeks ago', unread:0, isGroup:true },
-  { id:'arc3', name:'Travel Buddy Lisa', emoji:'🌍', color:'#10b981', last:"That trip was unforgettable 🌅",    time:'1 month ago', unread:0 },
-  { id:'arc4', name:'Hackathon Team',    emoji:'💻', color:'#f59e0b', last:"We shipped it! 🚀 Congrats team",  time:'2 months ago', unread:0, isGroup:true },
-];
+const SEED_ARCHIVED = [];
 
 export default function ArchivedConversationsPage() {
   const navigate  = useNavigate();

@@ -16,13 +16,7 @@ import useAppStore from '@store/useAppStore';
 
 // ─── Demo archive ─────────────────────────────────────────────────────────────
 const now = Date.now();
-const DEMO_ARCHIVE = [
-  { id:'a1', content:'🎵 New music drop today!', color:'#ec4899', expiresAt:{ toDate:()=>new Date(now + 3*3600*1000) }, createdAt:{ toDate:()=>new Date(now - 21*3600*1000) }, seenBy:['u1','u2','u3'], mediaUrl:null },
-  { id:'a2', content:'✈️ Tokyo vibes 🗼',         color:'#6366f1', expiresAt:{ toDate:()=>new Date(now - 2*3600*1000) }, createdAt:{ toDate:()=>new Date(now - 26*3600*1000) }, seenBy:['u1'],          mediaUrl:null },
-  { id:'a3', content:'💪 Morning run complete!',  color:'#10b981', expiresAt:{ toDate:()=>new Date(now - 5*3600*1000) }, createdAt:{ toDate:()=>new Date(now - 29*3600*1000) }, seenBy:[],              mediaUrl:null },
-  { id:'a4', content:'🎨 New artwork finished!',  color:'#8b5cf6', expiresAt:{ toDate:()=>new Date(now - 24*3600*1000)}, createdAt:{ toDate:()=>new Date(now - 48*3600*1000) }, seenBy:['u1','u2'],   mediaUrl:null },
-  { id:'a5', content:'🍕 Best ramen in the city!',color:'#f59e0b', expiresAt:{ toDate:()=>new Date(now - 36*3600*1000)}, createdAt:{ toDate:()=>new Date(now - 60*3600*1000) }, seenBy:[],              mediaUrl:null },
-];
+const DEMO_ARCHIVE = [];
 
 function timeAgo(date) {
   if (!date) return '';

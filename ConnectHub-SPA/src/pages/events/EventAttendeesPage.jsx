@@ -9,11 +9,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import { getEventAttendees } from '@services/events-firestore-service';
 
-const DEMO_ATTENDEES = {
-  going:    [{ userName:'Alex Rivera', userPhoto:'' }, { userName:'Jordan Lee', userPhoto:'' }, { userName:'Sam Chen', userPhoto:'' }, { userName:'Taylor M.', userPhoto:'' }, { userName:'Morgan D.', userPhoto:'' }, { userName:'Casey K.', userPhoto:'' }],
-  maybe:    [{ userName:'Riley P.', userPhoto:'' }, { userName:'Jamie S.', userPhoto:'' }],
-  notgoing: [{ userName:'Drew W.', userPhoto:'' }],
-};
+const DEMO_ATTENDEES = { going: [], maybe: [], invited: [] };
 
 const TABS = [
   { key: 'going',    icon: '✅', label: 'Going' },

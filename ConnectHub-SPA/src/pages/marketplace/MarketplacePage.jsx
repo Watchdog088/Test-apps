@@ -96,136 +96,20 @@ import {
 } from '../../services/marketplace-backend-service.js';
 
 // ── Seed Data ──────────────────────────────────────────────────
-const SEED_LISTINGS = [
-  { id:1,  title:'Vintage Vinyl Records (Set of 10)', price:45,  seller:'Jordan M.',  verified:true,  avatar:'🎵', color:'#ec4899', category:'Music',      condition:'Good',    location:'Brooklyn, NY',   desc:'Rare 70s/80s collection. All in great condition. Includes Led Zeppelin, Pink Floyd, and more.', tags:'vintage,vinyl,records,music', likes:24, viewCount:89,  listedDaysAgo:5,  hasPhotos:true, returnPolicy:'7-day returns', paymentMethods:['Stripe','PayPal','Cash'] },
-  { id:2,  title:'Pro Camera Lens 50mm f/1.8',        price:299, seller:'Alex C.',    verified:true,  avatar:'📸', color:'#6366f1', category:'Electronics', condition:'Like New', location:'Los Angeles, CA', desc:'Used only twice. Nikon mount. Includes original box and lens cap. Sharp images guaranteed.', tags:'camera,lens,photography,nikon', likes:41, viewCount:142, listedDaysAgo:3,  hasPhotos:true, returnPolicy:'30-day returns', paymentMethods:['Stripe','PayPal'] },
-  { id:3,  title:'Fitness Equipment Bundle',           price:120, seller:'Riley J.',  verified:false, avatar:'💪', color:'#10b981', category:'Fitness',     condition:'Good',    location:'Austin, TX',     desc:'Resistance bands, dumbbells (5–25 lb), yoga mat. Perfect for home gym setup.', tags:'fitness,gym,exercise,weights', likes:18, viewCount:54,  listedDaysAgo:8,  hasPhotos:true, returnPolicy:'No returns', paymentMethods:['Cash'] },
-  { id:4,  title:'Handmade Ceramic Bowl Set (6pc)',   price:68,  seller:'Morgan T.', verified:true,  avatar:'🏺', color:'#f59e0b', category:'Art',         condition:'New',     location:'Portland, OR',   desc:'Each piece is hand-thrown and glazed. Food-safe. Dishwasher-safe. Ships in 3 days.', tags:'ceramic,handmade,bowls,art', likes:37, viewCount:61,  listedDaysAgo:2,  hasPhotos:true, returnPolicy:'30-day returns', paymentMethods:['Stripe','PayPal','Cash'] },
-  { id:5,  title:'Gaming Chair RGB Lighting',          price:189, seller:'Casey L.',  verified:false, avatar:'🎮', color:'#3b82f6', category:'Gaming',      condition:'Good',    location:'Chicago, IL',    desc:'Ergonomic lumbar support. USB RGB control. Slightly used — perfect condition.', tags:'gaming,chair,rgb,furniture', likes:52, viewCount:112, listedDaysAgo:6,  hasPhotos:true, returnPolicy:'No returns', paymentMethods:['Stripe','Cash'] },
-  { id:6,  title:'Cooking Masterclass Book Bundle',    price:25,  seller:'Sam R.',    verified:false, avatar:'📚', color:'#8b5cf6', category:'Books',       condition:'Good',    location:'Seattle, WA',    desc:'4 books: Julia Child, Ottolenghi, Baking Bible, Noma Guide. All paperback.', tags:'books,cooking,recipes,food', likes:9, viewCount:28, listedDaysAgo:12, hasPhotos:false, returnPolicy:'No returns', paymentMethods:['Cash'] },
-  { id:7,  title:'Mechanical Keyboard TKL',            price:145, seller:'Drew K.',   verified:true,  avatar:'⌨️', color:'#06b6d4', category:'Electronics', condition:'Like New', location:'Denver, CO',    desc:'Cherry MX Blue switches. PBT keycaps. USB-C. Includes carrying case.', tags:'keyboard,mechanical,gaming,pc', likes:63, viewCount:198, listedDaysAgo:1,  hasPhotos:true, returnPolicy:'14-day returns', paymentMethods:['Stripe','PayPal'] },
-  { id:8,  title:'Acoustic Guitar (Yamaha FG800)',     price:220, seller:'Quinn P.',  verified:false, avatar:'🎸', color:'#ef4444', category:'Music',       condition:'Good',    location:'Nashville, TN',  desc:'Excellent beginner/intermediate guitar. Includes gig bag and tuner.', tags:'guitar,acoustic,yamaha,music', likes:28, viewCount:74,  listedDaysAgo:9,  hasPhotos:true, returnPolicy:'No returns', paymentMethods:['Cash','PayPal'] },
-  { id:9,  title:'Standing Desk Converter',            price:85,  seller:'Jamie A.',  verified:false, avatar:'🖥️', color:'#64748b', category:'Office',      condition:'Good',    location:'Boston, MA',     desc:'Height adjustable. Fits two monitors. Solid aluminum build. Easy assembly.', tags:'desk,office,standup,ergonomic', likes:15, viewCount:43,  listedDaysAgo:14, hasPhotos:true, returnPolicy:'No returns', paymentMethods:['Cash'] },
-  { id:10, title:'Air Fryer XL 5.8QT',                price:55,  seller:'Taylor H.', verified:false, avatar:'🍳', color:'#f97316', category:'Kitchen',     condition:'Good',    location:'Phoenix, AZ',    desc:'Used 20 times. Non-stick basket. Digital display. Includes recipe book.', tags:'airfryer,kitchen,cooking,appliance', likes:33, viewCount:67,  listedDaysAgo:4,  hasPhotos:true, returnPolicy:'No returns', paymentMethods:['Cash','PayPal'] },
-  { id:11, title:'Skateboard Complete Setup',          price:95,  seller:'Blake V.',  verified:false, avatar:'🛹', color:'#84cc16', category:'Sports',      condition:'Good',    location:'San Diego, CA',  desc:'8" deck, Indy trucks, 54mm wheels. Bearings recently replaced.', tags:'skateboard,sports,outdoor,skate', likes:21, viewCount:39,  listedDaysAgo:7,  hasPhotos:true, returnPolicy:'No returns', paymentMethods:['Cash'] },
-  { id:12, title:'Polaroid Now Camera + Film',         price:78,  seller:'Avery N.',  verified:true,  avatar:'📷', color:'#a855f7', category:'Electronics', condition:'Like New', location:'Miami, FL',     desc:'Includes two packs of film (20 shots). Strap included.', tags:'polaroid,camera,film,photography', likes:47, viewCount:156, listedDaysAgo:2,  hasPhotos:true, returnPolicy:'14-day returns', paymentMethods:['Stripe','PayPal'] },
-  { id:13, title:'Plant Bundle (Succulents ×5)',        price:30,  seller:'Peyton G.', verified:false, avatar:'🌵', color:'#22c55e', category:'Home',        condition:'New',     location:'Austin, TX',     desc:'Variety pack. Each in 3" pot. Easy care. Ships Monday/Wednesday.', tags:'plants,succulents,home,garden', likes:29, viewCount:48,  listedDaysAgo:0,  hasPhotos:true, returnPolicy:'No returns', paymentMethods:['Cash'] },
-  { id:14, title:'Lego Star Wars Millennium Falcon',   price:350, seller:'Reese T.',  verified:true,  avatar:'🚀', color:'#0ea5e9', category:'Toys',        condition:'Like New', location:'NYC, NY',       desc:'99% complete. Box included. Retired set 75105.', tags:'lego,starwars,toys,collectible', likes:88, viewCount:301, listedDaysAgo:3,  hasPhotos:true, returnPolicy:'7-day returns', paymentMethods:['Stripe','PayPal'] },
-  { id:15, title:'Yoga Mat Premium (6mm)',              price:38,  seller:'Sage M.',   verified:false, avatar:'🧘', color:'#fb923c', category:'Fitness',     condition:'New',     location:'Denver, CO',     desc:'Never used. Non-slip. Includes carrying strap. Regular retail $75.', tags:'yoga,fitness,mat,exercise', likes:16, viewCount:31,  listedDaysAgo:5,  hasPhotos:false, returnPolicy:'No returns', paymentMethods:['Cash'] },
-  { id:16, title:'Smart Watch (Fitbit Versa 3)',        price:99,  seller:'Cody R.',   verified:true,  avatar:'⌚', color:'#2563eb', category:'Electronics', condition:'Good',    location:'Atlanta, GA',    desc:'GPS + heart rate. All-day battery. Includes 2 bands. Charger included.', tags:'smartwatch,fitbit,fitness,tech', likes:54, viewCount:178, listedDaysAgo:2, hasPhotos:true, returnPolicy:'14-day returns', paymentMethods:['Stripe','PayPal'], lat:33.749, lng:-84.388 },
-];
+const SEED_LISTINGS = [];
 
-const SEED_SELLER_PROFILES = {
-  'Jordan M.':  { rating:4.8, sales:47,  memberSince:'Jan 2022', verified:true,  bio:'Vintage collector based in Brooklyn. Specializing in 70s-80s music memorabilia and rare vinyl.', avatar:'🎵', color:'#ec4899', responseTime:'~2 hours', responseRate:94 },
-  'Alex C.':    { rating:4.9, sales:112, memberSince:'Mar 2021', verified:true,  bio:'Professional photographer selling used gear. All items tested and verified.', avatar:'📸', color:'#6366f1', responseTime:'~30 min', responseRate:99 },
-  'Riley J.':   { rating:4.6, sales:23,  memberSince:'Aug 2023', verified:false, bio:'Fitness enthusiast downsizing home gym equipment. Everything in great shape.', avatar:'💪', color:'#10b981', responseTime:'~4 hours', responseRate:87 },
-  'Morgan T.':  { rating:5.0, sales:89,  memberSince:'Oct 2020', verified:true,  bio:'Studio ceramicist. All handmade pieces. Custom orders available.', avatar:'🏺', color:'#f59e0b', responseTime:'~1 hour', responseRate:97 },
-  'Casey L.':   { rating:4.7, sales:31,  memberSince:'Nov 2022', verified:false, bio:'Tech and gaming enthusiast. Upgrading setup, selling quality used gear.', avatar:'🎮', color:'#3b82f6', responseTime:'~3 hours', responseRate:91 },
-  'Drew K.':    { rating:4.9, sales:67,  memberSince:'Feb 2021', verified:true,  bio:'PC builder. Meticulous about condition. All items as described or full refund.', avatar:'⌨️', color:'#06b6d4', responseTime:'~1 hour', responseRate:98 },
-  'Reese T.':   { rating:4.8, sales:28,  memberSince:'Jun 2021', verified:true,  bio:'Lego collector. Sets are complete or clearly noted. 5-star packaging guaranteed.', avatar:'🚀', color:'#0ea5e9', responseTime:'~2 hours', responseRate:96 },
-  'Cody R.':    { rating:4.7, sales:44,  memberSince:'Sep 2022', verified:true,  bio:'Tech gadget reseller. Honest condition ratings, fast shipping.', avatar:'⌚', color:'#2563eb', responseTime:'~1 hour', responseRate:95 },
-  'Avery N.':   { rating:4.9, sales:58,  memberSince:'Apr 2021', verified:true,  bio:'Photography lover. All camera gear tested. Includes original packaging where possible.', avatar:'📷', color:'#a855f7', responseTime:'~45 min', responseRate:98 },
-};
+const SEED_SELLER_PROFILES = {};
 
 // Sprint 6: ALL 16 listings have seed reviews
-const SEED_REVIEWS = {
-  1: [
-    { reviewer:'Emma L.',  rating:5, text:'Amazing collection! Records in perfect condition. Jordan packed them super carefully.', time:'2 weeks ago' },
-    { reviewer:'Chris B.', rating:4, text:'Good variety, a couple sleeves had minor wear but records played perfectly. Fast shipping!', time:'1 month ago' },
-    { reviewer:'Nora P.',  rating:5, text:'Exactly as described. Incredible find for a collector!', time:'2 months ago' },
-  ],
-  2: [
-    { reviewer:'Sam W.',  rating:5, text:'Lens is absolutely like new. Alex shipped same day. Highly recommend!', time:'1 week ago' },
-    { reviewer:'Dana K.', rating:5, text:'Perfect condition, great price for a 50mm f/1.8. Already used it for a portrait shoot.', time:'3 weeks ago' },
-  ],
-  3: [
-    { reviewer:'Pat K.',  rating:4, text:'Great bundle for starting a home gym. Everything arrived securely packed.', time:'2 weeks ago' },
-    { reviewer:'Mel S.',  rating:5, text:'Riley was super responsive and held the item for me. Highly recommend!', time:'1 month ago' },
-  ],
-  4: [
-    { reviewer:'Abby R.',   rating:5, text:'The most beautiful bowls — each one is unique. Morgan is incredibly talented.', time:'4 days ago' },
-    { reviewer:'Ivan T.',   rating:5, text:'Bought as a wedding gift. The recipient was blown away. Ships fast too!', time:'3 weeks ago' },
-    { reviewer:'Claire W.', rating:4, text:"Love the craftsmanship. One bowl had a tiny glaze drip but it adds character!", time:'2 months ago' },
-  ],
-  5: [
-    { reviewer:'Ray M.',  rating:4, text:'Chair is comfortable and RGB is cool. One USB port was slightly loose but works fine.', time:'3 weeks ago' },
-    { reviewer:'Jess T.', rating:5, text:'Great chair for the price! Casey was very helpful with delivery.', time:'1 month ago' },
-  ],
-  6: [
-    { reviewer:'Olive N.', rating:5, text:'All 4 books are in great shape. Exactly what I needed for my cooking journey.', time:'1 week ago' },
-    { reviewer:'Hiro M.',  rating:4, text:'Fast shipping, well packaged. The Julia Child book alone is worth the price.', time:'3 weeks ago' },
-  ],
-  7: [
-    { reviewer:'Leo F.',  rating:5, text:'Incredible keyboard. Drew was honest about condition (truly like new). Fast shipping!', time:'5 days ago' },
-    { reviewer:'Alex R.', rating:5, text:'My favorite keyboard purchase. Cherry MX Blues are so satisfying. 10/10 seller.', time:'2 weeks ago' },
-    { reviewer:'Kim S.',  rating:5, text:'Perfectly packed, exactly as described. Would buy from Drew again.', time:'1 month ago' },
-  ],
-  8: [
-    { reviewer:'Nat B.',  rating:5, text:'Guitar arrived in perfect condition. Quinn included extra strings as a bonus!', time:'1 week ago' },
-    { reviewer:'Finn O.', rating:4, text:"Great guitar for the price. Action was slightly high but nothing a setup can't fix.", time:'2 weeks ago' },
-  ],
-  9: [
-    { reviewer:'Sara J.',   rating:4, text:'Solid desk converter. Easy to assemble and sturdy. Good value.', time:'2 weeks ago' },
-    { reviewer:'Marcus W.', rating:5, text:'Works perfectly with two 27" monitors. Great build quality for the price.', time:'1 month ago' },
-  ],
-  10: [
-    { reviewer:'Leah P.', rating:5, text:"Air fryer works perfectly. Taylor was honest that it's been used — totally fine.", time:'3 days ago' },
-    { reviewer:'Carl T.', rating:4, text:'Good condition, cooks evenly. Saved me a ton over buying new. Recommended!', time:'2 weeks ago' },
-  ],
-  11: [
-    { reviewer:'Kai R.', rating:5, text:'Solid complete setup for a beginner. Blake even included extra hardware!', time:'1 week ago' },
-    { reviewer:'Mia S.', rating:4, text:'Great board, trucks are smooth. A few small chips on the deck edges but normal.', time:'3 weeks ago' },
-  ],
-  12: [
-    { reviewer:'Zoey C.',  rating:5, text:'Camera is like new. Avery shipped super fast. Film included was a great touch!', time:'5 days ago' },
-    { reviewer:'Owen L.',  rating:5, text:'Bought as a gift — arrived perfectly packaged. The recipient loves it!', time:'2 weeks ago' },
-    { reviewer:'Priya M.', rating:4, text:'Everything as described. Would have loved an extra pack of film but overall great deal.', time:'1 month ago' },
-  ],
-  13: [
-    { reviewer:'Dylan K.', rating:5, text:'Beautiful succulents — all 5 arrived healthy and well packaged. Peyton ships carefully!', time:'3 days ago' },
-    { reviewer:'Rosa T.',  rating:5, text:"Super cute variety pack. One of the best plant purchases I've made online.", time:'2 weeks ago' },
-  ],
-  14: [
-    { reviewer:'Tom B.',  rating:5, text:'Set was 100% complete, Reese miscounted before listing and corrected it. Excellent!', time:'1 week ago' },
-    { reviewer:'Lisa H.', rating:5, text:'Best Lego seller on the platform. Perfect packaging, all pieces present.', time:'3 weeks ago' },
-  ],
-  15: [
-    { reviewer:'Jada M.', rating:5, text:'Brand new as advertised — still had the plastic film on it! Great price.', time:'1 week ago' },
-    { reviewer:'Tony S.', rating:4, text:'Good quality mat, non-slip just as described. Ships fast.', time:'3 weeks ago' },
-  ],
-  16: [
-    { reviewer:'Grace P.', rating:5, text:'Watch is in great condition, GPS and heart rate work perfectly. Cody ships same day!', time:'4 days ago' },
-    { reviewer:'Ben W.',   rating:4, text:"Minor scratch on the band that wasn't in the photos but very small. Works great.", time:'2 weeks ago' },
-    { reviewer:'Amy L.',   rating:5, text:'Exactly as described. The 2 extra bands are really useful. A++ seller.', time:'1 month ago' },
-  ],
-};
+const SEED_REVIEWS = {};
 
-const INITIAL_MY_LISTINGS = [
-  { id:101, title:'MacBook Pro 13" 2021', price:850, emoji:'💻', color:'#6366f1', sold:false, views:247, likes:18, location:'Washington, DC', desc:'M1 chip, 8GB RAM, 256GB SSD. Battery at 94%.', category:'Electronics', condition:'Good', tags:'macbook,laptop,apple' },
-  { id:102, title:'Nikon D3500 DSLR Kit', price:420, emoji:'📷', color:'#ec4899', sold:true,  views:189, likes:32, location:'Washington, DC', desc:'Body + 18-55mm + 70-300mm lens. Low shutter count.', category:'Electronics', condition:'Good', tags:'nikon,dslr,camera' },
-  { id:103, title:'iPad Air 4th Gen',     price:450, emoji:'📱', color:'#10b981', sold:false, views:95,  likes:7,  location:'Washington, DC', desc:'64GB, Space Gray. Apple Pencil 2nd gen + Smart Folio.', category:'Electronics', condition:'Like New', tags:'ipad,apple,tablet' },
-];
+const INITIAL_MY_LISTINGS = [];
 
-const INITIAL_CHATS = [
-  { id:'c1', name:'Sarah Miller', avatar:'SM', bg:'#6366f1', item:'Vintage Vinyl Records', itemPrice:45,  msg:'Is this still available?', time:'2m',  unread:2 },
-  { id:'c2', name:'James W.',     avatar:'JW', bg:'#ec4899', item:'Pro Camera Lens',       itemPrice:299, msg:'Can you do $280?',         time:'15m', unread:0 },
-  { id:'c3', name:'Emma L.',      avatar:'EL', bg:'#10b981', item:'Fitness Bundle',         itemPrice:120, msg:'Thanks! Will pick up Sat', time:'1h',  unread:0 },
-  { id:'c4', name:'Marcus T.',    avatar:'MT', bg:'#f59e0b', item:'Gaming Chair RGB',       itemPrice:189, msg:'Does it ship to Texas?',   time:'3h',  unread:1 },
-];
+const INITIAL_CHATS = [];
 
-const INITIAL_THREADS = {
-  c1:[{from:'buyer',text:'Hi! Is this still available?'},{from:'seller',text:'Yes, still available! Feel free to make an offer.'},{from:'buyer',text:'Would you take $35 for it?'}],
-  c2:[{from:'buyer',text:'Love the lens — can you do $280?'},{from:'seller',text:"Best I can do is $290, it's like new."}],
-  c3:[{from:'buyer',text:'Is the bundle still for sale?'},{from:'seller',text:'Yes! Everything is in great shape.'},{from:'buyer',text:'Thanks! Will pick up Sat morning.'}],
-  c4:[{from:'buyer',text:'Does it ship to Texas? How much?'}],
-};
+const INITIAL_THREADS = {};
 
-const INITIAL_NOTIFICATIONS = [
-  { id:'n1', icon:'💰', text:'Sarah Miller offered $40 for your Vinyl Records', time:'5m ago',  read:false, type:'offer', offerItem:'Vinyl Records', offerAmount:40, chatId:'c1' },
-  { id:'n2', icon:'❤️', text:'12 people liked your Camera Lens listing',        time:'1h ago',  read:false, type:'like' },
-  { id:'n3', icon:'📦', text:'Your order from Alex C. shipped! Track: #12945',  time:'2h ago',  read:false, type:'shipment', orderId:'ORD-12345' },
-  { id:'n4', icon:'⭐', text:'You received a 5-star review from Emma L.',        time:'1d ago',  read:true,  type:'review' },
-];
+const INITIAL_NOTIFICATIONS = [];
 
 const CATEGORIES  = ['All','Electronics','Music','Fitness','Art','Gaming','Books','Office','Kitchen','Sports','Home','Toys'];
 const CAT_EMOJI   = { All:'🏷️', Electronics:'📱', Music:'🎵', Fitness:'💪', Art:'🎨', Gaming:'🎮', Books:'📚', Office:'🖥️', Kitchen:'🍳', Sports:'⚽', Home:'🏠', Toys:'🧸' };
@@ -242,45 +126,11 @@ const SORT_OPTIONS = [
   {value:'price_desc',label:'Price: High → Low'},{value:'popular',label:'Most Popular'},
 ];
 // M1: Placeholder photo sets per listing ID (picsum.photos)
-const LISTING_PHOTOS = {
-  1:  ['https://picsum.photos/seed/vinyl1/400/300','https://picsum.photos/seed/vinyl2/400/300','https://picsum.photos/seed/vinyl3/400/300'],
-  2:  ['https://picsum.photos/seed/lens1/400/300','https://picsum.photos/seed/lens2/400/300'],
-  3:  ['https://picsum.photos/seed/fitness1/400/300','https://picsum.photos/seed/fitness2/400/300','https://picsum.photos/seed/fitness3/400/300'],
-  4:  ['https://picsum.photos/seed/ceramic1/400/300','https://picsum.photos/seed/ceramic2/400/300'],
-  5:  ['https://picsum.photos/seed/chair1/400/300','https://picsum.photos/seed/chair2/400/300'],
-  6:  ['https://picsum.photos/seed/books1/400/300','https://picsum.photos/seed/books2/400/300'],
-  7:  ['https://picsum.photos/seed/keyboard1/400/300','https://picsum.photos/seed/keyboard2/400/300','https://picsum.photos/seed/keyboard3/400/300'],
-  8:  ['https://picsum.photos/seed/guitar1/400/300','https://picsum.photos/seed/guitar2/400/300'],
-  9:  ['https://picsum.photos/seed/desk1/400/300','https://picsum.photos/seed/desk2/400/300'],
-  10: ['https://picsum.photos/seed/fryer1/400/300','https://picsum.photos/seed/fryer2/400/300'],
-  11: ['https://picsum.photos/seed/skate1/400/300','https://picsum.photos/seed/skate2/400/300'],
-  12: ['https://picsum.photos/seed/polaroid1/400/300','https://picsum.photos/seed/polaroid2/400/300'],
-  13: ['https://picsum.photos/seed/plant1/400/300','https://picsum.photos/seed/plant2/400/300'],
-  14: ['https://picsum.photos/seed/lego1/400/300','https://picsum.photos/seed/lego2/400/300'],
-  15: ['https://picsum.photos/seed/yoga1/400/300','https://picsum.photos/seed/yoga2/400/300'],
-  16: ['https://picsum.photos/seed/watch1/400/300','https://picsum.photos/seed/watch2/400/300','https://picsum.photos/seed/watch3/400/300'],
-};
+const LISTING_PHOTOS = {};
 
 
 // Sprint 16: lat/lng coordinates for all seed listings (for GPS distance filter)
-const SEED_LAT_LNG = {
-  1:  { lat:40.678, lng:-73.944 }, // Brooklyn, NY
-  2:  { lat:34.052, lng:-118.244 }, // Los Angeles, CA
-  3:  { lat:30.267, lng:-97.743 }, // Austin, TX
-  4:  { lat:45.523, lng:-122.677 }, // Portland, OR
-  5:  { lat:41.878, lng:-87.630 }, // Chicago, IL
-  6:  { lat:47.608, lng:-122.335 }, // Seattle, WA
-  7:  { lat:39.739, lng:-104.990 }, // Denver, CO
-  8:  { lat:36.162, lng:-86.781 }, // Nashville, TN
-  9:  { lat:42.361, lng:-71.057 }, // Boston, MA
-  10: { lat:33.449, lng:-112.074 }, // Phoenix, AZ
-  11: { lat:32.716, lng:-117.163 }, // San Diego, CA
-  12: { lat:25.774, lng:-80.194 }, // Miami, FL
-  13: { lat:30.267, lng:-97.743 }, // Austin, TX
-  14: { lat:40.713, lng:-74.006 }, // NYC, NY
-  15: { lat:39.739, lng:-104.990 }, // Denver, CO
-  16: { lat:33.749, lng:-84.388 }, // Atlanta, GA
-};
+const SEED_LAT_LNG = {};
 
 // Sprint 16: Haversine formula — returns distance in miles between two lat/lng points
 function haversineDistance(lat1, lon1, lat2, lon2) {

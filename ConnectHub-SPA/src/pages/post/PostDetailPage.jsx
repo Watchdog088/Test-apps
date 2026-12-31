@@ -20,13 +20,7 @@ const DEMO_POST = {
   createdAt: { toDate: () => new Date(Date.now() - 120000) },
 };
 
-const DEMO_COMMENTS = [
-  { id: 1, author: 'Riley Johnson', authorEmoji: '💪', text: 'This is absolutely fire! 🔥 Been on repeat all day.', time: '2m', likes: 14 },
-  { id: 2, author: 'Alex Chen', authorEmoji: '✈️', text: 'Amazing work! The production quality is insane. 🎶', time: '5m', likes: 8 },
-  { id: 3, author: 'Morgan Taylor', authorEmoji: '🎨', text: 'Chills every single time. You\'ve outdone yourself!', time: '12m', likes: 22 },
-  { id: 4, author: 'Sam Rivera', authorEmoji: '🍕', text: 'This slaps so hard. When\'s the full album dropping?', time: '18m', likes: 5 },
-  { id: 5, author: 'Casey Lee', authorEmoji: '🌙', text: 'Saved this track immediately. Masterpiece 💜', time: '25m', likes: 11 },
-];
+const DEMO_COMMENTS = [];
 
 function timeAgo(ts) {
   if (!ts) return '';

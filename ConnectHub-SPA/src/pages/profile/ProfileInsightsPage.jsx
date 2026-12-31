@@ -15,22 +15,9 @@ function formatCount(n) {
   return String(n);
 }
 
-const DEMO_ANALYTICS = {
-  reach: 8420,
-  impressions: 24700,
-  profileVisits: 1290,
-  accountsReached: 5840,
-  followerGrowth: 143,
-  followersGained: 168,
-  followersLost: 25,
-  weeklyReach: [320, 450, 310, 690, 820, 540, 490],
-};
+const DEMO_ANALYTICS = { views: 0, reach: 0, profileVisits: 0, followersGained: 0, engagementRate: 0, dailyViews: [], topLocations: [] };
 
-const DEMO_TOP_POSTS = [
-  { id: 'p1', emoji: '🎵', likes: 1240, comments: 89, reach: 5420, color: 'linear-gradient(135deg,#667eea,#764ba2)' },
-  { id: 'p2', emoji: '✈️', likes: 980, comments: 67, reach: 3810, color: 'linear-gradient(135deg,#f093fb,#f5576c)' },
-  { id: 'p3', emoji: '💪', likes: 756, comments: 45, reach: 2900, color: 'linear-gradient(135deg,#4facfe,#00f2fe)' },
-];
+const DEMO_TOP_POSTS = [];
 
 const AUDIENCE_DEMOGRAPHICS = [
   { label: '18–24', pct: 34, color: '#6366f1' },

@@ -65,45 +65,12 @@ import { db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CONSTANTS & MOCK DATA
-// ─────────────────────────────────────────────────────────────────────────────
-const PLACEHOLDER_PHOTOS = {
-  1: ['https://pravatar.cc/400?img=47','https://pravatar.cc/400?img=15','https://pravatar.cc/400?img=32'],
-  2: ['https://pravatar.cc/400?img=5', 'https://pravatar.cc/400?img=8'],
-  3: ['https://pravatar.cc/400?img=25','https://pravatar.cc/400?img=39','https://pravatar.cc/400?img=44'],
-  4: ['https://pravatar.cc/400?img=48','https://pravatar.cc/400?img=51'],
-  5: ['https://pravatar.cc/400?img=16','https://pravatar.cc/400?img=22','https://pravatar.cc/400?img=36'],
-};
+// Live Firestore only — no fake dating profiles or placeholder pravatar photos
+const PLACEHOLDER_PHOTOS = {};
 
-const BASE_PROFILES = [
-  { id:1, name:'Jordan',  age:26, city:'Brooklyn, NY',  job:'UX Designer', distance:2,
-    interests:['Art','Music','Coffee','Travel','Photography'], emoji:'🌸', color:'#7c3aed',
-    bio:'Creative soul who loves exploring hidden gems and rooftop bars. Dog mom 🐕.',
-    lookingFor:'Something serious 💍', mutualFriends:3, verified:true, online:true, lookingForKey:'serious', hasVideo:true, videoDuration:'0:31' },
-  { id:2, name:'Alex',    age:28, city:'Manhattan, NY', job:'Software Eng.', distance:5,
-    interests:['Gaming','Hiking','Cooking','Tech','Coffee'], emoji:'🔥', color:'#db2777',
-    bio:'Building cool things by day, hiking trails on weekends. Obsessed with great coffee.',
-    lookingFor:'Casual dating ☕', mutualFriends:0, verified:false, online:false, lookingForKey:'casual', hasVideo:false },
-  { id:3, name:'Sam',     age:24, city:'Queens, NY',    job:'Graphic Artist', distance:8,
-    interests:['Art','Music','Travel','Dance','Photography'], emoji:'⚡', color:'#0891b2',
-    bio:'Art school grad who turned a passion into a career. Always planning the next trip.',
-    lookingFor:'Open to anything ✨', mutualFriends:7, verified:true, online:true, lookingForKey:'open', hasVideo:true, videoDuration:'0:19' },
-  { id:4, name:'Riley',   age:30, city:'Hoboken, NJ',   job:'Marketing Dir.', distance:12,
-    interests:['Fitness','Travel','Wine','Business','Music'], emoji:'💫', color:'#d97706',
-    bio:'Runner. Wine enthusiast. Trying to see 30 countries before 35.',
-    lookingFor:'Something serious 💍', mutualFriends:1, verified:true, online:false, lookingForKey:'serious', hasVideo:false },
-  { id:5, name:'Casey',   age:27, city:'Jersey City',   job:'Yoga Teacher', distance:15,
-    interests:['Yoga','Meditation','Cooking','Nature','Art'], emoji:'🌙', color:'#16a34a',
-    bio:'Finding balance one pose at a time. Farmer market obsessed.',
-    lookingFor:'Casual dating ☕', mutualFriends:2, verified:false, online:true, lookingForKey:'casual', hasVideo:true, videoDuration:'0:45' },
-];
+const BASE_PROFILES = [];
 
-const INITIAL_MATCHES = [
-  { id:10, name:'Morgan', emoji:'💜', color:'#7c3aed' },
-  { id:11, name:'Taylor', emoji:'💛', color:'#9333ea' },
-  { id:12, name:'Blake',  emoji:'🧡', color:'#d97706' },
-  { id:13, name:'Quinn',  emoji:'💚', color:'#0d9488' },
-];
+const INITIAL_MATCHES = [];
 
 const FILTER_LABELS = ['All','Nearby','Online','Verified','Serious','Casual','Age Range','Looking For'];
 

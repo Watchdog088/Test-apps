@@ -367,13 +367,7 @@ export function NegotiationTimeline({ offers = [], itemTitle }) {
 }
 
 /* Demo offers for display inside MarketplacePage chat view */
-export const DEMO_OFFERS = [
-  { type:'ask',      amount:120, by:'Seller',   at:'May 10, 9:00 AM' },
-  { type:'offer',    amount:90,  by:'You',       at:'May 10, 9:15 AM' },
-  { type:'counter',  amount:105, by:'Seller',    at:'May 10, 9:22 AM' },
-  { type:'offer',    amount:100, by:'You',        at:'May 10, 9:30 AM' },
-  { type:'accepted', amount:100, by:'Seller',    at:'May 10, 9:35 AM' },
-];
+export const DEMO_OFFERS = [];
 
 /* ─────────────────────────────────────────────────────────────────────────── */
 /* M21 — Listing Expiry Banner                                                 */

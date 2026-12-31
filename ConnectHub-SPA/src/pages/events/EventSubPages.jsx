@@ -18,16 +18,9 @@ const S = {
   tab:   (active) => ({ background:active?'rgba(99,102,241,0.25)':'rgba(255,255,255,0.05)', border:active?'1px solid #6366f1':'1px solid rgba(255,255,255,0.1)', borderRadius:20, padding:'7px 16px', color:active?'#a5b4fc':'#94a3b8', fontSize:13, cursor:'pointer', flexShrink:0 }),
 };
 
-const DEMO_ATTENDING = [
-  { id:'ev1', title:'Tech Meetup 2026', date:'June 15', time:'6:00 PM', location:'DC Tech Hub', status:'upcoming', img:'💻' },
-  { id:'ev2', title:'Rooftop Mixer', date:'June 22', time:'7:00 PM', location:'Rooftop Bar DC', status:'upcoming', img:'🥂' },
-];
-const DEMO_CREATED = [
-  { id:'ev3', title:'Dev Hangout', date:'June 10', time:'5:00 PM', location:'Virtual · Zoom', status:'upcoming', img:'⌨️', goingCount:8 },
-];
-const DEMO_PAST = [
-  { id:'ev4', title:'Spring Social', date:'Apr 12', time:'6:00 PM', location:'City Park', status:'past', img:'🌸', goingCount:32 },
-];
+const DEMO_ATTENDING = [];
+const DEMO_CREATED = [];
+const DEMO_PAST = [];
 
 // ══════════════════════════════════════════════════════════════
 //  MY EVENTS PAGE — /events/mine

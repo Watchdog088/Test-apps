@@ -12,13 +12,7 @@ import useAppStore from '@store/useAppStore';
 import { getUpcomingEvents, setRsvp, getMyRsvp } from '@services/events-firestore-service';
 
 // Demo events used if Firestore returns empty (dev/offline mode)
-const DEMO_EVENTS = [
-  { id:'ev1', title:'Tech Meetup 2026', date:'May 15', time:'7:00 PM', location:'Downtown Hub', status:'upcoming', price:'Free', img:'💻', goingCount:24, maybeCount:8 },
-  { id:'ev2', title:'Art Exhibition', date:'May 18', time:'2:00 PM', location:'Gallery District', status:'upcoming', price:'$15', img:'🎨', goingCount:41, maybeCount:12 },
-  { id:'ev3', title:'Startup Pitch Night', date:'May 22', time:'6:00 PM', location:'Innovation Center', status:'upcoming', price:'Free', img:'🚀', goingCount:18, maybeCount:6 },
-  { id:'ev4', title:'Summer BBQ Blast', date:'Apr 20', time:'12:00 PM', location:'City Park', status:'past', price:'Free', img:'🌞', photos:42 },
-  { id:'ev5', title:'Hackathon 2026', date:'Apr 10', time:'9:00 AM', location:'Tech Campus', status:'past', price:'Free', img:'⌨️', photos:128 },
-];
+const DEMO_EVENTS = [];
 
 const FILTERS = ['All', 'Upcoming', 'Past', 'My Events'];
 

@@ -240,8 +240,8 @@ export default function UnixIconBtn({
 }) {
   const [hovered, setHovered] = useState(false);
 
-  const dim = size === 'sm' ? 34 : size === 'lg' ? 48 : 40;
-  const iconSize = size === 'sm' ? 16 : size === 'lg' ? 22 : 18;
+  const dim = size === 'sm' ? '36px' : size === 'lg' ? '52px' : 'var(--nav-btn-dim, 42px)';
+  const iconSize = size === 'sm' ? '18px' : size === 'lg' ? '26px' : 'var(--nav-icon-size, 22px)';
 
   // ── colour tokens ─────────────────────────────────────────────────────────
   const ACCENT   = '#818cf8';     // indigo-400
@@ -300,6 +300,7 @@ export default function UnixIconBtn({
     >
       {/* SVG icon — sized and coloured */}
       <span
+        className="unix-icon-glyph"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -311,7 +312,7 @@ export default function UnixIconBtn({
           lineHeight: 1,
         }}
       >
-        {iconEl || <span style={{ fontSize: iconSize * 0.9 }}>{icon}</span>}
+        {iconEl || <span style={{ fontSize: 20 }}>{icon}</span>}
       </span>
 
       {/* Badge */}

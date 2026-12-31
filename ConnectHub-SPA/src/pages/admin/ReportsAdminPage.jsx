@@ -7,13 +7,7 @@ import { db } from '../../firebase/config';
 const SEVERITY = { spam: '🟡', prohibited: '🔴', misleading: '🟠', counterfeit: '🔴', offensive: '🟠', other: '⚪' };
 const STATUS_COLORS = { pending: '#f59e0b', resolved: '#22c55e', dismissed: '#64748b' };
 
-const DEMO_REPORTS = [
-  { id: 'r1', listingId: 'l1', listingTitle: 'Fake Nike Air Jordan 1 Retro High', reportType: 'counterfeit', details: 'This is clearly a counterfeit product. The photos show obvious quality issues and the price ($25 for "new" Jordans) is a giveaway.', reportedBy: 'user_abc123', reportedAt: new Date(Date.now() - 3600000 * 2), status: 'pending', listingUrl: '/marketplace' },
-  { id: 'r2', listingId: 'l2', listingTitle: 'iPhone 14 Pro Max — NEED GONE TODAY', reportType: 'spam', details: 'This listing has been posted 8 times in the past hour. Obvious spam behavior flooding the Electronics category.', reportedBy: 'user_def456', reportedAt: new Date(Date.now() - 3600000 * 5), status: 'pending', listingUrl: '/marketplace' },
-  { id: 'r3', listingId: 'l3', listingTitle: 'Weight Loss Pills — Lose 30 lbs in 7 Days!!', reportType: 'prohibited', details: 'Medical claims without FDA approval. These are prohibited health products under our listing policy section 4.3.', reportedBy: 'user_ghi789', reportedAt: new Date(Date.now() - 3600000 * 12), status: 'pending', listingUrl: '/marketplace' },
-  { id: 'r4', listingId: 'l4', listingTitle: 'Gaming Chair (barely used)', reportType: 'misleading', details: 'Seller claims "barely used" but photos show significant wear and the chair is missing one armrest. Price is also misleading.', reportedBy: 'user_jkl012', reportedAt: new Date(Date.now() - 86400000), status: 'resolved', listingUrl: '/marketplace' },
-  { id: 'r5', listingId: 'l5', listingTitle: 'Vintage Camera Bundle', reportType: 'other', details: 'Suspicious listing — seller has no reviews and is asking for payment via external app (Venmo only, no in-app purchase).', reportedBy: 'user_mno345', reportedAt: new Date(Date.now() - 86400000 * 2), status: 'dismissed', listingUrl: '/marketplace' },
-];
+const DEMO_REPORTS = [];
 
 function timeAgo(date) {
   const s = Math.floor((Date.now() - date) / 1000);

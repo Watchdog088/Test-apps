@@ -13,14 +13,7 @@ import { db } from '@fb/config';
 import { useAuth } from '@hooks/useAuth';
 
 // Demo fallback data (shown when Firestore is empty)
-const DEMO_USERS = [
-  { uid: 'u1', displayName: 'Jordan Maxwell', bio: 'UX Designer · 2.1K followers', emoji: '🌸', following: false },
-  { uid: 'u2', displayName: 'Alex Chen', bio: 'Software Engineer · 891 followers', emoji: '🔥', following: true },
-  { uid: 'u3', displayName: 'Riley Johnson', bio: 'Fitness Coach · 4.2K followers', emoji: '💪', following: false },
-  { uid: 'u4', displayName: 'Morgan Taylor', bio: 'Graphic Artist · 12.8K followers', emoji: '🎨', following: true },
-  { uid: 'u5', displayName: 'Sam Rivera', bio: 'Chef & Food Blogger · 5.6K followers', emoji: '🍕', following: false },
-  { uid: 'u6', displayName: 'Casey Lee', bio: 'Yoga Teacher · 3.3K followers', emoji: '🌙', following: false },
-];
+const DEMO_USERS = [];
 
 export default function FollowersPage() {
   const { uid: targetUid } = useParams();

@@ -4,13 +4,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
-const DEMO_POSTS = [
-  { id: 1, author: 'Jordan Maxwell', emoji: '🎵', content: 'Just dropped my new track! Check it out 🔥', likes: 248, comments: 32, time: '2m', img: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400' },
-  { id: 2, author: 'Alex Chen', emoji: '✈️', content: 'Tokyo nights are unreal. Best trip of my life!', likes: 184, comments: 21, time: '15m', img: 'https://images.unsplash.com/photo-1524236218286-f99f70e2c4c7?w=400' },
-  { id: 3, author: 'Riley Johnson', emoji: '💪', content: 'Morning run complete! 5 miles before breakfast 💪', likes: 92, comments: 14, time: '1h', img: null },
-  { id: 4, author: 'Morgan Taylor', emoji: '🎨', content: 'Finished my latest artwork. 40 hours of work! ✨', likes: 312, comments: 45, time: '3h', img: 'https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=400' },
-  { id: 5, author: 'Sam Rivera', emoji: '🍕', content: 'Homemade ramen from scratch. Broth took 8 hours 🍜', likes: 156, comments: 19, time: '5h', img: 'https://images.unsplash.com/photo-1518655048521-f130df041f66?w=400' },
-];
+const DEMO_POSTS = [];
 
 export default function HashtagPage() {
   const { tag } = useParams();

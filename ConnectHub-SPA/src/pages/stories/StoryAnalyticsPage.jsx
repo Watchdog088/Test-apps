@@ -13,30 +13,7 @@ import { db } from '@fb/config';
 import { useAuth } from '@hooks/useAuth';
 
 // ─── Demo analytics data ────────────────────────────────────────────────────
-const DEMO_STATS = {
-  totalStories: 7,
-  totalViews: 142,
-  totalReactions: 38,
-  totalReplies: 12,
-  engagementRate: 35,
-  stories: [
-    { id:'s1', content:'🎵 New music drop today!',  views:42, reactions:12, replies:4, time:'2h ago', color:'#ec4899' },
-    { id:'s2', content:'✈️ Tokyo vibes 🗼',          views:38, reactions:9,  replies:3, time:'5h ago', color:'#6366f1' },
-    { id:'s3', content:'💪 Morning run complete!',   views:31, reactions:8,  replies:2, time:'8h ago', color:'#10b981' },
-    { id:'s4', content:'🎨 New artwork finished!',   views:18, reactions:6,  replies:2, time:'12h ago',color:'#8b5cf6' },
-    { id:'s5', content:'🍕 Best ramen in the city!', views:13, reactions:3,  replies:1, time:'18h ago',color:'#f59e0b' },
-  ],
-  viewers: [
-    { name:'Alex',    emoji:'✈️', color:'#6366f1', time:'2 min ago' },
-    { name:'Jordan',  emoji:'🎵', color:'#ec4899', time:'8 min ago' },
-    { name:'Riley',   emoji:'💪', color:'#10b981', time:'15 min ago' },
-    { name:'Morgan',  emoji:'🎨', color:'#8b5cf6', time:'32 min ago' },
-    { name:'Sam',     emoji:'🍕', color:'#f59e0b', time:'1h ago' },
-    { name:'Casey',   emoji:'🎮', color:'#3b82f6', time:'2h ago' },
-    { name:'Taylor',  emoji:'📸', color:'#14b8a6', time:'3h ago' },
-  ],
-  hourlyViews: [3,7,12,18,24,31,36,40,38,35,28,22,18,15,12,10,8,6,5,4,4,3,3,4],
-};
+const DEMO_STATS = { views: 0, replies: 0, shares: 0, completionRate: 0, totalViews: 0, uniqueViewers: 0, reactions: 0, exits: 0, viewers: [] };
 
 function StatCard({ label, value, icon, colour }) {
   return (

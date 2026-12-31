@@ -26,14 +26,7 @@ function formatCount(n) {
 }
 
 // ─── demo fallback grid ───────────────────────────────────────────────────
-const DEMO_GRID = [
-  { id: 'g1', emoji: '🎵', color: 'linear-gradient(135deg,#667eea,#764ba2)' },
-  { id: 'g2', emoji: '✈️', color: 'linear-gradient(135deg,#f093fb,#f5576c)' },
-  { id: 'g3', emoji: '💪', color: 'linear-gradient(135deg,#4facfe,#00f2fe)' },
-  { id: 'g4', emoji: '🎨', color: 'linear-gradient(135deg,#43e97b,#38f9d7)' },
-  { id: 'g5', emoji: '🍕', color: 'linear-gradient(135deg,#fa709a,#fee140)' },
-  { id: 'g6', emoji: '📸', color: 'linear-gradient(135deg,#a18cd1,#fbc2eb)' },
-];
+const DEMO_GRID = [];
 
 const TABS = ['Posts', 'Reels', 'Tagged', 'Liked', 'Clips'];
 

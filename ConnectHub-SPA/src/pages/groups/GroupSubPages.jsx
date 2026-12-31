@@ -41,16 +41,8 @@ export function GroupMembersPage() {
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const DEMO_MEMBERS = [
-    { uid: 'u1', displayName: 'Jordan Maxwell', role: 'admin', status: 'approved' },
-    { uid: 'u2', displayName: 'Alex Chen', role: 'moderator', status: 'approved' },
-    { uid: 'u3', displayName: 'Riley Johnson', role: 'member', status: 'approved' },
-    { uid: 'u4', displayName: 'Sam Rivera', role: 'member', status: 'approved' },
-  ];
-  const DEMO_PENDING = [
-    { uid: 'p1', displayName: 'Morgan Lee', role: 'member', status: 'pending' },
-    { uid: 'p2', displayName: 'Taylor Kim', role: 'member', status: 'pending' },
-  ];
+  const DEMO_MEMBERS = [];
+  const DEMO_PENDING = [];
 
   useEffect(() => { load(); }, [id]);
 

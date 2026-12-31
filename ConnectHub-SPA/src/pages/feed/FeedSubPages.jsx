@@ -44,12 +44,7 @@ export function CommentThreadPage() {
   const nav = useNavigate();
   const [comment, setComment] = useState('');
   const [sortBy, setSortBy] = useState('Top');
-  const [comments, setComments] = useState([
-    { id:1, user:'Alex Rivera', avatar:'AR', time:'2m ago', text:'This is amazing! Love the content 🔥', likes:24, liked:false, replies:[{ id:11, user:'Jordan Lee', avatar:'JL', time:'1m ago', text:'Totally agree! 💯', likes:8, liked:false }] },
-    { id:2, user:'Sam Chen', avatar:'SC', time:'5m ago', text:'Great perspective on this topic. Really made me think differently about it.', likes:12, liked:false, replies:[] },
-    { id:3, user:'Taylor Swift', avatar:'TS', time:'8m ago', text:'Shared this with my whole group chat 👏', likes:47, liked:true, replies:[] },
-    { id:4, user:'Morgan Davis', avatar:'MD', time:'15m ago', text:'Can you do a follow-up on this? Would love to learn more!', likes:6, liked:false, replies:[] },
-  ]);
+  const [comments, setComments] = useState([]);
 
   const toggleLike = (id) => setComments(c => c.map(cm => cm.id === id ? { ...cm, liked:!cm.liked, likes:cm.liked ? cm.likes-1 : cm.likes+1 } : cm));
 

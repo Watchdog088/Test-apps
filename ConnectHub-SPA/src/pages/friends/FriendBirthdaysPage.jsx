@@ -15,14 +15,7 @@ const initials = (n) => {
 };
 
 // Demo fallback birthdays
-const DEMO_BIRTHDAYS = [
-  { id:'bd1', displayName:'Jordan Maxwell', emoji:'🎵', color:'#ec4899', daysUntil:0,  birthday:'05-21', mutual:8  },
-  { id:'bd2', displayName:'Alex Chen',       emoji:'✈️', color:'#6366f1', daysUntil:2,  birthday:'05-23', mutual:12 },
-  { id:'bd3', displayName:'Riley Johnson',   emoji:'💪', color:'#10b981', daysUntil:5,  birthday:'05-26', mutual:5  },
-  { id:'bd4', displayName:'Sam Rivera',      emoji:'🍕', color:'#f59e0b', daysUntil:12, birthday:'06-02', mutual:3  },
-  { id:'bd5', displayName:'Morgan Taylor',   emoji:'🎨', color:'#8b5cf6', daysUntil:18, birthday:'06-08', mutual:9  },
-  { id:'bd6', displayName:'Casey Lee',       emoji:'🌊', color:'#3b82f6', daysUntil:25, birthday:'06-15', mutual:7  },
-];
+const DEMO_BIRTHDAYS = [];
 
 const WISH_MESSAGES = [
   '🎉 Happy Birthday! Hope your day is amazing! 🎂',

@@ -7,6 +7,16 @@ import * as Sentry from '@sentry/react';
 import App from './App';
 import './styles/global.css';
 
+// ─── Platform tagging (ios | android | web) for platform-adaptive sizing ──────
+try {
+  const ua = navigator.userAgent || '';
+  const isCap = Boolean(window.Capacitor?.isNativePlatform?.());
+  const plat = isCap
+    ? (window.Capacitor?.getPlatform?.() || 'mobile')
+    : (/iPad|iPhone|iPod/i.test(ua) ? 'ios-web' : /Android/i.test(ua) ? 'android-web' : 'desktop-web');
+  document.documentElement.setAttribute('data-platform', plat);
+} catch {}
+
 // ─── Sentry Error Tracking ────────────────────────────────────────────────────
 Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN,

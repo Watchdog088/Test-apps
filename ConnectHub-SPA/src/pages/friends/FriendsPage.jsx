@@ -20,25 +20,9 @@ import {
 } from '../../services/friends-firestore-service';
 
 // ─── Mock fallback data (shown when Firestore is unavailable / demo mode) ─────
-const MOCK_FRIENDS = [
-  { id:'m1', displayName:'Jordan Maxwell', handle:'@jordanmax', mutual:8,  emoji:'🎵', color:'#ec4899', online:true  },
-  { id:'m2', displayName:'Alex Chen',       handle:'@alexchen',  mutual:12, emoji:'✈️', color:'#6366f1', online:true  },
-  { id:'m3', displayName:'Riley Johnson',   handle:'@riley.j',   mutual:5,  emoji:'💪', color:'#10b981', online:false },
-  { id:'m4', displayName:'Sam Rivera',      handle:'@samrivera', mutual:3,  emoji:'🍕', color:'#f59e0b', online:true  },
-  { id:'m5', displayName:'Morgan Taylor',   handle:'@morgantaylor',mutual:9,emoji:'🎨', color:'#8b5cf6', online:false },
-  { id:'m6', displayName:'Casey Lee',       handle:'@caseylee',  mutual:7,  emoji:'🌊', color:'#3b82f6', online:true  },
-];
-const MOCK_REQUESTS = [
-  { id:'r1', fromUid:'r1', displayName:'Drew Parker', handle:'@drewparker', mutual:4, emoji:'📸', color:'#14b8a6' },
-  { id:'r2', fromUid:'r2', displayName:'Quinn Brooks', handle:'@quinnb',   mutual:2, emoji:'🎮', color:'#ef4444' },
-  { id:'r3', fromUid:'r3', displayName:'Jamie Fox',   handle:'@jamiefox',  mutual:6, emoji:'🎤', color:'#f97316' },
-];
-const MOCK_SUGGESTIONS = [
-  { id:'s1', displayName:'Taylor Swift Fan', handle:'@tswiftfan', mutual:15, emoji:'🎶', color:'#ec4899', reason:'You both follow Jordan' },
-  { id:'s2', displayName:'Chris K.',          handle:'@chriskrip', mutual:3,  emoji:'⚽', color:'#10b981', reason:'From your contacts' },
-  { id:'s3', displayName:'Dana Rose',         handle:'@danarose',  mutual:8,  emoji:'🌸', color:'#8b5cf6', reason:'Popular in your area' },
-  { id:'s4', displayName:"Finn O'Brien",      handle:'@finno',     mutual:1,  emoji:'🏄', color:'#3b82f6', reason:'You may know them' },
-];
+const MOCK_FRIENDS = [];
+const MOCK_REQUESTS = [];
+const MOCK_SUGGESTIONS = [];
 
 // ─── Avatar helper ─────────────────────────────────────────────────────────────
 const AVATAR_COLORS = ['#ec4899','#6366f1','#10b981','#f59e0b','#8b5cf6','#3b82f6','#ef4444','#14b8a6'];

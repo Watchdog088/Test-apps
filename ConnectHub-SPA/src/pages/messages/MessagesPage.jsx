@@ -24,26 +24,10 @@ import { useAuth } from '../../hooks/useAuth';
 import giphyService from '../../services/giphy-service';
 
 // ─── Static seed data (fallback when Firestore is unavailable) ───────────────
-const ONLINE_FRIENDS = [
-  { id:'of1', name:'Jordan',  emoji:'🎵', color:'#ec4899', online:true  },
-  { id:'of2', name:'Alex',    emoji:'✈️', color:'#6366f1', online:true  },
-  { id:'of3', name:'Riley',   emoji:'💪', color:'#10b981', online:true  },
-  { id:'of4', name:'Sam',     emoji:'🍕', color:'#f59e0b', online:false },
-  { id:'of5', name:'Morgan',  emoji:'🎨', color:'#8b5cf6', online:true  },
-  { id:'of6', name:'Casey',   emoji:'🎮', color:'#3b82f6', online:true  },
-];
+const ONLINE_FRIENDS = [];
 
-const SEED_PINNED = [
-  { id:'p1', name:'Jordan Maxwell', last:'🎵 Check out my new track!', time:'2m',  unread:3, emoji:'🎵', color:'#ec4899', online:true,  pinned:true },
-  { id:'p2', name:'Alex Chen',      last:'Photo from Tokyo 🗼',         time:'5m',  unread:1, emoji:'✈️', color:'#6366f1', online:true,  pinned:true },
-];
-const SEED_CONVS = [
-  { id:'c1', name:'Riley Johnson',  last:'Morning run done 💪',          time:'12m', unread:0, emoji:'💪', color:'#10b981', online:true  },
-  { id:'c2', name:'Sam Rivera',     last:'Ramen recipe incoming 🍜',     time:'1h',  unread:0, emoji:'🍕', color:'#f59e0b', online:false },
-  { id:'c3', name:'Morgan Taylor',  last:'New piece dropped! 🎨',        time:'2h',  unread:0, emoji:'🎨', color:'#8b5cf6', online:true  },
-  { id:'c4', name:'Taylor Brooks',  last:'Gaming tonight?',               time:'3h',  unread:2, emoji:'📸', color:'#14b8a6', online:false },
-  { id:'c5', name:'Casey Lane',     last:'Watching the match 🏆',         time:'5h',  unread:0, emoji:'🎮', color:'#3b82f6', online:false },
-];
+const SEED_PINNED = [];
+const SEED_CONVS = [];
 
 const REACTIONS = ['❤️','😂','😮','😢','👍','🔥'];
 

@@ -104,7 +104,7 @@ export default function MobileBottomNav({ onCreatePost }) {
                 boxShadow: '0 0 10px rgba(99,102,241,0.20), inset 0 0 8px rgba(99,102,241,0.05)',
               }}>
                 {/* Inline compose SVG */}
-                <svg viewBox="0 0 24 24" fill="none" stroke="#818cf8" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="#818cf8" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{ width: 'var(--mobile-tab-icon, 22px)', height: 'var(--mobile-tab-icon, 22px)' }}>
                   <path d="M12 20h9"/>
                   <path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>
                 </svg>
@@ -147,7 +147,7 @@ export default function MobileBottomNav({ onCreatePost }) {
                 background: 'transparent',
               }}>
                 {/* More / hamburger SVG */}
-                <svg viewBox="0 0 24 24" fill="none" stroke={unreadNotifications > 0 ? '#f87171' : '#7c8fa3'} strokeWidth="1.7" strokeLinecap="round" style={{ width: 16, height: 16 }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke={unreadNotifications > 0 ? '#f87171' : '#7c8fa3'} strokeWidth="1.9" strokeLinecap="round" style={{ width: 'var(--mobile-tab-icon, 22px)', height: 'var(--mobile-tab-icon, 22px)' }}>
                   <line x1="3" y1="6" x2="21" y2="6"/>
                   <line x1="3" y1="12" x2="21" y2="12"/>
                   <line x1="3" y1="18" x2="21" y2="18"/>

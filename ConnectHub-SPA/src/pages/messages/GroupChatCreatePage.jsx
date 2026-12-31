@@ -2,31 +2,20 @@
 // SECTION-6 NEW: Create Group Chat — select members, set name/photo
 // Route: /messages/group/create
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, getDocs, limit, query, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../hooks/useAuth';
-
-const CONTACTS = [
-  { id:'of1', name:'Jordan Maxwell', emoji:'🎵', color:'#ec4899', online:true  },
-  { id:'of2', name:'Alex Chen',      emoji:'✈️', color:'#6366f1', online:true  },
-  { id:'of3', name:'Riley Johnson',  emoji:'💪', color:'#10b981', online:true  },
-  { id:'of4', name:'Sam Rivera',     emoji:'🍕', color:'#f59e0b', online:false },
-  { id:'of5', name:'Morgan Taylor',  emoji:'🎨', color:'#8b5cf6', online:true  },
-  { id:'of6', name:'Taylor Brooks',  emoji:'📸', color:'#14b8a6', online:false },
-  { id:'of7', name:'Casey Lane',     emoji:'🎮', color:'#3b82f6', online:true  },
-  { id:'of8', name:'Drew Carter',    emoji:'🏄', color:'#f97316', online:false },
-  { id:'of9', name:'Quinn Rivera',   emoji:'🎭', color:'#a855f7', online:true  },
-];
 
 const GROUP_EMOJIS = ['👥','🎯','🔥','💫','🎉','⚡','🌟','🎵','🏆','💎','🚀','🌈'];
 
 export default function GroupChatCreatePage() {
   const navigate  = useNavigate();
   const { user }  = useAuth();
-  const uid       = user?.uid || 'demo-user';
+  const uid       = user?.uid || '';
 
+  const [contacts,  setContacts]  = useState([]);
   const [step,      setStep]      = useState(1); // 1=select members, 2=name group
   const [selected,  setSelected]  = useState([]);
   const [groupName, setGroupName] = useState('');
@@ -34,9 +23,25 @@ export default function GroupChatCreatePage() {
   const [search,    setSearch]    = useState('');
   const [creating,  setCreating]  = useState(false);
 
+  useEffect(() => {
+    if (!db) return;
+    getDocs(query(collection(db, 'users'), limit(50)))
+      .then((snap) => {
+        setContacts(
+          snap.docs
+            .filter((d) => d.id !== uid)
+            .map((d) => {
+              const u = d.data() || {};
+              return { id: d.id, name: u.displayName || u.name || u.handle || 'LynkApp User', emoji: '👤', color: '#6366f1', online: Boolean(u.online) };
+            })
+        );
+      })
+      .catch(() => {});
+  }, [uid]);
+
   const filtered = search.trim()
-    ? CONTACTS.filter(c => c.name.toLowerCase().includes(search.toLowerCase()))
-    : CONTACTS;
+    ? contacts.filter(c => c.name.toLowerCase().includes(search.toLowerCase()))
+    : contacts;
 
   function toggleMember(contact) {
     setSelected(prev =>
@@ -84,7 +89,7 @@ export default function GroupChatCreatePage() {
             {step === 1 ? 'New Group Chat' : 'Name Your Group'}
           </h2>
           <p style={{ color:'#64748b', fontSize:12, margin:0 }}>
-            {step === 1 ? `${selected.length} of ${CONTACTS.length} selected` : 'Almost done!'}
+            {step === 1 ? `${selected.length} of ${contacts.length} selected` : 'Almost done!'}
           </p>
         </div>
         {step === 1 && selected.length >= 2 && (

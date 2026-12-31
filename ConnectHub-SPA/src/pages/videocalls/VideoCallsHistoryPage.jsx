@@ -17,18 +17,7 @@ const S = {
   tab:   (a) => ({ flex:1, padding:'10px', fontSize:13, fontWeight:700, background:'none', border:'none', borderBottom:`2px solid ${a?'#6366f1':'transparent'}`, color:a?'#818cf8':'#475569', cursor:'pointer' }),
 };
 
-const CALLS = [
-  { id:'c1',  name:'Alex Rivera',   av:'AR', type:'video', dir:'incoming', dur:'12:34', date:'Today, 2:41 PM',   status:'answered', group:false },
-  { id:'c2',  name:'Jordan Lee',    av:'JL', type:'audio', dir:'outgoing', dur:'03:22', date:'Today, 11:15 AM',  status:'answered', group:false },
-  { id:'c3',  name:'Sam Chen',      av:'SC', type:'video', dir:'incoming', dur:'—',     date:'Today, 9:07 AM',   status:'missed',   group:false },
-  { id:'c4',  name:'Dev Team',      av:'👥', type:'video', dir:'outgoing', dur:'47:08', date:'Yesterday, 4:00 PM',status:'answered', group:true  },
-  { id:'c5',  name:'Morgan Davis',  av:'MD', type:'audio', dir:'incoming', dur:'—',     date:'Yesterday, 1:22 PM',status:'declined', group:false },
-  { id:'c6',  name:'Taylor Morgan', av:'TM', type:'video', dir:'outgoing', dur:'8:51',  date:'Jun 2, 7:30 PM',   status:'answered', group:false },
-  { id:'c7',  name:'Riley Patel',   av:'RP', type:'audio', dir:'incoming', dur:'—',     date:'Jun 2, 3:45 PM',   status:'missed',   group:false },
-  { id:'c8',  name:'Study Group',   av:'📚', type:'video', dir:'incoming', dur:'1:14:22',date:'Jun 1, 8:00 PM', status:'answered', group:true  },
-  { id:'c9',  name:'Casey Blake',   av:'CB', type:'video', dir:'outgoing', dur:'—',     date:'Jun 1, 2:10 PM',   status:'no-answer',group:false },
-  { id:'c10', name:'Alex Rivera',   av:'AR', type:'video', dir:'incoming', dur:'5:00',  date:'May 31, 6:00 PM',  status:'answered', group:false },
-];
+const CALLS = [];
 
 const TYPE_ICON = { video:'📹', audio:'📞' };
 const DIR_ICON  = { incoming:'↙️', outgoing:'↗️' };

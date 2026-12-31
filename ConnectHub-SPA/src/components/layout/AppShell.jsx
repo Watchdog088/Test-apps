@@ -643,7 +643,7 @@ export default function AppShell({ children }) {
         style={{
           flex:1, overflowY:'auto', WebkitOverflowScrolling:'touch',
           paddingTop: hideChrome ? 0 : 'calc(var(--top-nav-h, 56px) + env(safe-area-inset-top, 0px))',
-          paddingLeft: hideChrome ? 0 : (isMobile ? 0 : 72),
+          paddingLeft: hideChrome ? 0 : (isMobile ? 0 : 'var(--side-nav-w, 84px)'),
           paddingBottom: mainPaddingBottom,
         }}
       >

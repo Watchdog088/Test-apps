@@ -131,7 +131,7 @@ export default function TopNav() {
       </div>
 
       {/* Right icons — unix SVG icon button style */}
-      <div style={{ display:'flex', alignItems:'center', gap:3 }}>
+      <div style={{ display:'flex', alignItems:'center', gap:'var(--nav-gap, 6px)' }}>
 
         {/* Compose / Create Post — unix icon */}
         <UnixIconBtn
@@ -172,7 +172,7 @@ export default function TopNav() {
           onClick={() => navigate('/profile')}
           aria-label="Profile"
           style={{
-            width: 40, height: 40, borderRadius: '50%', overflow: 'hidden',
+            width: 'var(--avatar-nav-dim, 42px)', height: 'var(--avatar-nav-dim, 42px)', borderRadius: '50%', overflow: 'hidden',
             background: 'rgba(99,102,241,0.12)',
             border: '1.5px solid rgba(99,102,241,0.50)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',

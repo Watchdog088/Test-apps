@@ -17,12 +17,7 @@ import useAppStore from '@store/useAppStore';
 
 const TABS = ['All', 'Music', 'Videos', 'News', 'Sports', 'Tech'];
 
-const STATIC_CREATORS = [
-  { id:1, name:'Jordan M.',  handle:'@jordanmax',  emoji:'🎵', followers:'124K', color:'#ec4899', trending:true },
-  { id:2, name:'Alex Chen',  handle:'@alexchen',   emoji:'✈️', followers:'89K',  color:'#6366f1', trending:true },
-  { id:3, name:'Riley J.',   handle:'@riley.j',    emoji:'💪', followers:'221K', color:'#10b981', trending:false },
-  { id:4, name:'Sam R.',     handle:'@samrivera',  emoji:'🍕', followers:'56K',  color:'#f59e0b', trending:false },
-];
+const STATIC_CREATORS = [];
 
 export default function TrendingPage() {
   const navigate  = useNavigate();

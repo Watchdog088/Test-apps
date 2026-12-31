@@ -27,16 +27,7 @@ const S = {
 };
 
 /* ─── Dummy user data ──────────────────────────────────────── */
-const USERS = [
-  { id:'u1', name:'Alex Rivera',   handle:'alexrivera',  email:'alex@example.com',  role:'user',   status:'active',   joined:'May 1, 2026',  posts:142, reports:0   },
-  { id:'u2', name:'Jordan Lee',    handle:'jordanlee',   email:'jordan@example.com',role:'creator', status:'active',   joined:'Apr 22, 2026', posts:389, reports:1   },
-  { id:'u3', name:'Sam Chen',      handle:'samchen',     email:'sam@example.com',   role:'user',   status:'active',   joined:'May 5, 2026',  posts:67,  reports:0   },
-  { id:'u4', name:'Taylor Morgan', handle:'taylormorgan',email:'taylor@example.com',role:'admin',  status:'active',   joined:'Jan 10, 2026', posts:22,  reports:0   },
-  { id:'u5', name:'Casey Blake',   handle:'caseyblake',  email:'casey@example.com', role:'user',   status:'suspended',joined:'May 8, 2026',  posts:15,  reports:4   },
-  { id:'u6', name:'Morgan Davis',  handle:'morgandavis', email:'morgan@example.com',role:'user',   status:'banned',   joined:'Apr 30, 2026', posts:7,   reports:12  },
-  { id:'u7', name:'Riley Patel',   handle:'rileypatel',  email:'riley@example.com', role:'creator', status:'active',  joined:'Mar 14, 2026', posts:501, reports:0   },
-  { id:'u8', name:'Drew Kim',      handle:'drewkim',     email:'drew@example.com',  role:'user',   status:'active',   joined:'May 12, 2026', posts:9,   reports:0   },
-];
+const USERS = [];
 
 const ROLE_COLORS   = { admin:'rgba(245,158,11,0.2)', creator:'rgba(99,102,241,0.2)', user:'rgba(255,255,255,0.06)' };
 const ROLE_TEXT     = { admin:'#f59e0b', creator:'#a5b4fc', user:'#64748b' };

@@ -20,15 +20,9 @@ const DEMO_GROUP = {
   privacy: 'Public', founded: 'March 2024', admins: [], pinnedAnnouncement: '📌 Welcome to Photography Enthusiasts! Please read our rules before posting.',
 };
 
-const DEMO_POSTS = [
-  { id: 'p1', authorName: 'Jordan M.', authorPhoto: null, content: 'Golden hour at the pier tonight 🌅 Shot with 85mm prime.', imageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400', likes: 124, likedBy: [], commentCount: 18, createdAt: { seconds: Date.now() / 1000 - 7200 } },
-  { id: 'p2', authorName: 'Alex C.', authorPhoto: null, content: 'Urban architecture series — Part 3. The shadows make this one special.', imageUrl: 'https://images.unsplash.com/photo-1541447270886-ac258fae5c4e?w=400', likes: 89, likedBy: [], commentCount: 12, createdAt: { seconds: Date.now() / 1000 - 18000 } },
-];
+const DEMO_POSTS = [];
 
-const DEMO_MESSAGES = [
-  { id: 'm1', senderName: 'Jordan M.', text: 'Hey everyone! Share your best shots this week!', sentAt: { seconds: Date.now() / 1000 - 3600 } },
-  { id: 'm2', senderName: 'Alex C.', text: 'Just posted some new urban shots in the feed 📸', sentAt: { seconds: Date.now() / 1000 - 1800 } },
-];
+const DEMO_MESSAGES = [];
 
 const TABS = ['Feed', 'Chat', 'Members', 'Events', 'About'];
 

@@ -14,14 +14,7 @@ const initials = (name) => {
   return p.length >= 2 ? p[0][0] + p[1][0] : name.slice(0, 2).toUpperCase();
 };
 
-const MOCK_SUGGESTIONS = [
-  { id:'fs1', displayName:'Taylor Swift Fan', mutual:15, emoji:'🎶', color:'#ec4899', reason:'Popular in your area' },
-  { id:'fs2', displayName:'Chris K.',          mutual:3,  emoji:'⚽', color:'#10b981', reason:'Mutual friends' },
-  { id:'fs3', displayName:'Dana Rose',         mutual:8,  emoji:'🌸', color:'#8b5cf6', reason:'New to LynkApp' },
-  { id:'fs4', displayName:"Finn O'Brien",      mutual:1,  emoji:'🏄', color:'#3b82f6', reason:'You may know them' },
-  { id:'fs5', displayName:'Marcus Webb',       mutual:5,  emoji:'🏀', color:'#f59e0b', reason:'From your area' },
-  { id:'fs6', displayName:'Priya Kapoor',      mutual:11, emoji:'🎨', color:'#6366f1', reason:'Followed by friends' },
-];
+const MOCK_SUGGESTIONS = [];
 
 export default function FriendFindPage() {
   const navigate = useNavigate();

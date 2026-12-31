@@ -10,19 +10,9 @@ import { getMyGroups, getPublicGroups, joinGroup } from '@services/groups-firest
 const CATEGORIES = ['All', 'Tech', 'Music', 'Food', 'Art', 'Local', 'Gaming', 'Fitness', 'Travel'];
 
 // Fallback demo data when Firestore is empty
-const DEMO_MY_GROUPS = [
-  { id: 'g1', name: 'Music Producers Hub', memberCount: 1240, emoji: '🎵', color: '#ec4899', unread: 3, category: 'Music' },
-  { id: 'g2', name: 'Travel Photography', memberCount: 856, emoji: '📸', color: '#6366f1', unread: 0, category: 'Travel' },
-  { id: 'g3', name: 'Gaming Squad', memberCount: 432, emoji: '🎮', color: '#3b82f6', unread: 12, category: 'Gaming' },
-  { id: 'g4', name: 'Fitness & Wellness', memberCount: 2100, emoji: '💪', color: '#10b981', unread: 0, category: 'Health' },
-];
+const DEMO_MY_GROUPS = [];
 
-const DEMO_DISCOVER = [
-  { id: 'g5', name: 'Tech Entrepreneurs', memberCount: 5600, emoji: '💻', color: '#8b5cf6', category: 'Tech', privacy: 'Public' },
-  { id: 'g6', name: 'Food & Recipes', memberCount: 8200, emoji: '🍕', color: '#f59e0b', category: 'Food', privacy: 'Public' },
-  { id: 'g7', name: 'Art & Design', memberCount: 3100, emoji: '🎨', color: '#14b8a6', category: 'Art', privacy: 'Public' },
-  { id: 'g8', name: 'Local Events NYC', memberCount: 9400, emoji: '🗽', color: '#ef4444', category: 'Local', privacy: 'Public' },
-];
+const DEMO_DISCOVER = [];
 
 export default function GroupsPage() {
   const navigate = useNavigate();

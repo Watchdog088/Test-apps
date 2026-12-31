@@ -1,26 +1,37 @@
 // src/pages/messages/NewMessagePage.jsx
 // User search dashboard to find users and start a new chat thread
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { collection, getDocs, limit, query } from 'firebase/firestore';
+import { db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
-
-const SUGGESTED = [
-  { uid: 'u1', name: 'Jordan Maxwell', bio: 'UX Designer', emoji: '🌸', online: true },
-  { uid: 'u2', name: 'Alex Chen', bio: 'Software Engineer', emoji: '🔥', online: true },
-  { uid: 'u3', name: 'Riley Johnson', bio: 'Fitness Coach', emoji: '💪', online: false },
-  { uid: 'u4', name: 'Morgan Taylor', bio: 'Graphic Artist', emoji: '🎨', online: true },
-  { uid: 'u5', name: 'Sam Rivera', bio: 'Chef & Blogger', emoji: '🍕', online: false },
-  { uid: 'u6', name: 'Casey Lee', bio: 'Yoga Teacher', emoji: '🌙', online: false },
-];
 
 export default function NewMessagePage() {
   const navigate = useNavigate();
+  const currentUser = useAppStore(s => s.user);
   const showToast = useAppStore(s => s.showToast);
+  const [people, setPeople] = useState([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState([]);
 
-  const filtered = SUGGESTED.filter(u => u.name.toLowerCase().includes(search.toLowerCase()));
+  useEffect(() => {
+    if (!db) return;
+    getDocs(query(collection(db, 'users'), limit(50)))
+      .then((snap) => {
+        setPeople(
+          snap.docs
+            .filter((d) => d.id !== currentUser?.uid)
+            .map((d) => {
+              const u = d.data() || {};
+              return { uid: d.id, name: u.displayName || u.name || u.handle || 'LynkApp User', bio: u.bio || u.handle || '', emoji: '👤', online: Boolean(u.online) };
+            })
+        );
+      })
+      .catch(() => {});
+  }, [currentUser?.uid]);
+
+  const filtered = people.filter(u => u.name.toLowerCase().includes(search.toLowerCase()));
 
   function toggleSelect(user) {
     setSelected(prev =>

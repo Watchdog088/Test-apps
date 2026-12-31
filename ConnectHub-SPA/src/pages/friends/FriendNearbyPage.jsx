@@ -15,14 +15,7 @@ const initials = (name) => {
 };
 
 // Demo nearby users (shown while location permission is not yet granted)
-const DEMO_NEARBY = [
-  { id:'nb1', displayName:'Alex Turner',   emoji:'🎸', distance:'0.2 mi', mutual:3,  color:'#ec4899' },
-  { id:'nb2', displayName:'Maria Santos',  emoji:'🌺', distance:'0.5 mi', mutual:7,  color:'#6366f1' },
-  { id:'nb3', displayName:'Jake Wilson',   emoji:'🏋️', distance:'0.8 mi', mutual:1,  color:'#10b981' },
-  { id:'nb4', displayName:'Sophie Chen',   emoji:'📚', distance:'1.1 mi', mutual:5,  color:'#f59e0b' },
-  { id:'nb5', displayName:'David Park',    emoji:'🎮', distance:'1.4 mi', mutual:2,  color:'#8b5cf6' },
-  { id:'nb6', displayName:'Nia Williams',  emoji:'🎨', distance:'1.8 mi', mutual:9,  color:'#3b82f6' },
-];
+const DEMO_NEARBY = [];
 
 export default function FriendNearbyPage() {
   const navigate  = useNavigate();

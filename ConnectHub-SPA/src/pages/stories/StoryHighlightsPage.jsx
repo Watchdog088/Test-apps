@@ -15,13 +15,7 @@ import { db } from '@fb/config';
 import { useAuth } from '@hooks/useAuth';
 import useAppStore from '@store/useAppStore';
 
-const DEMO_HIGHLIGHTS = [
-  { id:'h1', name:'Travel',   emoji:'✈️', color:'#6366f1', storyCount:5, createdAt:'May 2026' },
-  { id:'h2', name:'Food',     emoji:'🍕', color:'#f59e0b', storyCount:8, createdAt:'Apr 2026' },
-  { id:'h3', name:'Fitness',  emoji:'💪', color:'#10b981', storyCount:12, createdAt:'Mar 2026' },
-  { id:'h4', name:'Art',      emoji:'🎨', color:'#8b5cf6', storyCount:6, createdAt:'Feb 2026' },
-  { id:'h5', name:'Gaming',   emoji:'🎮', color:'#3b82f6', storyCount:9, createdAt:'Jan 2026' },
-];
+const DEMO_HIGHLIGHTS = [];
 
 const EMOJI_CHOICES = ['✈️','🍕','💪','🎨','🎮','🎵','📸','🌟','❤️','🏠','🐶','🌍'];
 const COLOUR_CHOICES = ['#6366f1','#ec4899','#10b981','#f59e0b','#3b82f6','#8b5cf6','#ef4444','#0d9488'];
