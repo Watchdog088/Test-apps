@@ -8,7 +8,7 @@
  *  - Product/media photos → Stale-While-Revalidate
  */
 
-const CACHE_VERSION  = 'lynkapp-v21';
+const CACHE_VERSION  = 'lynkapp-v22';
 const SHELL_CACHE    = `${CACHE_VERSION}-shell`;
 const DATA_CACHE     = `${CACHE_VERSION}-data`;
 const PHOTO_CACHE    = `${CACHE_VERSION}-photos`;
@@ -102,9 +102,19 @@ async function networkFirstNavigation(request) {
 
 async function cacheFirst(cacheName, request) {
   const cached = await caches.match(request);
-  if (cached) return cached;
+  if (cached) {
+    const cachedCt = (cached.headers.get('content-type') || '').toLowerCase();
+    const isCodeReq = /\.(js|mjs|css)(\?|$)/i.test(request.url);
+    if (!isCodeReq || !cachedCt.includes('text/html')) return cached;
+  }
   try {
     const response = await fetch(request);
+    const ct = (response.headers.get('content-type') || '').toLowerCase();
+    const isCodeReq = /\.(js|mjs|css)(\?|$)/i.test(request.url);
+    // CRITICAL: Never cache SPA fallback index.html for a deleted hashed JS/CSS chunk!
+    if (isCodeReq && ct.includes('text/html')) {
+      return new Response('Chunk outdated', { status: 404, statusText: 'Chunk Outdated' });
+    }
     if (response.ok) {
       const cache = await caches.open(cacheName);
       cache.put(request, response.clone());

@@ -46,24 +46,28 @@ export default function DevRuntimeBridge() {
   const [cfg, setCfg] = useState(DEFAULT_RUNTIME_CONFIG);
 
   useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'devConfigs', activeEnv),
-      (snap) => {
-        const merged = snap.exists() ? { ...DEFAULT_RUNTIME_CONFIG, ...snap.data() } : DEFAULT_RUNTIME_CONFIG;
-        setCfg(merged);
-        window.__LYNK_ENV__ = activeEnv;
-        window.__LYNK_CONFIG__ = merged;
-        if (merged.customThemeEnabled) {
-          document.documentElement.style.setProperty('--lynk-primary', merged.primaryColor || '#6366f1');
-          document.documentElement.style.setProperty('--lynk-accent', merged.accentColor || '#ec4899');
-        } else {
-          document.documentElement.style.removeProperty('--lynk-primary');
-          document.documentElement.style.removeProperty('--lynk-accent');
-        }
-      },
-      () => {}
-    );
-    return unsub;
+    if (!db) return;
+    let unsub = () => {};
+    try {
+      unsub = onSnapshot(
+        doc(db, 'devConfigs', activeEnv),
+        (snap) => {
+          const merged = snap.exists() ? { ...DEFAULT_RUNTIME_CONFIG, ...snap.data() } : DEFAULT_RUNTIME_CONFIG;
+          setCfg(merged);
+          window.__LYNK_ENV__ = activeEnv;
+          window.__LYNK_CONFIG__ = merged;
+          if (merged.customThemeEnabled) {
+            document.documentElement.style.setProperty('--lynk-primary', merged.primaryColor || '#6366f1');
+            document.documentElement.style.setProperty('--lynk-accent', merged.accentColor || '#ec4899');
+          } else {
+            document.documentElement.style.removeProperty('--lynk-primary');
+            document.documentElement.style.removeProperty('--lynk-accent');
+          }
+        },
+        () => {}
+      );
+    } catch {}
+    return () => { try { unsub(); } catch {} };
   }, [activeEnv]);
 
   const exitPreview = () => {

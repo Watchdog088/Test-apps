@@ -5,6 +5,18 @@
 
 import React from 'react';
 
+function isStaleChunkError(error) {
+  const msg = String(error?.message || error || '');
+  return (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('error loading dynamically imported module') ||
+    msg.includes('ChunkLoadError') ||
+    msg.includes('Loading chunk') ||
+    msg.includes('MIME type')
+  );
+}
+
 export default class PageErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -17,11 +29,26 @@ export default class PageErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     this.setState({ errorInfo });
-    // Log to Sentry if available
     if (window.__sentryCapture) {
       window.__sentryCapture(error, { extra: errorInfo });
     }
     console.error('[PageErrorBoundary] Page crashed:', error, errorInfo);
+
+    // Auto-recover seamlessly if a new deploy replaced hashed JS chunks
+    if (isStaleChunkError(error)) {
+      try {
+        const key = 'lynk_chunk_reload_at';
+        const last = Number(sessionStorage.getItem(key) || 0);
+        if (Date.now() - last > 10000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          if ('caches' in window) {
+            caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).finally(() => window.location.reload());
+          } else {
+            window.location.reload();
+          }
+        }
+      } catch {}
+    }
   }
 
   handleReset = () => {
@@ -80,9 +107,9 @@ export default class PageErrorBoundary extends React.Component {
           This page ran into an error. Your other pages are unaffected.
         </p>
 
-        {/* Error detail (dev only) */}
-        {import.meta.env.DEV && this.state.error && (
-          <details style={{ marginBottom: 20, textAlign: 'left', maxWidth: 360, width: '100%' }}>
+        {/* Error detail (compact summary so issues can always be diagnosed) */}
+        {this.state.error && (
+          <details style={{ marginBottom: 20, textAlign: 'left', maxWidth: 380, width: '100%' }}>
             <summary style={{ color: '#94a3b8', fontSize: 12, cursor: 'pointer', marginBottom: 8 }}>
               Error details
             </summary>
@@ -99,7 +126,7 @@ export default class PageErrorBoundary extends React.Component {
               wordBreak: 'break-all',
             }}>
               {this.state.error.toString()}
-              {this.state.errorInfo?.componentStack}
+              {import.meta.env.DEV ? this.state.errorInfo?.componentStack : ''}
             </pre>
           </details>
         )}

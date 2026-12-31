@@ -321,11 +321,25 @@ function PageLoader() {
   );
 }
 
-// BUG-10 FIX: Error Boundary
+// BUG-10 FIX: Error Boundary with automatic stale-chunk deploy recovery
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, error: null }; }
   static getDerivedStateFromError(error) { return { hasError: true, error }; }
-  componentDidCatch(error, info) { console.error('[ErrorBoundary]', error, info); }
+  componentDidCatch(error, info) {
+    console.error('[ErrorBoundary]', error, info);
+    const msg = String(error?.message || error || '');
+    if (/dynamically imported module|ChunkLoadError|Loading chunk|MIME type/i.test(msg)) {
+      try {
+        const last = Number(sessionStorage.getItem('lynk_global_chunk_reload') || 0);
+        if (Date.now() - last > 10000) {
+          sessionStorage.setItem('lynk_global_chunk_reload', String(Date.now()));
+          if ('caches' in window) {
+            caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).finally(() => window.location.reload());
+          } else { window.location.reload(); }
+        }
+      } catch {}
+    }
+  }
   render() {
     if (this.state.hasError) {
       return (
@@ -333,11 +347,15 @@ class ErrorBoundary extends React.Component {
           <div style={{ fontSize:64, marginBottom:16 }}>⚠️</div>
           <h2 style={{ color:'#f1f5f9', fontSize:22, fontWeight:800, marginBottom:8 }}>Something went wrong</h2>
           <p style={{ color:'#64748b', fontSize:14, marginBottom:24, maxWidth:300 }}>An unexpected error occurred. Please try returning to the home screen.</p>
-          <button onClick={() => { this.setState({ hasError:false, error:null }); window.location.href='/feed'; }}
+          <button onClick={() => {
+            if ('caches' in window) {
+              caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).finally(() => { window.location.href='/feed'; });
+            } else { this.setState({ hasError:false, error:null }); window.location.href='/feed'; }
+          }}
             style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:14, padding:'12px 28px', color:'white', fontSize:15, fontWeight:700, cursor:'pointer' }}>
-            🏠 Return to Home
+            🏠 Reload &amp; Return Home
           </button>
-          {import.meta.env.DEV && this.state.error && (
+          {this.state.error && (
             <pre style={{ marginTop:24, color:'#ef4444', fontSize:11, textAlign:'left', maxWidth:'90vw', overflowX:'auto', background:'rgba(239,68,68,0.08)', padding:12, borderRadius:8 }}>
               {this.state.error.toString()}
             </pre>

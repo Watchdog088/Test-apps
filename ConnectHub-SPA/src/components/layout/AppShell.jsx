@@ -647,8 +647,8 @@ export default function AppShell({ children }) {
           paddingBottom: mainPaddingBottom,
         }}
       >
-        {/* Feature #7: PageErrorBoundary — page-level so one crash doesn't kill the whole app */}
-        <PageErrorBoundary>
+        {/* Feature #7: PageErrorBoundary — key={pathname} resets cleanly on every route change */}
+        <PageErrorBoundary key={pathname} navigate={navigate}>
           <Outlet />
         </PageErrorBoundary>
       </main>

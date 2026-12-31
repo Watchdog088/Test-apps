@@ -23,6 +23,23 @@ Sentry.init({
   release: 'lynkapp@1.0.0',
 });
 
+// ─── Auto-recover when Vite dynamic chunk fails after a fresh deploy ─────────
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  try {
+    const key = 'lynk_vite_preload_reload';
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last > 10000) {
+      sessionStorage.setItem(key, String(Date.now()));
+      if ('caches' in window) {
+        caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).finally(() => window.location.reload());
+      } else {
+        window.location.reload();
+      }
+    }
+  } catch {}
+});
+
 // ─── Native JS error fallback ─────────────────────────────────────────────────
 window.addEventListener('error', (e) => {
   console.error('[GlobalError]', e.message, 'at', e.filename, ':', e.lineno);
