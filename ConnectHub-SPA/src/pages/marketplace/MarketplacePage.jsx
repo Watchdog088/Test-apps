@@ -61,6 +61,10 @@
 import { useNavigate } from 'react-router-dom';
 import CreateListingWizard from './CreateListingWizard';
 import MapViewModal from './MapViewModal';
+import MarketplaceSidebar from './MarketplaceSidebar';
+import MarketplaceCard, { resolveListingPhoto } from './MarketplaceCard';
+import MarketplaceEmptyState from './MarketplaceEmptyState';
+import MarketplaceHeroBanner from './MarketplaceHeroBanner';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   getListings,
@@ -185,57 +189,74 @@ function deliveryEstimate() {
   return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 }
 
-// ── Styles ──────────────────────────────────────────────────────
+// ── Styles (LynkApp Dark Glass Design) ──────────────────────────
 const S = {
-  page:    {background:'#0f172a',minHeight:'100%',paddingBottom:'calc(80px + env(safe-area-inset-bottom, 0px))',color:'#f1f5f9'},
-  topBar:  {display:'flex',alignItems:'center',justifyContent:'space-between',padding:'14px 16px',
-            borderBottom:'1px solid #1e293b',position:'sticky',top:0,background:'#0f172a',zIndex:10},
-  title:   {fontSize:'20px',fontWeight:800,background:'linear-gradient(135deg,#6366f1,#ec4899)',
-            WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text'},
-  iconBtn: {position:'relative',background:'#1e293b',border:'none',borderRadius:'12px',
-            width:'40px',height:'40px',cursor:'pointer',display:'flex',alignItems:'center',
-            justifyContent:'center',fontSize:'18px',color:'#f1f5f9'},
+  page:    {background:'var(--bg, #0b1120)',minHeight:'100%',paddingBottom:'calc(84px + env(safe-area-inset-bottom, 0px))',color:'#f1f5f9'},
+  topBar:  {display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px',padding:'12px 20px',
+            borderBottom:'1px solid rgba(148,163,184,0.14)',position:'sticky',top:0,
+            background:'rgba(11, 17, 32, 0.84)',backdropFilter:'blur(18px)',WebkitBackdropFilter:'blur(18px)',zIndex:20},
+  title:   {fontSize:'20px',fontWeight:800,background:'linear-gradient(135deg,#818cf8,#ec4899)',
+            WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text',whiteSpace:'nowrap'},
+  iconBtn: {position:'relative',background:'rgba(30,41,59,0.75)',border:'1px solid rgba(148,163,184,0.16)',borderRadius:'12px',
+            height:'40px',minWidth:'40px',padding:'0 10px',cursor:'pointer',display:'flex',alignItems:'center',
+            justifyContent:'center',gap:'6px',fontSize:'17px',color:'#f1f5f9'},
   badge:   {position:'absolute',top:'-4px',right:'-4px',background:'#ef4444',color:'white',
             borderRadius:'50%',width:'18px',height:'18px',fontSize:'10px',fontWeight:800,
-            display:'flex',alignItems:'center',justifyContent:'center',border:'2px solid #0f172a'},
-  search:  {display:'flex',alignItems:'center',gap:'10px',padding:'10px 16px',
-            background:'#1e293b',margin:'12px 16px',borderRadius:'14px',border:'1px solid #334155'},
-  tabRow:  {display:'flex',borderBottom:'1px solid #1e293b',overflowX:'auto',scrollbarWidth:'none'},
-  tab:     (a)=>({flex:'1 1 0',padding:'11px 4px',fontSize:'11px',fontWeight:a?700:500,
-                  color:a?'#6366f1':'#64748b',cursor:'pointer',whiteSpace:'nowrap',background:'none',
+            display:'flex',alignItems:'center',justifyContent:'center',border:'2px solid #0b1120'},
+  search:  {display:'flex',alignItems:'center',gap:'10px',padding:'10px 14px',
+            background:'rgba(15,23,42,0.78)',margin:'12px 16px',borderRadius:'14px',
+            border:'1px solid rgba(148,163,184,0.2)',backdropFilter:'blur(12px)'},
+  tabRow:  {display:'flex',borderBottom:'1px solid rgba(148,163,184,0.12)',overflowX:'auto',scrollbarWidth:'none',
+            background:'rgba(11,17,32,0.65)',backdropFilter:'blur(12px)'},
+  tab:     (a)=>({flex:'1 1 0',padding:'12px 6px',fontSize:'12px',fontWeight:a?700:500,
+                  color:a?'#a5b4fc':'#64748b',cursor:'pointer',whiteSpace:'nowrap',background:'none',
                   border:'none',borderBottom:a?'2px solid #6366f1':'2px solid transparent',textAlign:'center'}),
-  catChip: (a)=>({flex:'0 0 auto',padding:'6px 14px',borderRadius:'20px',fontSize:'12px',fontWeight:a?700:500,
-                  background:a?'#6366f1':'#1e293b',color:a?'white':'#94a3b8',cursor:'pointer',border:'none'}),
-  grid2:   {display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(200px, 1fr))',gap:'16px',padding:'14px 24px',maxWidth:'1480px',margin:'0 auto'},
-  card:    {background:'#1e293b',borderRadius:'16px',overflow:'hidden',cursor:'pointer',border:'1px solid #334155'},
-  cardImg: (c)=>({height:'110px',background:c,display:'flex',alignItems:'center',
+  catChip: (a)=>({flex:'0 0 auto',padding:'7px 14px',borderRadius:'999px',fontSize:'12px',fontWeight:a?700:500,
+                  background:a?'linear-gradient(135deg,#6366f1,#ec4899)':'rgba(15,23,42,0.72)',
+                  color:a?'white':'#cbd5e1',cursor:'pointer',
+                  border:a?'1px solid transparent':'1px solid rgba(148,163,184,0.16)',
+                  boxShadow:a?'0 6px 16px rgba(99,102,241,0.3)':'none'}),
+  grid2:   {display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(220px, 1fr))',gap:'16px'},
+  card:    {background:'rgba(15,23,42,0.78)',borderRadius:'18px',overflow:'hidden',cursor:'pointer',
+            border:'1px solid rgba(148,163,184,0.14)',backdropFilter:'blur(12px)'},
+  cardImg: (c)=>({height:'120px',background:c,display:'flex',alignItems:'center',
                   justifyContent:'center',fontSize:'42px',position:'relative'}),
-  cardBody:{padding:'10px'},
-  // CRITICAL-01: left:72px clears the side-nav sidebar
-  modal:   {position:'fixed',top:0,bottom:0,left:72,width:'calc(100% - 72px)',
-            background:'rgba(0,0,0,0.7)',zIndex:100,display:'flex',
-            alignItems:'flex-end',backdropFilter:'blur(4px)'},
-  // CRITICAL-03: explicit scroll
-  modalBox:{background:'#1e293b',borderRadius:'24px 24px 0 0',width:'100%',
-            maxHeight:'calc(100vh - 80px)',overflowY:'auto',padding:'0 0 24px'},
+  cardBody:{padding:'12px'},
+  modal:   {position:'fixed',inset:0,background:'rgba(2,6,23,0.76)',zIndex:1100,display:'flex',
+            alignItems:'flex-end',justifyContent:'center',backdropFilter:'blur(8px)',WebkitBackdropFilter:'blur(8px)'},
+  modalBox:{background:'rgba(15,23,42,0.96)',border:'1px solid rgba(148,163,184,0.2)',
+            borderRadius:'24px 24px 0 0',width:'100%',maxWidth:'680px',
+            maxHeight:'calc(100vh - 64px)',overflowY:'auto',padding:'0 0 24px',
+            boxShadow:'0 24px 60px rgba(0,0,0,0.55)'},
   modalHdr:{display:'flex',alignItems:'center',justifyContent:'space-between',
-            padding:'16px 20px 12px',borderBottom:'1px solid #334155'},
-  input:   {width:'100%',background:'#0f172a',border:'1px solid #334155',borderRadius:'12px',
+            padding:'16px 20px 12px',borderBottom:'1px solid rgba(148,163,184,0.14)'},
+  input:   {width:'100%',background:'rgba(2,6,23,0.68)',border:'1px solid rgba(148,163,184,0.22)',borderRadius:'12px',
             padding:'12px 14px',color:'#f1f5f9',fontSize:'14px',marginBottom:'10px',boxSizing:'border-box'},
-  inputErr:{width:'100%',background:'#0f172a',border:'1px solid #ef4444',borderRadius:'12px',
+  inputErr:{width:'100%',background:'rgba(2,6,23,0.68)',border:'1px solid #ef4444',borderRadius:'12px',
             padding:'12px 14px',color:'#f1f5f9',fontSize:'14px',marginBottom:'4px',boxSizing:'border-box'},
-  btn:     (v='primary')=>({width:'100%',padding:'14px',borderRadius:'14px',border:'none',cursor:'pointer',
-            fontWeight:700,fontSize:'15px',color:'white',marginTop:'8px',
+  btn:     (v='primary')=>({width:'100%',padding:'13px 16px',borderRadius:'14px',border:'none',cursor:'pointer',
+            fontWeight:700,fontSize:'14px',color:'white',marginTop:'8px',
             background:v==='primary'?'linear-gradient(135deg,#6366f1,#ec4899)':
-                       v==='green'?'#10b981':v==='red'?'#ef4444':'#334155'}),
-  statCard:{background:'#0f172a',borderRadius:'12px',padding:'12px',textAlign:'center',flex:1},
-  msgItem: {display:'flex',alignItems:'center',gap:'12px',padding:'12px 16px',
-            borderBottom:'1px solid #1e293b',cursor:'pointer'},
+                       v==='green'?'#10b981':v==='red'?'#ef4444':'rgba(30,41,59,0.85)'}),
+  statCard:{background:'rgba(15,23,42,0.78)',border:'1px solid rgba(148,163,184,0.14)',backdropFilter:'blur(12px)',
+            borderRadius:'16px',padding:'14px',textAlign:'center',flex:1,minWidth:'120px'},
+  msgItem: {display:'flex',alignItems:'center',gap:'12px',padding:'14px 16px',
+            borderBottom:'1px solid rgba(148,163,184,0.1)',cursor:'pointer'},
   closeBtn:{background:'none',border:'none',color:'#94a3b8',fontSize:'20px',cursor:'pointer'},
 };
 
 // ── Component ───────────────────────────────────────────────────
 export default function MarketplacePage() {
+  // ── Responsive viewport state ────────────────────
+  const [winW, setWinW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
+  useEffect(() => {
+    const onResize = () => setWinW(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const isDesktop = winW >= 1024;
+  const isTabletUp = winW >= 768;
+
   // ── Tab / view state ────────────────────────────
   const [tab, setTab]                     = useState('browse');
   const [viewingOrders, setViewingOrders] = useState(false);
@@ -254,7 +275,7 @@ export default function MarketplacePage() {
   const [filterListingAge, setFilterListingAge]   = useState('');       // Sprint 14: M4 ('today','week','month')
   const [viewCounts, setViewCounts]               = useState(()=>{ try { return JSON.parse(localStorage.getItem('mkt_views')||'{}'); } catch { return {}; } }); // Sprint 18: persist
   const [filterOpen, setFilterOpen]     = useState(false);
-  const [visibleCount, setVisibleCount] = useState(8);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   // ── Data state (live Firestore first; clean empty defaults for user-owned lists) ──
   const [browseListings, setBrowseListings] = useState(SEED_LISTINGS);
@@ -674,6 +695,8 @@ export default function MarketplacePage() {
       id:Date.now(), title:newTitle, price:parseInt(newPrice), seller:'You', verified:false,
       avatar:'📦', emoji:'📦', color:'#6366f1', category:newCat, condition:newCond,
       desc:newDesc, location:newLocation, tags:newTags, sold:false, views:0, likes:0,
+      photoUrl:photoPreviews[0]||'', photos:[...photoPreviews], hasPhotos:photoPreviews.length>0,
+      listedAt:new Date().toISOString(),
     };
     setBrowseListings(prev=>[nl,...prev]);
     setMyListings(prev=>[nl,...prev]);
@@ -896,12 +919,21 @@ export default function MarketplacePage() {
   const isMessagesTab = tab==='messages';
   const isOrdersTab   = tab==='orders';
 
-  const skeletonCards = Array.from({length:4},(_,i)=>(
-    <div key={i} style={{...S.card,opacity:0.4}}>
-      <div style={{height:'110px',background:'#334155'}}/>
-      <div style={{padding:'10px'}}>
-        <div style={{height:'12px',background:'#334155',borderRadius:'6px',marginBottom:'8px',width:'80%'}}/>
-        <div style={{height:'10px',background:'#334155',borderRadius:'6px',width:'50%'}}/>
+  const clearAllFilters = () => {
+    setCategory('All'); setSearch(''); setFilterCond('All');
+    setPriceMax(''); setPriceMin(''); setMaxDistance(''); setSortBy('newest');
+    setFilterHasPhotos(false); setFilterVerifiedOnly(false); setFilterMinRating(''); setFilterListingAge('');
+  };
+
+  const unreadChatsCount = sellerChats.reduce((s,c)=>s+(c.unread||0),0);
+
+  const skeletonCards = Array.from({length:8},(_,i)=>(
+    <div key={i} style={{...S.card,opacity:0.45}}>
+      <div style={{width:'100%',aspectRatio:'4 / 3',background:'rgba(51,65,85,0.6)'}}/>
+      <div style={{padding:'12px'}}>
+        <div style={{height:'16px',background:'rgba(51,65,85,0.7)',borderRadius:'6px',marginBottom:'8px',width:'42%'}}/>
+        <div style={{height:'12px',background:'rgba(51,65,85,0.6)',borderRadius:'6px',marginBottom:'8px',width:'86%'}}/>
+        <div style={{height:'10px',background:'rgba(51,65,85,0.5)',borderRadius:'6px',width:'55%'}}/>
       </div>
     </div>
   ));
@@ -931,16 +963,47 @@ export default function MarketplacePage() {
   return (
     <div style={S.page} role="main">
 
-      {/* ── TOP BAR ── */}
+      {/* ── TOP COMMAND BAR (Modern Glass Header) ── */}
       <div style={S.topBar}>
-        <span style={S.title}>🛍️ Marketplace</span>
-        <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
-          <button style={S.iconBtn} onClick={()=>setNotiOpen(true)} aria-label="Notifications">
-            🔔{unreadCount>0&&<span style={S.badge}>{unreadCount}</span>}
-          </button>
-          <button style={S.iconBtn} onClick={()=>setCartOpen(true)} aria-label="Cart">
-            🛒{cart.length>0&&<span style={S.badge}>{cart.length}</span>}
-          </button>
+        <div style={{display:'flex',alignItems:'center',gap:'14px',flex:1,minWidth:0,maxWidth:'1480px',margin:'0 auto',justifyContent:'space-between'}}>
+          <div style={{display:'flex',alignItems:'center',gap:'10px',flexShrink:0}}>
+            <span style={S.title}>🛍️ Marketplace</span>
+            {isDesktop && (
+              <span style={{fontSize:'11px',fontWeight:700,color:'#818cf8',background:'rgba(99,102,241,0.14)',border:'1px solid rgba(99,102,241,0.28)',borderRadius:'999px',padding:'3px 9px'}}>
+                {filtered.length} Live
+              </span>
+            )}
+          </div>
+
+          {isDesktop && (
+            <div style={{display:'flex',alignItems:'center',gap:'10px',flex:1,maxWidth:'560px',padding:'8px 14px',
+              background:'rgba(15,23,42,0.82)',border:'1px solid rgba(148,163,184,0.2)',borderRadius:'999px'}}>
+              <span style={{fontSize:'15px',color:'#64748b'}}>🔍</span>
+              <input value={search} onChange={e=>{setSearch(e.target.value); if(tab!=='browse') setTab('browse');}}
+                placeholder="Search electronics, sneakers, gear, sellers, tags…" aria-label="Search marketplace"
+                style={{flex:1,background:'none',border:'none',color:'#f8fafc',fontSize:'13.5px',outline:'none'}}/>
+              {search&&<button onClick={()=>setSearch('')} aria-label="Clear search" style={{background:'none',border:'none',color:'#94a3b8',cursor:'pointer',fontSize:'14px'}}>✕</button>}
+            </div>
+          )}
+
+          <div style={{display:'flex',gap:'8px',alignItems:'center',flexShrink:0}}>
+            {!isDesktop && (
+              <button onClick={()=>setWizardOpen(true)} style={{
+                height:'38px',padding:'0 12px',borderRadius:'12px',border:'none',cursor:'pointer',
+                background:'linear-gradient(135deg,#6366f1,#ec4899)',color:'#fff',fontSize:'12px',fontWeight:800,
+              }}>+ Sell</button>
+            )}
+            <button style={S.iconBtn} onClick={()=>setMapOpen(true)} aria-label="Open map view" title="Map View">
+              🗺️{isDesktop && <span style={{fontSize:'12px',fontWeight:700}}>Map</span>}
+            </button>
+            <button style={S.iconBtn} onClick={()=>setNotiOpen(true)} aria-label="Notifications">
+              🔔{unreadCount>0&&<span style={S.badge}>{unreadCount}</span>}
+            </button>
+            <button style={S.iconBtn} onClick={()=>setCartOpen(true)} aria-label="Cart">
+              🛒{isDesktop && cartTotal>0 && <span style={{fontSize:'12px',fontWeight:800,color:'#6ee7b7'}}>${cartTotal}</span>}
+              {cart.length>0&&<span style={S.badge}>{cart.length}</span>}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -994,190 +1057,215 @@ export default function MarketplacePage() {
         </div>
       )}
 
-      {/* ── TABS ── */}
-      <div style={S.tabRow} role="tablist">
-        {[['browse','🛍️ Browse'],['selling','📦 Sell'],['saved','❤️ Saved'],['messages','💬 Inbox'],['orders','📋 Orders']].map(([v,l])=>(
-          <button key={v} role="tab" aria-selected={tab===v} style={S.tab(tab===v)}
-            onClick={()=>{ setTab(v); if(v==='orders') setViewingOrders(true); }}>
-            {l}
-            {v==='messages'&&sellerChats.reduce((s,c)=>s+c.unread,0)>0&&
-              <span style={{...S.badge,position:'static',marginLeft:'4px',display:'inline-flex'}}>
-                {sellerChats.reduce((s,c)=>s+c.unread,0)}
-              </span>}
-            {v==='orders'&&orders.length>0&&
-              <span style={{...S.badge,position:'static',marginLeft:'4px',display:'inline-flex',background:'#6366f1'}}>
-                {orders.length}
-              </span>}
-          </button>
-        ))}
-      </div>
+      {/* ── MOBILE / TABLET TABS ── */}
+      {!isDesktop && (
+        <div style={S.tabRow} role="tablist">
+          {[['browse','🛍️ Browse'],['selling','📦 Sell'],['saved','❤️ Saved'],['messages','💬 Inbox'],['orders','📋 Orders']].map(([v,l])=>(
+            <button key={v} role="tab" aria-selected={tab===v} style={S.tab(tab===v)}
+              onClick={()=>{ setTab(v); if(v==='orders') setViewingOrders(true); }}>
+              {l}
+              {v==='messages'&&unreadChatsCount>0&&
+                <span style={{...S.badge,position:'static',marginLeft:'4px',display:'inline-flex'}}>
+                  {unreadChatsCount}
+                </span>}
+              {v==='orders'&&orders.length>0&&
+                <span style={{...S.badge,position:'static',marginLeft:'4px',display:'inline-flex',background:'#6366f1'}}>
+                  {orders.length}
+                </span>}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* Search bar (Browse only) */}
-      {isBrowseTab&&(
-        <div>
-          <div style={S.search}>
-            <span style={{fontSize:'16px',color:'#64748b'}}>🔍</span>
-            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search listings, sellers, tags…"
-              aria-label="Search marketplace" style={{flex:1,background:'none',border:'none',color:'#f1f5f9',fontSize:'14px',outline:'none'}}/>
-            {search&&<button onClick={()=>setSearch('')} aria-label="Clear search" style={{background:'none',border:'none',color:'#64748b',cursor:'pointer',fontSize:'16px'}}>✕</button>}
-          </div>
-          {recentSearches.length>0&&!search&&(
-            <div style={{padding:'0 16px 8px',display:'flex',flexWrap:'wrap',gap:'6px',alignItems:'center'}}>
-              <span style={{fontSize:'11px',color:'#64748b'}}>Recent:</span>
+      {/* ── MAIN COMMERCE SHELL (2-Column Desktop / Single-Column Mobile) ── */}
+      <div style={{
+        maxWidth:'1480px', margin:'0 auto',
+        padding: isDesktop ? '20px 24px 0' : '0',
+        display: isDesktop ? 'flex' : 'block',
+        gap: isDesktop ? '24px' : '0',
+        alignItems:'flex-start',
+      }}>
+        {isDesktop && (
+          <MarketplaceSidebar
+            tab={tab} setTab={setTab} setViewingOrders={setViewingOrders}
+            categories={CATEGORIES} catEmoji={CAT_EMOJI} category={category}
+            setCategory={setCategory} setVisibleCount={setVisibleCount}
+            conditions={CONDITIONS} filterCond={filterCond} setFilterCond={setFilterCond}
+            priceMin={priceMin} setPriceMin={setPriceMin} priceMax={priceMax} setPriceMax={setPriceMax}
+            maxDistance={maxDistance} setMaxDistance={setMaxDistance}
+            filterHasPhotos={filterHasPhotos} setFilterHasPhotos={setFilterHasPhotos}
+            filterVerifiedOnly={filterVerifiedOnly} setFilterVerifiedOnly={setFilterVerifiedOnly}
+            activeFilters={activeFilters} onClearFilters={clearAllFilters}
+            onOpenWizard={()=>setWizardOpen(true)} onOpenMap={()=>setMapOpen(true)}
+            onOpenSellerDashboard={()=>navigate('/marketplace/seller-dashboard')}
+            counts={{ activeListings, saved: wishlist.size, unreadChats: unreadChatsCount, orders: orders.length }}
+          />
+        )}
+
+        <div style={{flex:1,minWidth:0}}>
+          {/* Mobile Search bar (Browse only; Desktop search is in Top Command Bar) */}
+          {!isDesktop && isBrowseTab && (
+            <div>
+              <div style={S.search}>
+                <span style={{fontSize:'16px',color:'#64748b'}}>🔍</span>
+                <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search listings, sellers, tags…"
+                  aria-label="Search marketplace" style={{flex:1,background:'none',border:'none',color:'#f1f5f9',fontSize:'14px',outline:'none'}}/>
+                {search&&<button onClick={()=>setSearch('')} aria-label="Clear search" style={{background:'none',border:'none',color:'#64748b',cursor:'pointer',fontSize:'16px'}}>✕</button>}
+              </div>
+            </div>
+          )}
+
+          {isBrowseTab && recentSearches.length>0 && !search && (
+            <div style={{padding:isDesktop?'0 0 10px':'0 16px 8px',display:'flex',flexWrap:'wrap',gap:'6px',alignItems:'center'}}>
+              <span style={{fontSize:'11px',color:'#64748b',fontWeight:600}}>Recent:</span>
               {recentSearches.map(rs=>(
                 <button key={rs} onClick={()=>setSearch(rs)}
-                  style={{background:'#1e293b',border:'1px solid #334155',borderRadius:'20px',padding:'4px 10px',fontSize:'11px',color:'#94a3b8',cursor:'pointer'}}>
+                  style={{background:'rgba(15,23,42,0.72)',border:'1px solid rgba(148,163,184,0.18)',borderRadius:'999px',padding:'4px 11px',fontSize:'11px',color:'#cbd5e1',cursor:'pointer'}}>
                   {rs}
                 </button>
               ))}
               <button onClick={()=>{setRecentSearches([]);localStorage.removeItem('mkt_recent');}}
-                style={{background:'none',border:'none',color:'#475569',fontSize:'11px',cursor:'pointer'}}>Clear</button>
+                style={{background:'none',border:'none',color:'#64748b',fontSize:'11px',cursor:'pointer'}}>Clear</button>
             </div>
           )}
-        </div>
-      )}
 
       {/* ══════════════ BROWSE TAB ══════════════ */}
       {isBrowseTab&&(
-        <div>
+        <div style={{padding: isDesktop ? '0' : '0 14px'}}>
+          <MarketplaceHeroBanner
+            isDesktop={isDesktop}
+            totalCount={browseListings.filter(l=>!l.sold).length}
+            onOpenWizard={()=>setWizardOpen(true)}
+            onOpenMap={()=>setMapOpen(true)}
+            onOpenSellerDashboard={()=>navigate('/marketplace/seller-dashboard')}
+          />
           {/* M20: Category chips with right-fade gradient + scroll arrows */}
-          <div style={{position:'relative',display:'flex',alignItems:'center'}}>
+          <div style={{position:'relative',display:'flex',alignItems:'center',marginBottom:'6px'}}>
             <button aria-label="Scroll categories left"
-              onClick={()=>catScrollRef.current?.scrollBy({left:-160,behavior:'smooth'})}
-              style={{flexShrink:0,background:'#1e293b',border:'none',borderRadius:'50%',
-                width:'28px',height:'28px',color:'#94a3b8',cursor:'pointer',fontSize:'16px',
-                display:'flex',alignItems:'center',justifyContent:'center',marginLeft:'8px',zIndex:2}}>‹</button>
+              onClick={()=>catScrollRef.current?.scrollBy({left:-200,behavior:'smooth'})}
+              style={{flexShrink:0,background:'rgba(15,23,42,0.82)',border:'1px solid rgba(148,163,184,0.18)',borderRadius:'50%',
+                width:'30px',height:'30px',color:'#cbd5e1',cursor:'pointer',fontSize:'16px',
+                display:'flex',alignItems:'center',justifyContent:'center',marginRight:'6px',zIndex:2}}>‹</button>
             <div style={{position:'relative',flex:1,overflow:'hidden'}}>
-              <div style={{position:'absolute',right:0,top:0,bottom:0,width:'32px',
-                background:'linear-gradient(to right,transparent,#0f172a)',zIndex:1,pointerEvents:'none'}}/>
+              <div style={{position:'absolute',right:0,top:0,bottom:0,width:'36px',
+                background:'linear-gradient(to right,transparent,var(--bg, #0b1120))',zIndex:1,pointerEvents:'none'}}/>
               <div ref={catScrollRef}
-                style={{display:'flex',gap:'8px',padding:'0 8px 12px',overflowX:'auto',scrollbarWidth:'none'}}>
+                style={{display:'flex',gap:'8px',padding:'2px 4px 10px',overflowX:'auto',scrollbarWidth:'none'}}>
                 {CATEGORIES.map(c=>(
                   <button key={c} role="button" aria-pressed={category===c}
-                    style={S.catChip(category===c)} onClick={()=>{setCategory(c);setVisibleCount(8);}}>
+                    style={S.catChip(category===c)} onClick={()=>{setCategory(c);setVisibleCount(12);}}>
                     {CAT_EMOJI[c]||''} {c}
                   </button>
                 ))}
               </div>
             </div>
             <button aria-label="Scroll categories right"
-              onClick={()=>catScrollRef.current?.scrollBy({left:160,behavior:'smooth'})}
-              style={{flexShrink:0,background:'#1e293b',border:'none',borderRadius:'50%',
-                width:'28px',height:'28px',color:'#94a3b8',cursor:'pointer',fontSize:'16px',
-                display:'flex',alignItems:'center',justifyContent:'center',marginRight:'8px',zIndex:2}}>›</button>
+              onClick={()=>catScrollRef.current?.scrollBy({left:200,behavior:'smooth'})}
+              style={{flexShrink:0,background:'rgba(15,23,42,0.82)',border:'1px solid rgba(148,163,184,0.18)',borderRadius:'50%',
+                width:'30px',height:'30px',color:'#cbd5e1',cursor:'pointer',fontSize:'16px',
+                display:'flex',alignItems:'center',justifyContent:'center',marginLeft:'6px',zIndex:2}}>›</button>
           </div>
 
-          {/* Sort + Filter row */}
-          <div style={{display:'flex',alignItems:'center',gap:'8px',padding:'0 16px 12px'}}>
-            <select value={sortBy} onChange={e=>setSortBy(e.target.value)}
-              aria-label="Sort listings"
-              style={{background:'#1e293b',border:'1px solid #334155',borderRadius:'10px',padding:'6px 10px',color:'#f1f5f9',fontSize:'12px',flex:1}}>
-              {SORT_OPTIONS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            <button onClick={()=>setFilterOpen(true)}
-              aria-label={activeFilters>0?`Filters (${activeFilters} active)`:'Open filters'}
-              style={{background:activeFilters?'#6366f1':'#1e293b',border:`1px solid ${activeFilters?'#6366f1':'#334155'}`,
-                     borderRadius:'10px',padding:'6px 12px',color:'white',fontSize:'12px',fontWeight:600,
-                     cursor:'pointer',display:'flex',alignItems:'center',gap:'6px',whiteSpace:'nowrap'}}>
-              🎛️ Filters{activeFilters>0&&` (${activeFilters})`}
-            </button>
+          {/* Sort + Filter + Count Toolbar */}
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'10px',padding:'4px 0 12px',flexWrap:'wrap'}}>
+            <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
+              <span style={{fontSize:'14px',fontWeight:800,color:'#f8fafc'}}>
+                {category === 'All' ? 'Today’s Picks' : `${CAT_EMOJI[category] || ''} ${category}`}
+              </span>
+              <span style={{fontSize:'12px',color:'#64748b',fontWeight:600}}>
+                ({filtered.length} item{filtered.length!==1?'s':''})
+              </span>
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
+              <select value={sortBy} onChange={e=>setSortBy(e.target.value)}
+                aria-label="Sort listings"
+                style={{background:'rgba(15,23,42,0.82)',border:'1px solid rgba(148,163,184,0.2)',borderRadius:'10px',padding:'7px 11px',color:'#f1f5f9',fontSize:'12px',fontWeight:600}}>
+                {SORT_OPTIONS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+              <button onClick={()=>setFilterOpen(true)}
+                aria-label={activeFilters>0?`Filters (${activeFilters} active)`:'Open filters'}
+                style={{background:activeFilters?'linear-gradient(135deg,#6366f1,#ec4899)':'rgba(15,23,42,0.82)',
+                       border:`1px solid ${activeFilters?'transparent':'rgba(148,163,184,0.2)'}`,
+                       borderRadius:'10px',padding:'7px 13px',color:'white',fontSize:'12px',fontWeight:700,
+                       cursor:'pointer',display:'flex',alignItems:'center',gap:'6px',whiteSpace:'nowrap'}}>
+                🎛️ Filters{activeFilters>0&&` (${activeFilters})`}
+              </button>
+            </div>
           </div>
 
-          {/* Active filter chips */}
+          {/* Active filter chips (clickable to clear) */}
           {activeFilters>0&&(
-            <div style={{display:'flex',gap:'6px',padding:'0 16px 10px',flexWrap:'wrap'}}>
-              {filterCond!=='All'&&<span style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'20px',padding:'3px 10px',fontSize:'11px',color:'#a5b4fc'}}>📦 {filterCond} ×</span>}
-              {(priceMin||priceMax)&&<span style={{background:'rgba(16,185,129,0.2)',border:'1px solid #10b981',borderRadius:'20px',padding:'3px 10px',fontSize:'11px',color:'#6ee7b7'}}>${priceMin||'0'}–${priceMax||'∞'} ×</span>}
-              {maxDistance&&<span style={{background:'rgba(245,158,11,0.2)',border:'1px solid #f59e0b',borderRadius:'20px',padding:'3px 10px',fontSize:'11px',color:'#fcd34d'}}>Within {maxDistance} mi ×</span>}
+            <div style={{display:'flex',gap:'6px',padding:'0 0 12px',flexWrap:'wrap',alignItems:'center'}}>
+              {filterCond!=='All'&&<button onClick={()=>setFilterCond('All')} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}>📦 {filterCond} ✕</button>}
+              {(priceMin||priceMax)&&<button onClick={()=>{setPriceMin('');setPriceMax('');}} style={{background:'rgba(16,185,129,0.2)',border:'1px solid #10b981',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#6ee7b7',cursor:'pointer',fontWeight:600}}>${priceMin||'0'}–${priceMax||'∞'} ✕</button>}
+              {maxDistance&&<button onClick={()=>setMaxDistance('')} style={{background:'rgba(245,158,11,0.2)',border:'1px solid #f59e0b',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#fcd34d',cursor:'pointer',fontWeight:600}}>≤ {maxDistance} mi ✕</button>}
+              {filterVerifiedOnly&&<button onClick={()=>setFilterVerifiedOnly(false)} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}>✓ Verified ✕</button>}
+              {filterHasPhotos&&<button onClick={()=>setFilterHasPhotos(false)} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}>📷 Photos ✕</button>}
+              <button onClick={clearAllFilters} style={{background:'none',border:'none',color:'#f472b6',fontSize:'11px',fontWeight:700,cursor:'pointer',marginLeft:'4px'}}>Clear all</button>
             </div>
           )}
 
           {/* Recently Viewed strip */}
           {recentlyViewed.length>0&&!search&&(
-            <div style={{padding:'0 16px 4px'}}>
-              <div style={{fontSize:'11px',color:'#64748b',fontWeight:600,marginBottom:'8px',letterSpacing:'0.5px'}}>RECENTLY VIEWED</div>
-              <div style={{display:'flex',gap:'8px',overflowX:'auto',scrollbarWidth:'none',paddingBottom:'8px'}}>
-                {recentlyViewed.map(item=>(
-                  <div key={item.id} onClick={()=>openItemModal(item)}
-                    style={{flex:'0 0 80px',background:'#1e293b',borderRadius:'10px',overflow:'hidden',cursor:'pointer',border:'1px solid #334155'}}>
-                    <div style={{height:'50px',background:item.color,display:'flex',alignItems:'center',justifyContent:'center',fontSize:'22px'}}>{item.avatar}</div>
-                    <div style={{padding:'4px 6px'}}>
-                      <div style={{fontSize:'9px',color:'#94a3b8',overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis'}}>{item.title}</div>
-                      <div style={{fontSize:'11px',color:'#10b981',fontWeight:700}}>${item.price}</div>
+            <div style={{padding:'0 0 10px'}}>
+              <div style={{fontSize:'11px',color:'#94a3b8',fontWeight:700,marginBottom:'8px',letterSpacing:'0.06em'}}>RECENTLY VIEWED</div>
+              <div style={{display:'flex',gap:'10px',overflowX:'auto',scrollbarWidth:'none',paddingBottom:'6px'}}>
+                {recentlyViewed.map(item=>{
+                  const rvPhoto = resolveListingPhoto(item, LISTING_PHOTOS);
+                  return (
+                    <div key={item.id} onClick={()=>openItemModal(item)}
+                      style={{flex:'0 0 112px',background:'rgba(15,23,42,0.78)',borderRadius:'12px',overflow:'hidden',cursor:'pointer',border:'1px solid rgba(148,163,184,0.16)'}}>
+                      <div style={{height:'64px',background:item.color||'#334155',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'22px',overflow:'hidden'}}>
+                        {rvPhoto ? <img src={rvPhoto} alt={item.title} style={{width:'100%',height:'100%',objectFit:'cover'}}/> : (item.emoji||item.avatar||'🛍️')}
+                      </div>
+                      <div style={{padding:'6px 8px'}}>
+                        <div style={{fontSize:'10.5px',color:'#cbd5e1',overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis'}}>{item.title}</div>
+                        <div style={{fontSize:'12px',color:'#34d399',fontWeight:800}}>${item.price}</div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
-
-          {/* Item count */}
-          <div style={{padding:'0 16px 8px'}}>
-            <span style={{fontSize:'12px',color:'#64748b',fontWeight:600}}>{filtered.length} item{filtered.length!==1?'s':''}</span>
-          </div>
 
           {/* Listings grid */}
           {isLoading ? (
             <div style={S.grid2}>{skeletonCards}</div>
           ) : filtered.length===0 ? (
-            <div style={{textAlign:'center',padding:'60px 20px',color:'#64748b'}}>
-              <div style={{fontSize:'48px',marginBottom:'12px'}}>🔍</div>
-              <div style={{fontWeight:600,color:'#94a3b8'}}>No listings found</div>
-              <div style={{fontSize:'13px',marginTop:'6px'}}>Try adjusting your filters or search</div>
-            </div>
+            <MarketplaceEmptyState
+              hasFilters={activeFilters > 0 || category !== 'All'}
+              search={search}
+              onClearFilters={clearAllFilters}
+              onOpenWizard={()=>setWizardOpen(true)}
+              onOpenQuickCreate={()=>setCreateOpen(true)}
+              onOpenMap={()=>setMapOpen(true)}
+              onPickCategory={(cat)=>{ setCategory(cat); setVisibleCount(12); }}
+            />
           ) : (
             <>
               <div style={S.grid2}>
-                {filtered.slice(0,visibleCount).map(item=>(
-                  <div key={item.id} style={S.card} onClick={()=>openItemModal(item)}
-                    role="button" tabIndex={0} aria-label={`View ${item.title}, $${item.price}`}
-                    onKeyDown={e=>e.key==='Enter'&&openItemModal(item)}>
-                    <div style={S.cardImg(item.color)}>
-                      <span>{item.avatar}</span>
-                      {item.verified&&(
-                        <span style={{position:'absolute',top:'6px',left:'6px',background:'#6366f1',color:'white',borderRadius:'6px',padding:'1px 5px',fontSize:'9px',fontWeight:700}}>✓</span>
-                      )}
-                      <button onClick={e=>{e.stopPropagation();toggleWishlist(item.id);}}
-                        aria-label={wishlist.has(item.id)?'Remove from wishlist':'Save to wishlist'}
-                        aria-pressed={wishlist.has(item.id)}
-                        style={{position:'absolute',top:'6px',right:'6px',background:'rgba(0,0,0,0.5)',border:'none',borderRadius:'50%',width:'26px',height:'26px',cursor:'pointer',fontSize:'13px',display:'flex',alignItems:'center',justifyContent:'center'}}>
-                        {wishlist.has(item.id)?'❤️':'🤍'}
-                      </button>
-                      <span style={{position:'absolute',bottom:'4px',left:'6px',background:'rgba(0,0,0,0.7)',borderRadius:'6px',padding:'2px 5px',fontSize:'10px',color:'white',fontWeight:600}}>
-                        {item.condition}
-                      </span>
-                    </div>
-                    <div style={S.cardBody}>
-                      <div style={{fontWeight:600,fontSize:'13px',color:'#f1f5f9',lineHeight:1.3,overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',marginBottom:'4px'}}>
-                        {item.title}
-                      </div>
-                      {(()=>{const reviews=localReviews[item.id];const avg=avgRating(reviews);if(!avg)return null;
-                        return(<div style={{display:'flex',alignItems:'center',gap:'3px',marginBottom:'4px'}}>
-                          <span style={{color:'#f59e0b',fontSize:'10px'}}>{'★'.repeat(Math.round(parseFloat(avg)))}</span>
-                          <span style={{fontSize:'9px',color:'#94a3b8'}}>({reviews.length})</span>
-                        </div>);
-                      })()}
-                      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-                        <span style={{color:'#10b981',fontWeight:800,fontSize:'16px'}}>${item.price}</span>
-                        {item.likes>10&&<span style={{fontSize:'9px',color:'#64748b'}}>❤️ {item.likes}</span>}
-                      </div>
-                      {/* M2 Sprint 17: listed age badge */}
-                      {fmtListedAge(item.listedDaysAgo, item.listedAt) && (
-                        <div style={{fontSize:'10px',color:'#64748b',marginTop:'3px',marginBottom:'2px'}}>
-                          🕐 {fmtListedAge(item.listedDaysAgo, item.listedAt)}
-                        </div>
-                      )}
-                      <button onClick={e=>{e.stopPropagation();addToCart(item);}}
-                        style={{width:'100%',marginTop:'6px',padding:'5px',borderRadius:'8px',background:'rgba(99,102,241,0.15)',border:'1px solid #6366f1',color:'#a5b4fc',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>
-                        + Cart
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                {filtered.slice(0,visibleCount).map(item=>{
+                  const reviews = localReviews[item.id];
+                  return (
+                    <MarketplaceCard
+                      key={item.id}
+                      item={item}
+                      photoUrl={resolveListingPhoto(item, LISTING_PHOTOS)}
+                      isSaved={wishlist.has(item.id)}
+                      avgScore={avgRating(reviews)}
+                      reviewCount={reviews?.length || 0}
+                      listedAge={fmtListedAge(item.listedDaysAgo, item.listedAt)}
+                      onOpen={openItemModal}
+                      onToggleSave={toggleWishlist}
+                      onAddToCart={addToCart}
+                    />
+                  );
+                })}
               </div>
               {filtered.length>visibleCount&&(
-                <div style={{padding:'0 16px 16px'}}>
-                  <button style={{...S.btn('secondary'),marginTop:0}} onClick={()=>setVisibleCount(v=>v+8)}>
+                <div style={{padding:'18px 0 12px',textAlign:'center'}}>
+                  <button style={{...S.btn('secondary'),width:'auto',padding:'11px 28px',border:'1px solid rgba(148,163,184,0.22)'}} onClick={()=>setVisibleCount(v=>v+12)}>
                     Load More ({filtered.length-visibleCount} remaining)
                   </button>
                 </div>
@@ -1249,11 +1337,28 @@ export default function MarketplacePage() {
                   📋 View My Order History ({orders.length})
                 </button>
               )}
-              <div onClick={()=>setCreateOpen(true)} role="button" tabIndex={0} aria-label="Create new listing" onKeyDown={e=>e.key==='Enter'&&setCreateOpen(true)}
-                style={{border:'2px dashed #334155',borderRadius:'16px',padding:'20px',textAlign:'center',cursor:'pointer',marginBottom:'16px'}}>
-                <div style={{fontSize:'32px',marginBottom:'8px'}}>+</div>
-                <div style={{fontWeight:700,color:'#f1f5f9',fontSize:'15px'}}>Create New Listing</div>
-                <div style={{color:'#64748b',fontSize:'12px',marginTop:'4px'}}>List your item in 60 seconds</div>
+              <div style={{
+                border:'1px solid rgba(129,140,248,0.3)',borderRadius:'20px',padding:'24px',textAlign:'center',marginBottom:'18px',
+                background:'radial-gradient(circle at top, rgba(99,102,241,0.2), transparent 60%), rgba(15,23,42,0.78)',
+                backdropFilter:'blur(14px)',
+              }}>
+                <div style={{fontSize:'34px',marginBottom:'8px'}}>✨</div>
+                <div style={{fontWeight:800,color:'#f8fafc',fontSize:'17px',marginBottom:'4px'}}>Sell Faster on LynkApp Marketplace</div>
+                <div style={{color:'#94a3b8',fontSize:'13px',marginBottom:'16px'}}>Zero beta listing fees · Upload photos · Local pickup or tracked shipping</div>
+                <div style={{display:'flex',gap:'10px',justifyContent:'center',flexWrap:'wrap'}}>
+                  <button onClick={()=>setWizardOpen(true)} style={{
+                    padding:'11px 20px',borderRadius:'12px',border:'none',cursor:'pointer',fontWeight:800,fontSize:'13px',color:'#fff',
+                    background:'linear-gradient(135deg,#6366f1,#ec4899)',boxShadow:'0 8px 20px rgba(99,102,241,0.35)',
+                  }}>✨ 4-Step Guided Listing</button>
+                  <button onClick={()=>setCreateOpen(true)} style={{
+                    padding:'11px 18px',borderRadius:'12px',border:'1px solid rgba(148,163,184,0.25)',cursor:'pointer',fontWeight:700,fontSize:'13px',color:'#f1f5f9',
+                    background:'rgba(30,41,59,0.75)',
+                  }}>⚡ Quick Post</button>
+                  <button onClick={()=>navigate('/marketplace/seller-dashboard')} style={{
+                    padding:'11px 16px',borderRadius:'12px',border:'1px solid rgba(16,185,129,0.35)',cursor:'pointer',fontWeight:700,fontSize:'13px',color:'#6ee7b7',
+                    background:'rgba(16,185,129,0.12)',
+                  }}>📊 Seller Studio</button>
+                </div>
               </div>
               {myListings.length>0&&(
                 <>
@@ -1332,21 +1437,18 @@ export default function MarketplacePage() {
           ):(
             <div style={S.grid2}>
               {wishlistItems.map(item=>(
-                <div key={item.id} style={S.card} onClick={()=>openItemModal(item)} role="button" tabIndex={0} onKeyDown={e=>e.key==='Enter'&&openItemModal(item)}>
-                  <div style={S.cardImg(item.color)}>
-                    <span>{item.avatar}</span>
-                    <button onClick={e=>{e.stopPropagation();toggleWishlist(item.id);}} aria-label="Remove from wishlist"
-                      style={{position:'absolute',top:'6px',right:'6px',background:'rgba(0,0,0,0.5)',border:'none',borderRadius:'50%',width:'26px',height:'26px',cursor:'pointer',fontSize:'13px',display:'flex',alignItems:'center',justifyContent:'center'}}>❤️</button>
-                  </div>
-                  <div style={{padding:'10px'}}>
-                    <div style={{fontWeight:600,fontSize:'12px',color:'#f1f5f9',overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',marginBottom:'4px'}}>{item.title}</div>
-                    <div style={{color:'#10b981',fontWeight:800,fontSize:'15px',marginBottom:'6px'}}>${item.price}</div>
-                    <button onClick={e=>{e.stopPropagation();addToCart(item);}}
-                      style={{width:'100%',padding:'6px',borderRadius:'8px',background:'linear-gradient(135deg,#6366f1,#ec4899)',border:'none',color:'white',fontSize:'11px',fontWeight:700,cursor:'pointer'}}>
-                      🛒 Add to Cart
-                    </button>
-                  </div>
-                </div>
+                <MarketplaceCard
+                  key={item.id}
+                  item={item}
+                  photoUrl={resolveListingPhoto(item, LISTING_PHOTOS)}
+                  isSaved={true}
+                  avgScore={avgRating(localReviews[item.id])}
+                  reviewCount={localReviews[item.id]?.length || 0}
+                  listedAge={fmtListedAge(item.listedDaysAgo, item.listedAt)}
+                  onOpen={openItemModal}
+                  onToggleSave={toggleWishlist}
+                  onAddToCart={addToCart}
+                />
               ))}
             </div>
           )}
@@ -1514,6 +1616,9 @@ export default function MarketplacePage() {
         </div>
       )}
 
+        </div>
+      </div>
+
       {/* ════════ FILTER SHEET ════════ */}
       {filterOpen&&(
         <div style={S.modal} onClick={()=>setFilterOpen(false)}>
@@ -1634,26 +1739,32 @@ export default function MarketplacePage() {
 
       {/* ════════ ITEM DETAIL MODAL ════════ */}
       {itemModal&&(
-        <div style={S.modal} onClick={()=>{setItemModal(null);setReviewsExpanded(false);}}>
-          <div style={S.modalBox} onClick={e=>e.stopPropagation()} role="dialog" aria-label={itemModal.title}>
-                    {/* M1: Photo gallery carousel */}
+        <div style={{...S.modal, alignItems: isTabletUp ? 'center' : 'flex-end'}} onClick={()=>{setItemModal(null);setReviewsExpanded(false);}}>
+          <div style={{...S.modalBox, maxWidth: isTabletUp ? '720px' : '100%', borderRadius: isTabletUp ? '24px' : '24px 24px 0 0'}} onClick={e=>e.stopPropagation()} role="dialog" aria-label={itemModal.title}>
+                    {/* M1: Photo gallery carousel (real listing photos first) */}
             {(()=>{
-              const photos=LISTING_PHOTOS[itemModal.id];
+              const photos = (Array.isArray(itemModal.photos) && itemModal.photos.length)
+                ? itemModal.photos
+                : itemModal.photoUrl
+                  ? [itemModal.photoUrl]
+                  : itemModal.imageUrl
+                    ? [itemModal.imageUrl]
+                    : LISTING_PHOTOS[itemModal.id];
               if (!photos||!photos.length){
                 return(
-                  <div style={{height:'200px',background:itemModal.color,display:'flex',alignItems:'center',
-                    justifyContent:'center',fontSize:'80px',borderRadius:'24px 24px 0 0',position:'relative'}}>
-                    {itemModal.avatar}
+                  <div style={{height:isTabletUp?'280px':'210px',background:`linear-gradient(135deg,${itemModal.color||'#4f46e5'}dd,#0f172a)`,display:'flex',alignItems:'center',
+                    justifyContent:'center',fontSize:'82px',borderRadius:'24px 24px 0 0',position:'relative'}}>
+                    {itemModal.emoji||itemModal.avatar||'🛍️'}
                     <button onClick={()=>{setItemModal(null);setReviewsExpanded(false);setPhotoIdx(0);}} aria-label="Close"
-                      style={{position:'absolute',top:'12px',right:'12px',background:'rgba(0,0,0,0.5)',border:'none',
-                        borderRadius:'50%',width:'32px',height:'32px',color:'white',cursor:'pointer',fontSize:'16px',
+                      style={{position:'absolute',top:'12px',right:'12px',background:'rgba(0,0,0,0.55)',border:'1px solid rgba(255,255,255,0.16)',
+                        borderRadius:'50%',width:'34px',height:'34px',color:'white',cursor:'pointer',fontSize:'16px',
                         display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
                   </div>
                 );
               }
               const idx=Math.min(photoIdx,photos.length-1);
               return(
-                <div style={{height:'200px',borderRadius:'24px 24px 0 0',overflow:'hidden',position:'relative'}}>
+                <div style={{height:isTabletUp?'320px':'240px',borderRadius:'24px 24px 0 0',overflow:'hidden',position:'relative',background:'#020617'}}>
                   <img src={photos[idx]} alt={`${itemModal.title} photo ${idx+1}`}
                     style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}
                     onError={e=>{e.target.style.display='none';}}/>
