@@ -46,8 +46,7 @@ const YT_KEY = import.meta.env.VITE_YOUTUBE_API_KEY || '';
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export const NEWS_DESKS = [
-  { id: 'top',       label: 'Top Stories',    icon: '🔥', color: '#ec4899', ytQuery: 'theGrio PBS NewsHour MSNBC breaking news today' },
-  { id: 'blacknews', label: 'Black News',     icon: '✊🏾', color: '#f59e0b', ytQuery: 'theGrio Roland Martin Unfiltered Atlanta Black Star news today' },
+  { id: 'top',       label: 'News',           icon: '📰', color: '#ec4899', ytQuery: 'theGrio PBS NewsHour MSNBC breaking news today' },
   { id: 'politics',  label: 'Politics',       icon: '🏛️', color: '#3b82f6', ytQuery: 'PBS NewsHour MSNBC Democracy Now political news today' },
   { id: 'world',     label: 'World News',     icon: '🌍', color: '#06b6d4', ytQuery: 'BBC News PBS NewsHour world news international report today' },
   { id: 'gaming',    label: 'Gaming News',    icon: '🎮', color: '#8b5cf6', ytQuery: 'IGN GameSpot gaming news trailers PlayStation Xbox Nintendo today' },
@@ -133,16 +132,16 @@ const interleave = (groups) => {
 };
 
 export async function fetchAllNewsDesks(forceRefresh = false) {
-  const key = 'lynk_media_news_v3';
+  const key = 'lynk_media_news_v4';
   if (!forceRefresh) { const c = readCache(key); if (c) return c; }
 
-  const [okRes, espnGroups, blackGroups, polGroups, gameGroups, celebGroups] = await Promise.all([
+  const [okRes, espnGroups, newsGroups, polGroups, gameGroups, celebGroups] = await Promise.all([
     fetch(OKSURF_URL).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     Promise.all(ESPN_URLS.map((e) =>
       fetch(e.url).then((r) => (r.ok ? r.json() : {}))
         .then((j) => (j.articles || []).map((a) => normEspn(a, e.league))).catch(() => [])
     )),
-    fetchWpGroup(WP_BLACK_NEWS, 'blacknews', 'Black News'),
+    fetchWpGroup(WP_BLACK_NEWS, 'top', 'News'),
     fetchWpGroup(WP_POLITICS, 'politics', 'Politics'),
     fetchWpGroup(WP_GAMING, 'gaming', 'Gaming News'),
     fetchWpGroup(WP_CELEB, 'celebrity', 'Celebrity & Culture'),
@@ -151,28 +150,39 @@ export async function fetchAllNewsDesks(forceRefresh = false) {
   const mapOk = (arr, desk, lbl, n) => (Array.isArray(arr) ? arr : [])
     .filter((x) => x?.title && x?.link).slice(0, n).map((x, i) => normOk(x, desk, lbl, i));
 
-  const blacknews = dedupe(interleave(blackGroups));
-  const beStories = blacknews.filter((x) => x.source === 'Black Enterprise');
-  const grioNewsOne = blacknews.filter((x) => x.source === 'theGrio' || x.source === 'NewsOne');
-  const politics = dedupe(interleave([...polGroups, grioNewsOne.slice(0, 6)]));
-  const gaming = dedupe(interleave(gameGroups));
+  const flatNews = newsGroups.flat();
+  const beStories = flatNews.filter((x) => x.source === 'Black Enterprise');
+  const grioNewsOne = flatNews.filter((x) => x.source === 'theGrio' || x.source === 'NewsOne');
+  const communityWorld = flatNews.filter((x) => ['Atlanta Black Star', 'NY Amsterdam News', 'Chicago Defender', 'Word In Black'].includes(x.source));
+
   const us = mapOk(okRes.US, 'world', 'US News', 16);
   const wld = mapOk(okRes.World, 'world', 'World News', 20);
-  const celebrity = dedupe([...interleave(celebGroups), ...mapOk(okRes.Entertainment, 'celebrity', 'Celebrity & Pop', 16)]);
-  const sports = dedupe([...interleave(espnGroups), ...mapOk(okRes.Sports, 'sports', 'Sports', 18)]);
-  const business = dedupe([...beStories, ...mapOk(okRes.Technology, 'business', 'Tech', 14), ...mapOk(okRes.Business, 'business', 'Business', 14)]);
-  const science = dedupe([...mapOk(okRes.Science, 'science', 'Science', 12), ...mapOk(okRes.Health, 'science', 'Health', 12)]);
 
+  // Strict 1-for-1 round-robin interleaving across all newsrooms in every desk
+  const politics = dedupe(interleave([...polGroups, grioNewsOne]));
+  const world = dedupe(interleave([wld, us, communityWorld]));
+  const gaming = dedupe(interleave(gameGroups));
+  const celebrity = dedupe(interleave([...celebGroups, mapOk(okRes.Entertainment, 'celebrity', 'Celebrity & Pop', 16)]));
+  const sports = dedupe(interleave([...espnGroups, mapOk(okRes.Sports, 'sports', 'Sports', 18)]));
+  const business = dedupe(interleave([beStories, mapOk(okRes.Technology, 'business', 'Tech', 14), mapOk(okRes.Business, 'business', 'Business', 14)]));
+  const science = dedupe(interleave([mapOk(okRes.Science, 'science', 'Science', 12), mapOk(okRes.Health, 'science', 'Health', 12)]));
+
+  // Unified main News feed: 1-for-1 across every outlet (all newsrooms mixed evenly)
   const top = dedupe(interleave([
-    blacknews.slice(0, 10), politics.slice(0, 10), wld.slice(0, 8), us.slice(0, 8),
-    gaming.slice(0, 6), celebrity.slice(0, 6), sports.slice(0, 6), business.slice(0, 6),
+    ...newsGroups,
+    ...polGroups,
+    wld,
+    us,
+    ...celebGroups.slice(0, 3),
+    ...espnGroups.slice(0, 2),
+    ...gameGroups.slice(0, 2),
   ]));
 
   const payload = {
-    top, blacknews, politics, world: dedupe([...wld, ...us]), gaming, celebrity, sports, business, science,
+    top, politics, world, gaming, celebrity, sports, business, science,
     fetchedAt: new Date().toISOString(),
   };
-  if (payload.top.length || payload.blacknews.length || payload.politics.length) writeCache(key, payload);
+  if (payload.top.length || payload.politics.length || payload.gaming.length) writeCache(key, payload);
   return payload;
 }
 
