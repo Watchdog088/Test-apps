@@ -10,33 +10,50 @@ const ESPN_URLS = [
   { league: 'Soccer', url: 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=6' },
 ];
 const WP_POLITICS = [
-  { name: 'Mother Jones', icon: 'https://www.motherjones.com/favicon.ico', url: 'https://www.motherjones.com/wp-json/wp/v2/posts?per_page=10&_embed' },
-  { name: 'The Intercept', icon: 'https://theintercept.com/favicon.ico', url: 'https://theintercept.com/wp-json/wp/v2/posts?per_page=10&_embed' },
-  { name: 'Talking Points Memo', icon: 'https://talkingpointsmemo.com/favicon.ico', url: 'https://talkingpointsmemo.com/wp-json/wp/v2/posts?per_page=10&_embed' },
-  { name: 'The American Prospect', icon: 'https://prospect.org/favicon.ico', url: 'https://prospect.org/wp-json/wp/v2/posts?per_page=10&_embed' },
+  { name: 'Mother Jones', icon: 'https://www.motherjones.com/favicon.ico', url: 'https://www.motherjones.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'The Intercept', icon: 'https://theintercept.com/favicon.ico', url: 'https://theintercept.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Talking Points Memo', icon: 'https://talkingpointsmemo.com/favicon.ico', url: 'https://talkingpointsmemo.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'The American Prospect', icon: 'https://prospect.org/favicon.ico', url: 'https://prospect.org/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Capital B News', icon: 'https://capitalbnews.org/favicon.ico', url: 'https://capitalbnews.org/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'BlackPressUSA', icon: 'https://blackpressusa.com/favicon.ico', url: 'https://blackpressusa.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+];
+const WP_BLACK_NEWS = [
+  { name: 'Atlanta Black Star', icon: 'https://atlantablackstar.com/favicon.ico', url: 'https://atlantablackstar.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'theGrio', icon: 'https://thegrio.com/favicon.ico', url: 'https://thegrio.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'The Root', icon: 'https://www.theroot.com/favicon.ico', url: 'https://www.theroot.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'NewsOne', icon: 'https://newsone.com/favicon.ico', url: 'https://newsone.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Black Enterprise', icon: 'https://www.blackenterprise.com/favicon.ico', url: 'https://www.blackenterprise.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Word In Black', icon: 'https://wordinblack.com/favicon.ico', url: 'https://wordinblack.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'NY Amsterdam News', icon: 'https://amsterdamnews.com/favicon.ico', url: 'https://amsterdamnews.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'Chicago Defender', icon: 'https://chicagodefender.com/favicon.ico', url: 'https://chicagodefender.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
 ];
 const WP_GAMING = [
-  { name: 'PCGamesN', icon: 'https://www.pcgamesn.com/favicon.ico', url: 'https://www.pcgamesn.com/wp-json/wp/v2/posts?per_page=10&_embed' },
-  { name: 'Gematsu', icon: 'https://www.gematsu.com/favicon.ico', url: 'https://www.gematsu.com/wp-json/wp/v2/posts?per_page=10&_embed' },
-  { name: 'MP1st', icon: 'https://mp1st.com/favicon.ico', url: 'https://mp1st.com/wp-json/wp/v2/posts?per_page=10&_embed' },
-  { name: 'GamingBolt', icon: 'https://gamingbolt.com/favicon.ico', url: 'https://gamingbolt.com/wp-json/wp/v2/posts?per_page=8&_embed' },
+  { name: 'PCGamesN', icon: 'https://www.pcgamesn.com/favicon.ico', url: 'https://www.pcgamesn.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Gematsu', icon: 'https://www.gematsu.com/favicon.ico', url: 'https://www.gematsu.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'MP1st', icon: 'https://mp1st.com/favicon.ico', url: 'https://mp1st.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'GamingBolt', icon: 'https://gamingbolt.com/favicon.ico', url: 'https://gamingbolt.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
 ];
 const WP_CELEB = [
-  { name: 'Variety', icon: 'https://variety.com/favicon.ico', url: 'https://variety.com/wp-json/wp/v2/posts?per_page=8&_embed' },
-  { name: 'Rolling Stone', icon: 'https://www.rollingstone.com/favicon.ico', url: 'https://www.rollingstone.com/wp-json/wp/v2/posts?per_page=8&_embed' },
-  { name: 'The Hollywood Reporter', icon: 'https://www.hollywoodreporter.com/favicon.ico', url: 'https://www.hollywoodreporter.com/wp-json/wp/v2/posts?per_page=8&_embed' },
+  { name: 'Essence', icon: 'https://www.essence.com/favicon.ico', url: 'https://www.essence.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'Ebony', icon: 'https://www.ebony.com/favicon.ico', url: 'https://www.ebony.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'Vibe', icon: 'https://www.vibe.com/favicon.ico', url: 'https://www.vibe.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'The Shade Room', icon: 'https://theshaderoom.com/favicon.ico', url: 'https://theshaderoom.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'Bossip', icon: 'https://bossip.com/favicon.ico', url: 'https://bossip.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'Variety', icon: 'https://variety.com/favicon.ico', url: 'https://variety.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'Rolling Stone', icon: 'https://www.rollingstone.com/favicon.ico', url: 'https://www.rollingstone.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
 ];
 const YT_KEY = import.meta.env.VITE_YOUTUBE_API_KEY || '';
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export const NEWS_DESKS = [
-  { id: 'top',       label: 'Top Stories',    icon: '🔥', color: '#ec4899', ytQuery: 'PBS NewsHour MSNBC breaking news today' },
+  { id: 'top',       label: 'Top Stories',    icon: '🔥', color: '#ec4899', ytQuery: 'theGrio PBS NewsHour MSNBC breaking news today' },
+  { id: 'blacknews', label: 'Black News',     icon: '✊🏾', color: '#f59e0b', ytQuery: 'theGrio Roland Martin Unfiltered Atlanta Black Star news today' },
   { id: 'politics',  label: 'Politics',       icon: '🏛️', color: '#3b82f6', ytQuery: 'PBS NewsHour MSNBC Democracy Now political news today' },
   { id: 'world',     label: 'World News',     icon: '🌍', color: '#06b6d4', ytQuery: 'BBC News PBS NewsHour world news international report today' },
   { id: 'gaming',    label: 'Gaming News',    icon: '🎮', color: '#8b5cf6', ytQuery: 'IGN GameSpot gaming news trailers PlayStation Xbox Nintendo today' },
-  { id: 'celebrity', label: 'Celebrity',      icon: '🌟', color: '#f59e0b', ytQuery: 'Variety Entertainment Tonight celebrity hollywood news today' },
+  { id: 'celebrity', label: 'Celebrity',      icon: '🌟', color: '#e879f9', ytQuery: 'Essence theGrio Variety celebrity entertainment news today' },
   { id: 'sports',    label: 'Sports',         icon: '🏆', color: '#10b981', ytQuery: 'ESPN sports news highlights NBA NFL today' },
-  { id: 'business',  label: 'Tech & Finance', icon: '💼', color: '#6366f1', ytQuery: 'CNBC Bloomberg technology economy news today' },
+  { id: 'business',  label: 'Tech & Finance', icon: '💼', color: '#6366f1', ytQuery: 'Black Enterprise CNBC technology economy news today' },
   { id: 'science',   label: 'Science & Life', icon: '🔬', color: '#a855f7', ytQuery: 'NOVA NASA science climate health news today' },
 ];
 
@@ -86,7 +103,7 @@ const decodeHtml = (s) => String(s || '')
 
 const normWp = (p, src, desk, deskLabel) => {
   const m = p?._embedded?.['wp:featuredmedia']?.[0];
-  const img = m?.media_details?.sizes?.medium_large?.source_url || m?.media_details?.sizes?.large?.source_url || m?.source_url || p?.jetpack_featured_media_url || '';
+  const img = m?.media_details?.sizes?.medium_large?.source_url || m?.media_details?.sizes?.large?.source_url || m?.source_url || p?.jetpack_featured_media_url || p?.yoast_head_json?.og_image?.[0]?.url || '';
   return {
     id: `wp_${desk}_${src.name.replace(/\W+/g, '')}_${p.id}`,
     kind: 'article', title: decodeHtml(p?.title?.rendered || ''),
@@ -97,11 +114,15 @@ const normWp = (p, src, desk, deskLabel) => {
 };
 
 const fetchWpGroup = (sources, desk, deskLabel) => Promise.all(
-  sources.map((src) =>
-    fetch(src.url).then((r) => (r.ok ? r.json() : []))
+  sources.map((src) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9000);
+    return fetch(src.url, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : []))
       .then((arr) => (Array.isArray(arr) ? arr : []).map((p) => normWp(p, src, desk, deskLabel)).filter((x) => x.title && x.url))
       .catch(() => [])
-  )
+      .finally(() => clearTimeout(timer));
+  })
 );
 
 const interleave = (groups) => {
@@ -112,15 +133,16 @@ const interleave = (groups) => {
 };
 
 export async function fetchAllNewsDesks(forceRefresh = false) {
-  const key = 'lynk_media_news_v2';
+  const key = 'lynk_media_news_v3';
   if (!forceRefresh) { const c = readCache(key); if (c) return c; }
 
-  const [okRes, espnGroups, polGroups, gameGroups, celebGroups] = await Promise.all([
+  const [okRes, espnGroups, blackGroups, polGroups, gameGroups, celebGroups] = await Promise.all([
     fetch(OKSURF_URL).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     Promise.all(ESPN_URLS.map((e) =>
       fetch(e.url).then((r) => (r.ok ? r.json() : {}))
         .then((j) => (j.articles || []).map((a) => normEspn(a, e.league))).catch(() => [])
     )),
+    fetchWpGroup(WP_BLACK_NEWS, 'blacknews', 'Black News'),
     fetchWpGroup(WP_POLITICS, 'politics', 'Politics'),
     fetchWpGroup(WP_GAMING, 'gaming', 'Gaming News'),
     fetchWpGroup(WP_CELEB, 'celebrity', 'Celebrity & Culture'),
@@ -129,22 +151,28 @@ export async function fetchAllNewsDesks(forceRefresh = false) {
   const mapOk = (arr, desk, lbl, n) => (Array.isArray(arr) ? arr : [])
     .filter((x) => x?.title && x?.link).slice(0, n).map((x, i) => normOk(x, desk, lbl, i));
 
-  const politics = dedupe(interleave(polGroups));
+  const blacknews = dedupe(interleave(blackGroups));
+  const beStories = blacknews.filter((x) => x.source === 'Black Enterprise');
+  const grioNewsOne = blacknews.filter((x) => x.source === 'theGrio' || x.source === 'NewsOne');
+  const politics = dedupe(interleave([...polGroups, grioNewsOne.slice(0, 6)]));
   const gaming = dedupe(interleave(gameGroups));
   const us = mapOk(okRes.US, 'world', 'US News', 16);
   const wld = mapOk(okRes.World, 'world', 'World News', 20);
-  const celebrity = dedupe([...interleave(celebGroups), ...mapOk(okRes.Entertainment, 'celebrity', 'Celebrity & Pop', 18)]);
+  const celebrity = dedupe([...interleave(celebGroups), ...mapOk(okRes.Entertainment, 'celebrity', 'Celebrity & Pop', 16)]);
   const sports = dedupe([...interleave(espnGroups), ...mapOk(okRes.Sports, 'sports', 'Sports', 18)]);
-  const business = dedupe([...mapOk(okRes.Technology, 'business', 'Tech', 14), ...mapOk(okRes.Business, 'business', 'Business', 14)]);
+  const business = dedupe([...beStories, ...mapOk(okRes.Technology, 'business', 'Tech', 14), ...mapOk(okRes.Business, 'business', 'Business', 14)]);
   const science = dedupe([...mapOk(okRes.Science, 'science', 'Science', 12), ...mapOk(okRes.Health, 'science', 'Health', 12)]);
 
-  const top = dedupe(interleave([politics.slice(0, 10), wld.slice(0, 8), us.slice(0, 8), gaming.slice(0, 6), celebrity.slice(0, 6), sports.slice(0, 6), business.slice(0, 6)]));
+  const top = dedupe(interleave([
+    blacknews.slice(0, 10), politics.slice(0, 10), wld.slice(0, 8), us.slice(0, 8),
+    gaming.slice(0, 6), celebrity.slice(0, 6), sports.slice(0, 6), business.slice(0, 6),
+  ]));
 
   const payload = {
-    top, politics, world: dedupe([...wld, ...us]), gaming, celebrity, sports, business, science,
+    top, blacknews, politics, world: dedupe([...wld, ...us]), gaming, celebrity, sports, business, science,
     fetchedAt: new Date().toISOString(),
   };
-  if (payload.top.length || payload.politics.length || payload.gaming.length) writeCache(key, payload);
+  if (payload.top.length || payload.blacknews.length || payload.politics.length) writeCache(key, payload);
   return payload;
 }
 

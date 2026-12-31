@@ -36,7 +36,7 @@ export default function MediaHubPage() {
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [desksData, setDesksData] = useState({
-    top: [], politics: [], world: [], gaming: [], celebrity: [], sports: [], business: [], science: [],
+    top: [], blacknews: [], politics: [], world: [], gaming: [], celebrity: [], sports: [], business: [], science: [],
   });
   const [videos, setVideos] = useState([]);
   const [loadingNews, setLoadingNews] = useState(true);
@@ -111,7 +111,7 @@ export default function MediaHubPage() {
   };
 
   const handleShareToSoapbox = (item) => {
-    const tagMap = { sports: '#Sports', celebrity: '#Entertainment', world: '#WorldNews', gaming: '#GamingNews', politics: '#Politics' };
+    const tagMap = { blacknews: '#BlackNews', sports: '#Sports', celebrity: '#Entertainment', world: '#WorldNews', gaming: '#GamingNews', politics: '#Politics' };
     const tag = tagMap[item.desk] || '#News';
     const prefill = `${item.title} — via ${item.source} ${tag}\n${item.url}`;
     setActiveArticle(null);
