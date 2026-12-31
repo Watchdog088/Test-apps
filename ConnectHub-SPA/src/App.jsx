@@ -105,6 +105,7 @@ import DevRuntimeBridge from './components/layout/DevRuntimeBridge';
 const AdminTeamPage           = lazy(() => import('./pages/admin/AdminTeamPage'));
 const AdminHRPage             = lazy(() => import('./pages/admin/AdminHRPage'));
 const AdminDevStudioPage      = lazy(() => import('./pages/admin/AdminDevStudioPage'));
+const ConnectHubPage          = lazy(() => import('./pages/connect/ConnectHubPage'));
 const AdminMarketingPage      = lazy(() => import('./pages/admin/AdminMarketingPage'));
 const AdminFinancePage        = lazy(() => import('./pages/admin/AdminFinancePage'));
 const AdminUsersPage          = lazy(() => import('./pages/admin/AdminExtraPages').then(m => ({ default: m.AdminUsersFirestorePage })));
@@ -491,7 +492,7 @@ export default function App() {
             <Route path="stories/analytics" element={<StoryAnalyticsPage />} />
             <Route path="stories/highlights" element={<StoryHighlightsPage />} />
             <Route path="stories/archive"   element={<StoryArchivePage />} />
-            <Route path="live"              element={<LivePage />} />
+            <Route path="live"              element={<ConnectHubPage initialTab="live" />} />
             {/* LIVE-BUG-01-10 FIXES: new live sub-routes */}
             <Route path="live/setup"        element={<LiveSetupPage />} />
             <Route path="live/watch/:streamId" element={<LiveWatchPage />} />
@@ -515,7 +516,7 @@ export default function App() {
             {/* CRITICAL-FIX Jun-2026: /trending now renders TrendingPage — was incorrectly redirecting to feed */}
             <Route path="trending"      element={<TrendingPage />} />
             <Route path="groups"        element={<GroupsPage />} />
-            <Route path="messages"      element={<MessagesPage />} />
+            <Route path="messages"      element={<ConnectHubPage initialTab="chats" />} />
             {/* FIX: messages/:id must open ConversationPage, not MessagesPage */}
             <Route path="messages/:id"  element={<ConversationPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
@@ -533,7 +534,7 @@ export default function App() {
             <Route path="music"         element={<MusicPage />} />
             <Route path="music/podcasts"        element={<PodcastPage />} />
             <Route path="music/podcasts/studio" element={<PodcastStudioPage />} />
-            <Route path="videocalls"    element={<VideoCallsPage />} />
+            <Route path="videocalls"    element={<ConnectHubPage initialTab="calls" />} />
             {/* ROUTE-FIX Jun-2026: /livestream removed — duplicate of /live; kept only for legacy deep-links */}
             <Route path="livestream"    element={<Navigate to="/live" replace />} />
             <Route path="arvr"          element={<ARVRPage />} />
@@ -742,7 +743,7 @@ export default function App() {
             <Route path="messages/conversation/:id"   element={<ConversationPage />} />
             <Route path="video-call/:roomId"           element={<VideoCallRoomPage />} />
             {/* ── Meeting Rooms ── */}
-            <Route path="meetings"                     element={<MeetingDashboardPage />} />
+            <Route path="meetings"                     element={<ConnectHubPage initialTab="calls" />} />
             <Route path="meeting/:roomId/waiting"      element={<MeetingWaitingRoomPage />} />
             <Route path="meeting/:roomId/room"         element={<MeetingRoomPage />} />
             <Route path="wallet"                       element={<WalletPage />} />

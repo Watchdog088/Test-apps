@@ -26,6 +26,7 @@ import apiClient from '@/services/api-client';
 import { playWhepStream, publishWhipStream } from '@/services/mediamtx-client';
 import { joinViewerWebRTCBroadcast } from '@/services/live-webrtc-signaling';
 import useAppStore from '@store/useAppStore';
+import useScreenSizeMode from '../../hooks/useScreenSizeMode';
 
 const GIFT_AMOUNTS = [10, 50, 100, 500];
 const EMOJIS = ['❤️', '🔥', '😂', '👏', '💯'];
@@ -121,6 +122,8 @@ export default function LiveWatchPage() {
   const uid = auth.currentUser?.uid;
 
   const videoRef  = useRef(null);
+  const playerBoxRef = useRef(null);
+  const { mode: screenMode, toggleFull, toggleTheater, exitToNormal, platform } = useScreenSizeMode(playerBoxRef);
   const chatEndRef = useRef(null);
   const hlsRef    = useRef(null); // C-1: HLS instance ref
   const shownMilestones = useRef(new Set()); // U-2: track shown milestones
@@ -857,8 +860,14 @@ export default function LiveWatchPage() {
         </div>
       )}
 
-      {/* Video Player */}
-      <div style={{ position:'relative', width:'100%', aspectRatio:'16/9', background:'#000', maxHeight:'240px' }}>
+      {/* Video Player — Platform-Adaptive Normal / Theater / Full Size */}
+      <div
+        ref={playerBoxRef}
+        style={screenMode === 'full'
+          ? { position:'fixed', inset:0, zIndex:2500, width:'100vw', height:'100dvh', background:'#000', display:'flex', alignItems:'center', justifyContent:'center' }
+          : { position:'relative', width:'100%', aspectRatio:'16/9', background:'#000', maxHeight: screenMode === 'theater' ? '76vh' : (platform.isDesktop ? '52vh' : '280px'), transition:'max-height 0.2s ease' }
+        }
+      >
         {/* C-1: HLS handled via useEffect — no src here */}
         <video ref={videoRef} autoPlay playsInline controls muted={isMuted}
           crossOrigin="anonymous"
@@ -927,6 +936,20 @@ export default function LiveWatchPage() {
             style={{ background: watchPartyRoom ? 'rgba(99,102,241,0.8)' : 'rgba(0,0,0,0.7)',
               border:'none', borderRadius:'6px', padding:'4px 8px', color:'white', fontSize:'14px', cursor:'pointer' }}>
             🎉 {watchPartyRoom ? watchPartyMembers : ''}
+          </button>
+          {platform.isDesktop && screenMode !== 'full' && (
+            <button onClick={toggleTheater}
+              aria-label={screenMode === 'theater' ? 'Normal size' : 'Theater mode'}
+              style={{ background: screenMode === 'theater' ? 'rgba(99,102,241,0.85)' : 'rgba(0,0,0,0.7)',
+                border:'none', borderRadius:'6px', padding:'4px 10px', color:'white', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
+              {screenMode === 'theater' ? '◧ Normal' : '🎭 Theater'}
+            </button>
+          )}
+          <button onClick={screenMode === 'full' ? exitToNormal : toggleFull}
+            aria-label={screenMode === 'full' ? 'Back to normal size' : 'Full size'}
+            style={{ background: screenMode === 'full' ? 'rgba(236,72,153,0.9)' : 'rgba(0,0,0,0.75)',
+              border:'none', borderRadius:'6px', padding:'4px 10px', color:'white', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
+            {screenMode === 'full' ? '⤡ Back to Normal' : '⛶ Full Size'}
           </button>
           <button onClick={raiseHand}
             aria-label={handRaised ? 'Lower hand' : 'Raise hand'}

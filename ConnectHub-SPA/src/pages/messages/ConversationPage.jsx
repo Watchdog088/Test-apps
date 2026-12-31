@@ -107,9 +107,9 @@ export default function ConversationPage() {
           <div style={styles.userStatus}>Active now</div>
         </div>
         <div style={styles.headerActions}>
-          <button style={styles.iconBtn} onClick={() => navigate(`/video-call/new?with=${otherUser?.uid}`)} title="Video call">📹</button>
-          <button style={styles.iconBtn} title="Voice call">📞</button>
-          <button style={styles.iconBtn} title="Info">ℹ️</button>
+          <button style={styles.iconBtn} onClick={() => navigate(`/videocalls/new?with=${otherUser?.uid || ''}`)} title="Video call">📹</button>
+          <button style={styles.iconBtn} onClick={() => navigate(`/videocalls/new?with=${otherUser?.uid || ''}&audio=1`)} title="Voice call">📞</button>
+          <button style={styles.iconBtn} onClick={() => navigate('/videocalls')} title="Connect Hub">🤝</button>
         </div>
       </div>
 

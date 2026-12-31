@@ -5,6 +5,7 @@ import { addDoc, collection, doc, getDoc, serverTimestamp } from 'firebase/fires
 import { auth, db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 import { startP2PCall } from '@services/p2p-webrtc-service';
+import useScreenSizeMode from '../../hooks/useScreenSizeMode';
 
 function makeRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -33,6 +34,8 @@ export default function VideoCallRoomPage() {
 
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
+  const callBoxRef = useRef(null);
+  const { mode: screenMode, toggleFull, exitToNormal } = useScreenSizeMode(callBoxRef);
   const localStreamRef = useRef(null);
   const callHandleRef = useRef(null);
   const startTimeRef = useRef(null);
@@ -219,8 +222,12 @@ export default function VideoCallRoomPage() {
   }
 
   if (phase === 'incall') {
+    const isFull = screenMode === 'full';
     return (
-      <div style={{ position: 'relative', height: '100dvh', background: '#050510', color: '#f1f5f9', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div ref={callBoxRef} style={isFull
+        ? { position: 'fixed', inset: 0, zIndex: 2500, width: '100vw', height: '100dvh', background: '#050510', color: '#f1f5f9', overflow: 'hidden', display: 'flex', flexDirection: 'column' }
+        : { position: 'relative', height: 'calc(100dvh - var(--top-nav-h, 56px))', background: '#050510', color: '#f1f5f9', overflow: 'hidden', display: 'flex', flexDirection: 'column' }
+      }>
         <video ref={remoteVideoRef} autoPlay playsInline style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#0a0818' }} />
         {!hasRemote && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', padding: 24, textAlign: 'center' }}>
@@ -229,12 +236,17 @@ export default function VideoCallRoomPage() {
             <div style={{ color: '#94a3b8', fontSize: 13, marginTop: 6 }}>Room Code: <strong style={{ color: '#f1f5f9' }}>{roomId}</strong></div>
           </div>
         )}
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: '14px 16px', background: 'linear-gradient(180deg,rgba(0,0,0,0.75),transparent)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: '14px 16px', background: 'linear-gradient(180deg,rgba(0,0,0,0.75),transparent)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div>
             <div style={{ fontWeight: 800, fontSize: 15 }}>🔒 {roomId}</div>
             <div style={{ fontSize: 12, color: connState === 'connected' ? '#10b981' : '#f59e0b', fontWeight: 600 }}>● {connState === 'connected' ? 'Live' : connState} · {fmtTime(elapsed)}</div>
           </div>
-          <button onClick={copyInvite} style={{ padding: '8px 14px', borderRadius: 20, background: 'rgba(99,102,241,0.85)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>📋 Copy Invite</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={isFull ? exitToNormal : toggleFull} style={{ padding: '8px 12px', borderRadius: 20, background: isFull ? 'rgba(236,72,153,0.9)' : 'rgba(255,255,255,0.16)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+              {isFull ? '⤡ Normal' : '⛶ Full Size'}
+            </button>
+            <button onClick={copyInvite} style={{ padding: '8px 14px', borderRadius: 20, background: 'rgba(99,102,241,0.85)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>📋 Copy Invite</button>
+          </div>
         </div>
         <video ref={localVideoRef} autoPlay muted playsInline style={{ position: 'absolute', right: 14, bottom: 108, width: 112, height: 156, borderRadius: 14, objectFit: 'cover', border: '2px solid rgba(255,255,255,0.25)', background: '#111827', transform: facingMode === 'user' && !sharingScreen ? 'scaleX(-1)' : 'none' }} />
         <div style={{ position: 'absolute', bottom: 24, left: 16, right: 16, display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
