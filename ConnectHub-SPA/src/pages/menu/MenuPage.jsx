@@ -40,7 +40,7 @@ const SECTIONS = [
     items: [
       { icon: '🎵', label: 'Music Player',   path: '/music',      desc: 'Stream your playlist' },
       { icon: '🎮', label: 'Gaming Hub',     path: '/gaming',     desc: 'Play & compete' },
-      { icon: '🎬', label: 'Media Hub',      path: '/media',      desc: 'Videos & reels' },
+      { icon: '🎬', label: 'Media Center',   path: '/media',      desc: 'World news, sports, celebrity & videos' },
       { icon: '📹', label: 'Video Calls',    path: '/videocalls', desc: 'Face-to-face calls' },
       { icon: '🌐', label: 'AR / VR',        path: '/arvr',       desc: 'Augmented reality camera' },
     ],

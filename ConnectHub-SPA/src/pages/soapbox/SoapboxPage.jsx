@@ -1,6 +1,6 @@
 // src/pages/soapbox/SoapboxPage.jsx — Classic-Twitter "Soapbox" micro-blogging with 🔗 Lynk reposts & Public/Followers/Private visibility
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
   collection, addDoc, getDoc, getDocs, onSnapshot, query, where, limit,
   doc, updateDoc, deleteDoc, arrayUnion, arrayRemove, increment, serverTimestamp,
@@ -14,6 +14,7 @@ const MAX_LEN = 280;
 
 export default function SoapboxPage({ publicView = false }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id: focusId } = useParams();
   const user = useAppStore((s) => s.user);
   const userProfile = useAppStore((s) => s.userProfile);
@@ -22,7 +23,7 @@ export default function SoapboxPage({ publicView = false }) {
   const platform = useViewportPlatform();
 
   const [tab, setTab] = useState('public'); // 'public' | 'following' | 'private'
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => String(location.state?.prefill || '').slice(0, MAX_LEN));
   const [visibility, setVisibility] = useState('public'); // 'public' | 'followers' | 'private'
   const [alsoShareFeed, setAlsoShareFeed] = useState(false);
   const [quotedBox, setQuotedBox] = useState(null);

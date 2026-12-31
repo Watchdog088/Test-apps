@@ -46,7 +46,7 @@ const PAGE_TITLES = {
   '/events':        '📅 Events',
   '/gaming':        '🎮 Gaming',
   '/marketplace':   '🛍 Marketplace',
-  '/media':         '🎬 Media Hub',
+  '/media':         '🎬 Media Center',
   '/music':         '🎵 Music',
   '/videocalls':    '📹 Video Calls',
   '/arvr':          '🥽 AR/VR',

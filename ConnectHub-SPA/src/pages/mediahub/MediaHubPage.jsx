@@ -1,87 +1,402 @@
-// PAGE 14 — MEDIA HUB SCREEN (10 buttons per layout reference)
-// Hub: routes to Music, Live, Video Calls, AR/VR + 4 quick-launch buttons
-import React from 'react';
+// MediaHubPage.jsx — LynkApp Media Center (World News, Celebrity, Sports, Articles & Live Videos)
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
+import {
+  NEWS_DESKS, fetchAllNewsDesks, fetchNewsVideos,
+  loadSavedMedia, persistSavedMedia,
+} from '../../services/media-news-service';
+import MediaCenterSidebar from './MediaCenterSidebar';
+import MediaHeroLeadCard from './MediaHeroLeadCard';
+import MediaNewsCard from './MediaNewsCard';
+import MediaVideoPlayerModal from './MediaVideoPlayerModal';
+import MediaArticleModal from './MediaArticleModal';
 
-const HUB_SECTIONS = [
-  { icon:'🎵', label:'Music Player',    sub:'Stream & discover music',  path:'/music',      color:'#ec4899', bg:'linear-gradient(135deg,#ec4899,#8b5cf6)' },
-  { icon:'🔴', label:'Live Streaming',  sub:'Broadcast to the world',   path:'/live',       color:'#ef4444', bg:'linear-gradient(135deg,#ef4444,#f59e0b)' },
-  { icon:'📹', label:'Video Calls',     sub:'HD video & voice calls',   path:'/videocalls', color:'#3b82f6', bg:'linear-gradient(135deg,#3b82f6,#06b6d4)' },
-  { icon:'🥽', label:'AR / VR',         sub:'Immersive experiences',    path:'/arvr',       color:'#10b981', bg:'linear-gradient(135deg,#10b981,#6366f1)' },
-];
-
-const QUICK_ACTIONS = [
-  { icon:'📷', label:'AR Camera',     path:'/arvr' },
-  { icon:'🔴', label:'Go Live',       path:'/live' },
-  { icon:'🎵', label:'Music Library', path:'/music' },
-  { icon:'📹', label:'Video Call',    path:'/videocalls' },
+const MOBILE_STUDIOS = [
+  { icon: '🔴', label: 'Live', path: '/live' },
+  { icon: '🎵', label: 'Music', path: '/music' },
+  { icon: '📹', label: 'Calls', path: '/videocalls' },
+  { icon: '🥽', label: 'AR/VR', path: '/arvr' },
 ];
 
 export default function MediaHubPage() {
   const navigate = useNavigate();
   const showToast = useAppStore((s) => s.showToast);
 
+  const [winW, setWinW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
+  useEffect(() => {
+    const onR = () => setWinW(window.innerWidth);
+    window.addEventListener('resize', onR);
+    return () => window.removeEventListener('resize', onR);
+  }, []);
+  const isDesktop = winW >= 1080;
+
+  const [desk, setDesk] = useState('top');
+  const [format, setFormat] = useState('all'); // 'all' | 'articles' | 'videos' | 'saved'
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [desksData, setDesksData] = useState({ top: [], world: [], celebrity: [], sports: [], business: [], science: [] });
+  const [videos, setVideos] = useState([]);
+  const [loadingNews, setLoadingNews] = useState(true);
+  const [loadingVideos, setLoadingVideos] = useState(true);
+  const [savedItems, setSavedItems] = useState(loadSavedMedia);
+  const [activeVideo, setActiveVideo] = useState(null);
+  const [activeArticle, setActiveArticle] = useState(null);
+  const [visibleArticles, setVisibleArticles] = useState(12);
+
+  const loadArticles = useCallback(async (force = false) => {
+    setLoadingNews(true);
+    try {
+      const data = await fetchAllNewsDesks(force);
+      setDesksData(data);
+    } finally {
+      setLoadingNews(false);
+    }
+  }, []);
+
+  const loadVideos = useCallback(async (deskId, q = '', force = false) => {
+    setLoadingVideos(true);
+    try {
+      const vids = await fetchNewsVideos(deskId, q, force);
+      setVideos(vids);
+    } finally {
+      setLoadingVideos(false);
+    }
+  }, []);
+
+  useEffect(() => { loadArticles(false); }, [loadArticles]);
+  useEffect(() => { loadVideos(desk, searchQuery, false); setVisibleArticles(12); }, [desk, searchQuery, loadVideos]);
+
+  const savedIds = useMemo(() => new Set(savedItems.map((i) => i.id)), [savedItems]);
+  const activeDeskMeta = NEWS_DESKS.find((d) => d.id === desk) || NEWS_DESKS[0];
+
+  const filteredArticles = useMemo(() => {
+    const q = searchInput.trim().toLowerCase();
+    const list = q
+      ? Object.values(desksData).filter(Array.isArray).flat()
+      : (desksData[desk] || []);
+    const seen = new Set();
+    return list.filter((it) => {
+      if (!it?.id || seen.has(it.id)) return false;
+      seen.add(it.id);
+      if (!q) return true;
+      return (it.title || '').toLowerCase().includes(q)
+        || (it.source || '').toLowerCase().includes(q)
+        || (it.summary || '').toLowerCase().includes(q)
+        || (it.deskLabel || '').toLowerCase().includes(q);
+    });
+  }, [desksData, desk, searchInput]);
+
+  const countsByDesk = useMemo(() => {
+    const out = {};
+    for (const d of NEWS_DESKS) out[d.id] = (desksData[d.id] || []).length;
+    return out;
+  }, [desksData]);
+
+  const toggleSave = (item) => {
+    setSavedItems((prev) => {
+      const exists = prev.some((x) => x.id === item.id);
+      const next = exists ? prev.filter((x) => x.id !== item.id) : [item, ...prev];
+      persistSavedMedia(next);
+      showToast?.(exists ? 'Removed from Saved' : '🔖 Saved to Media Center');
+      return next;
+    });
+  };
+
+  const handleOpenItem = (item) => {
+    if (item.kind === 'video') setActiveVideo(item);
+    else setActiveArticle(item);
+  };
+
+  const handleShareToSoapbox = (item) => {
+    const tag = item.desk === 'sports' ? '#Sports' : item.desk === 'celebrity' ? '#Entertainment' : item.desk === 'world' ? '#WorldNews' : '#News';
+    const prefill = `${item.title} — via ${item.source} ${tag}\n${item.url}`;
+    setActiveArticle(null);
+    setActiveVideo(null);
+    navigate('/soapbox', { state: { prefill } });
+  };
+
+  const handleCopyLink = (item) => {
+    navigator.clipboard?.writeText(item.url || '').then(() => showToast?.('🔗 Link copied!')).catch(() => {});
+  };
+
+  const handleRefresh = () => {
+    loadArticles(true);
+    loadVideos(desk, searchQuery, true);
+    showToast?.('🔄 Refreshing live news & videos…');
+  };
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    setSearchQuery(searchInput.trim());
+  };
+
+  const leadStory = filteredArticles[0] || null;
+  const gridArticles = format === 'all' && leadStory && !searchInput.trim()
+    ? filteredArticles.slice(1, visibleArticles + 1)
+    : filteredArticles.slice(0, visibleArticles);
+
+  const skeletons = (n = 6) => Array.from({ length: n }, (_, i) => (
+    <div key={i} style={{ background: 'rgba(15,23,42,0.72)', borderRadius: '18px', overflow: 'hidden', border: '1px solid rgba(148,163,184,0.12)', opacity: 0.5 }}>
+      <div style={{ width: '100%', aspectRatio: '16 / 10', background: 'rgba(51,65,85,0.6)' }} />
+      <div style={{ padding: '14px' }}>
+        <div style={{ height: '12px', width: '40%', background: 'rgba(51,65,85,0.7)', borderRadius: '6px', marginBottom: '10px' }} />
+        <div style={{ height: '14px', width: '90%', background: 'rgba(51,65,85,0.7)', borderRadius: '6px', marginBottom: '8px' }} />
+        <div style={{ height: '12px', width: '65%', background: 'rgba(51,65,85,0.5)', borderRadius: '6px' }} />
+      </div>
+    </div>
+  ));
+
   return (
-    <div style={{ background:'#0f172a', minHeight:'100vh', paddingBottom:'100px' }}>
-      {/* Header */}
-      <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-        <span style={{ fontSize:'20px', fontWeight:700, color:'#f1f5f9' }}>🎬 Media Hub</span>
-        <button onClick={() => showToast('Settings opening...')} style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }}>⚙️</button>
-      </div>
-
-      {/* Hero Banner */}
-      <div style={{ margin:'16px', background:'linear-gradient(135deg,#6366f1,#ec4899,#10b981)', borderRadius:'24px', padding:'24px 20px', textAlign:'center' }}>
-        <div style={{ fontSize:'40px', marginBottom:'8px' }}>🎬</div>
-        <div style={{ fontWeight:900, color:'white', fontSize:'20px' }}>Your Media Center</div>
-        <div style={{ color:'rgba(255,255,255,0.8)', fontSize:'13px', marginTop:'4px' }}>Music · Live · Video Calls · AR/VR</div>
-      </div>
-
-      {/* Main Hub Cards (4 navigation buttons) */}
-      <div style={{ padding:'0 16px', marginBottom:'16px' }}>
-        <div style={{ fontSize:'12px', fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:'10px' }}>Sections</div>
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px' }}>
-          {HUB_SECTIONS.map(s => (
-            <div key={s.path} onClick={() => navigate(s.path)} style={{ background:s.bg, borderRadius:'20px', padding:'20px 16px', cursor:'pointer', position:'relative', overflow:'hidden' }}>
-              <div style={{ fontSize:'32px', marginBottom:'8px' }}>{s.icon}</div>
-              <div style={{ fontWeight:800, color:'white', fontSize:'15px' }}>{s.label}</div>
-              <div style={{ color:'rgba(255,255,255,0.8)', fontSize:'11px', marginTop:'4px' }}>{s.sub}</div>
-              <div style={{ position:'absolute', right:'12px', bottom:'12px', color:'rgba(255,255,255,0.6)', fontSize:'18px' }}>›</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Quick Launch Buttons (4 buttons from reference) */}
-      <div style={{ padding:'0 16px' }}>
-        <div style={{ fontSize:'12px', fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:'10px' }}>Quick Launch</div>
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px' }}>
-          {QUICK_ACTIONS.map(q => (
-            <button key={q.label} onClick={() => navigate(q.path)} style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'14px', padding:'14px', display:'flex', alignItems:'center', gap:'10px', cursor:'pointer', color:'#f1f5f9', fontSize:'14px', fontWeight:600 }}>
-              <span style={{ fontSize:'22px' }}>{q.icon}</span> {q.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Recent Activity */}
-      <div style={{ padding:'16px' }}>
-        <div style={{ fontSize:'12px', fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.06em', marginBottom:'10px' }}>Recently Used</div>
-        {[
-          { icon:'🎵', label:'Now Playing — Midnight Drive', sub:'Music Player · 2 min ago', path:'/music' },
-          { icon:'📹', label:'Video call with Alex', sub:'Video Calls · 1 hour ago', path:'/videocalls' },
-          { icon:'🔴', label:'Live Stream #42', sub:'Live · Yesterday', path:'/live' },
-        ].map(r => (
-          <div key={r.label} onClick={() => navigate(r.path)} style={{ display:'flex', alignItems:'center', gap:'12px', padding:'12px', background:'#1e293b', borderRadius:'12px', marginBottom:'8px', cursor:'pointer' }}>
-            <div style={{ width:'40px', height:'40px', borderRadius:'10px', background:'#0f172a', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'20px', flexShrink:0 }}>{r.icon}</div>
-            <div style={{ flex:1 }}>
-              <div style={{ fontWeight:600, color:'#f1f5f9', fontSize:'13px' }}>{r.label}</div>
-              <div style={{ color:'#64748b', fontSize:'11px', marginTop:'2px' }}>{r.sub}</div>
-            </div>
-            <span style={{ color:'#334155', fontSize:'16px' }}>›</span>
+    <div style={{ background: 'var(--bg, #0b1120)', minHeight: '100%', paddingBottom: 'calc(90px + env(safe-area-inset-bottom, 0px))', color: '#f1f5f9' }}>
+      {/* Sticky Frosted Command Bar */}
+      <div style={{
+        position: 'sticky', top: 0, zIndex: 20, padding: '12px 18px',
+        background: 'rgba(11, 17, 32, 0.86)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
+        borderBottom: '1px solid rgba(148, 163, 184, 0.14)',
+      }}>
+        <div style={{ maxWidth: '1480px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{
+              fontSize: '20px', fontWeight: 900, letterSpacing: '-0.02em',
+              background: 'linear-gradient(135deg,#818cf8,#ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+            }}>🎬 Media Center</span>
+            <span style={{
+              fontSize: '10.5px', fontWeight: 800, color: '#fca5a5', padding: '3px 9px', borderRadius: '999px',
+              background: 'rgba(239,68,68,0.16)', border: '1px solid rgba(239,68,68,0.35)',
+            }}>🔴 LIVE NEWS & VIDEO</span>
           </div>
-        ))}
+
+          <form onSubmit={handleSearchSubmit} style={{
+            flex: '1 1 260px', maxWidth: '520px', display: 'flex', alignItems: 'center', gap: '8px',
+            background: 'rgba(15,23,42,0.82)', border: '1px solid rgba(148,163,184,0.2)', borderRadius: '999px', padding: '7px 12px',
+          }}>
+            <span style={{ fontSize: '14px', color: '#64748b' }}>🔍</span>
+            <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search world news, celebrity, sports, videos…" aria-label="Search news and videos"
+              style={{ flex: 1, background: 'none', border: 'none', color: '#f8fafc', fontSize: '13.5px', outline: 'none' }} />
+            {searchInput && (
+              <button type="button" onClick={() => { setSearchInput(''); setSearchQuery(''); }}
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '14px' }}>✕</button>
+            )}
+            <button type="submit" style={{
+              padding: '5px 12px', borderRadius: '999px', border: 'none', cursor: 'pointer',
+              background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff', fontSize: '11.5px', fontWeight: 700,
+            }}>Go</button>
+          </form>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button onClick={handleRefresh} title="Refresh news & videos" style={{
+              height: '38px', padding: '0 12px', borderRadius: '11px', cursor: 'pointer', fontWeight: 700, fontSize: '12px',
+              background: 'rgba(30,41,59,0.75)', border: '1px solid rgba(148,163,184,0.18)', color: '#e2e8f0',
+            }}>🔄 Refresh</button>
+            <button onClick={() => setFormat(format === 'saved' ? 'all' : 'saved')} style={{
+              height: '38px', padding: '0 12px', borderRadius: '11px', cursor: 'pointer', fontWeight: 700, fontSize: '12px',
+              background: format === 'saved' ? 'rgba(236,72,153,0.24)' : 'rgba(30,41,59,0.75)',
+              border: format === 'saved' ? '1px solid #ec4899' : '1px solid rgba(148,163,184,0.18)', color: '#f8fafc',
+            }}>🔖 Saved{savedItems.length > 0 ? ` (${savedItems.length})` : ''}</button>
+          </div>
+        </div>
       </div>
+
+      {/* Main 2-Column Desktop / Single-Column Mobile Shell */}
+      <div style={{
+        maxWidth: '1480px', margin: '0 auto',
+        padding: isDesktop ? '20px 24px 0' : '14px 14px 0',
+        display: isDesktop ? 'flex' : 'block', gap: isDesktop ? '24px' : '0', alignItems: 'flex-start',
+      }}>
+        {isDesktop && (
+          <MediaCenterSidebar
+            desk={desk} setDesk={setDesk} format={format} setFormat={setFormat}
+            savedCount={savedItems.length} countsByDesk={countsByDesk} onNavigate={(p) => navigate(p)}
+          />
+        )}
+
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {/* Mobile / Tablet Desk Chips */}
+          {!isDesktop && (
+            <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: '10px' }}>
+              {NEWS_DESKS.map((d) => {
+                const on = desk === d.id && format !== 'saved';
+                return (
+                  <button key={d.id} onClick={() => { setDesk(d.id); if (format === 'saved') setFormat('all'); }} style={{
+                    flex: '0 0 auto', padding: '7px 13px', borderRadius: '999px', fontSize: '12px', fontWeight: on ? 800 : 600,
+                    cursor: 'pointer', color: on ? '#fff' : '#cbd5e1',
+                    background: on ? `linear-gradient(135deg,${d.color},#6366f1)` : 'rgba(15,23,42,0.78)',
+                    border: on ? '1px solid transparent' : '1px solid rgba(148,163,184,0.18)',
+                  }}>{d.icon} {d.label}</button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Format Switcher Pills */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {[
+                ['all', '✨ All Media'],
+                ['articles', `📰 Articles (${filteredArticles.length})`],
+                ['videos', `🎬 Videos (${videos.length})`],
+                ['saved', `🔖 Saved (${savedItems.length})`],
+              ].map(([id, lbl]) => {
+                const on = format === id;
+                return (
+                  <button key={id} onClick={() => setFormat(id)} style={{
+                    padding: '7px 14px', borderRadius: '999px', fontSize: '12px', fontWeight: on ? 800 : 600, cursor: 'pointer',
+                    background: on ? 'linear-gradient(135deg,#6366f1,#ec4899)' : 'rgba(15,23,42,0.75)',
+                    border: on ? '1px solid transparent' : '1px solid rgba(148,163,184,0.18)',
+                    color: on ? '#fff' : '#cbd5e1',
+                  }}>{lbl}</button>
+                );
+              })}
+            </div>
+            {searchQuery && <span style={{ fontSize: '12px', color: '#a5b4fc', fontWeight: 600 }}>Showing results for “{searchQuery}”</span>}
+          </div>
+
+          {/* Breaking Headlines Wire Strip */}
+          {format !== 'saved' && filteredArticles.length > 0 && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: '10px', overflowX: 'auto', scrollbarWidth: 'none',
+              padding: '9px 14px', marginBottom: '16px', borderRadius: '14px',
+              background: 'rgba(15,23,42,0.75)', border: '1px solid rgba(239,68,68,0.28)',
+            }}>
+              <span style={{
+                flexShrink: 0, fontSize: '10px', fontWeight: 900, letterSpacing: '0.06em',
+                background: 'rgba(239,68,68,0.2)', color: '#fca5a5', padding: '3px 8px', borderRadius: '6px',
+              }}>BREAKING WIRE</span>
+              {filteredArticles.slice(0, 6).map((a) => (
+                <button key={a.id} onClick={() => handleOpenItem(a)} style={{
+                  flex: '0 0 auto', background: 'none', border: 'none', cursor: 'pointer',
+                  color: '#e2e8f0', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap',
+                }}>• {a.title.slice(0, 64)}{a.title.length > 64 ? '…' : ''}</button>
+              ))}
+            </div>
+          )}
+
+          {/* SAVED VIEW */}
+          {format === 'saved' && (
+            savedItems.length === 0 ? (
+              <div style={{ padding: '54px 20px', textAlign: 'center', borderRadius: '22px', background: 'rgba(15,23,42,0.75)', border: '1px solid rgba(148,163,184,0.16)' }}>
+                <div style={{ fontSize: '42px', marginBottom: '10px' }}>🔖</div>
+                <div style={{ fontSize: '18px', fontWeight: 800, color: '#f8fafc', marginBottom: '6px' }}>No saved stories or videos yet</div>
+                <div style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '16px' }}>Tap the bookmark icon on any news article or video to save it here.</div>
+                <button onClick={() => setFormat('all')} style={{
+                  padding: '10px 20px', borderRadius: '12px', border: 'none', cursor: 'pointer', fontWeight: 800,
+                  background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff', fontSize: '13px',
+                }}>Browse Live News</button>
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '16px' }}>
+                {savedItems.map((it) => (
+                  <MediaNewsCard key={it.id} item={it} isSaved={true} accentColor={activeDeskMeta.color}
+                    onOpen={handleOpenItem} onToggleSave={toggleSave} onShareToSoapbox={handleShareToSoapbox} />
+                ))}
+              </div>
+            )
+          )}
+
+          {/* ALL, ARTICLES & VIDEOS VIEWS */}
+          {format !== 'saved' && (
+            <>
+              {format === 'all' && leadStory && !searchInput.trim() && (
+                <div style={{ marginBottom: '20px' }}>
+                  <MediaHeroLeadCard item={leadStory} isSaved={savedIds.has(leadStory.id)}
+                    onOpen={handleOpenItem} onToggleSave={toggleSave} onShareToSoapbox={handleShareToSoapbox} />
+                </div>
+              )}
+
+              {(format === 'all' || format === 'videos') && (
+                <section style={{ marginBottom: '24px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#f8fafc' }}>🎬 {activeDeskMeta.label} Videos</h3>
+                    {format === 'all' && videos.length > 4 && (
+                      <button onClick={() => setFormat('videos')} style={{ background: 'none', border: 'none', color: '#818cf8', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}>
+                        See all {videos.length} videos →
+                      </button>
+                    )}
+                  </div>
+                  {loadingVideos ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px' }}>{skeletons(4)}</div>
+                  ) : videos.length === 0 ? (
+                    <div style={{ padding: '24px', borderRadius: '16px', textAlign: 'center', background: 'rgba(15,23,42,0.65)', border: '1px solid rgba(148,163,184,0.14)', color: '#94a3b8', fontSize: '13px' }}>
+                      No video reports matched right now — try another topic or click Refresh.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px' }}>
+                      {(format === 'videos' ? videos : videos.slice(0, 4)).map((v) => (
+                        <MediaNewsCard key={v.id} item={v} isSaved={savedIds.has(v.id)} accentColor="#ef4444"
+                          onOpen={handleOpenItem} onToggleSave={toggleSave} onShareToSoapbox={handleShareToSoapbox} />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {(format === 'all' || format === 'articles') && (
+                <section style={{ marginBottom: '24px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#f8fafc' }}>{activeDeskMeta.icon} {activeDeskMeta.label} Articles</h3>
+                    <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>{filteredArticles.length} stories</span>
+                  </div>
+                  {loadingNews ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '16px' }}>{skeletons(6)}</div>
+                  ) : gridArticles.length === 0 ? (
+                    <div style={{ padding: '36px 20px', borderRadius: '18px', textAlign: 'center', background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(148,163,184,0.14)', color: '#94a3b8' }}>
+                      No matching articles found. Try clearing your search or refreshing live desks.
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '16px' }}>
+                        {gridArticles.map((art) => (
+                          <MediaNewsCard key={art.id} item={art} isSaved={savedIds.has(art.id)} accentColor={activeDeskMeta.color}
+                            onOpen={handleOpenItem} onToggleSave={toggleSave} onShareToSoapbox={handleShareToSoapbox} />
+                        ))}
+                      </div>
+                      {filteredArticles.length > visibleArticles + 1 && (
+                        <div style={{ textAlign: 'center', marginTop: '18px' }}>
+                          <button onClick={() => setVisibleArticles((n) => n + 12)} style={{
+                            padding: '11px 26px', borderRadius: '12px', cursor: 'pointer', fontWeight: 700, fontSize: '13px',
+                            background: 'rgba(30,41,59,0.8)', border: '1px solid rgba(148,163,184,0.22)', color: '#f1f5f9',
+                          }}>Load More Articles ({filteredArticles.length - visibleArticles} more)</button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
+              )}
+            </>
+          )}
+
+          {!isDesktop && (
+            <div style={{ marginTop: '10px', padding: '14px', borderRadius: '18px', background: 'rgba(15,23,42,0.78)', border: '1px solid rgba(148,163,184,0.14)' }}>
+              <div style={{ fontSize: '11px', fontWeight: 800, color: '#94a3b8', letterSpacing: '0.06em', marginBottom: '10px' }}>LYNKAPP STUDIOS</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                {MOBILE_STUDIOS.map((s) => (
+                  <button key={s.path} onClick={() => navigate(s.path)} style={{
+                    padding: '10px 6px', borderRadius: '12px', cursor: 'pointer', textAlign: 'center',
+                    background: 'rgba(2,6,23,0.55)', border: '1px solid rgba(148,163,184,0.16)', color: '#f1f5f9',
+                  }}>
+                    <div style={{ fontSize: '20px', marginBottom: '4px' }}>{s.icon}</div>
+                    <div style={{ fontSize: '11px', fontWeight: 700 }}>{s.label}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <MediaVideoPlayerModal
+        video={activeVideo} isSaved={activeVideo ? savedIds.has(activeVideo.id) : false}
+        onClose={() => setActiveVideo(null)} onToggleSave={toggleSave}
+        onShareToSoapbox={handleShareToSoapbox} onCopyLink={handleCopyLink}
+      />
+      <MediaArticleModal
+        article={activeArticle} isSaved={activeArticle ? savedIds.has(activeArticle.id) : false}
+        onClose={() => setActiveArticle(null)} onToggleSave={toggleSave}
+        onShareToSoapbox={handleShareToSoapbox} onCopyLink={handleCopyLink}
+      />
     </div>
   );
 }
+
