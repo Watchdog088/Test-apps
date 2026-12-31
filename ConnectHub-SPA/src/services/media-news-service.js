@@ -33,6 +33,14 @@ const WP_GAMING = [
   { name: 'MP1st', icon: 'https://mp1st.com/favicon.ico', url: 'https://mp1st.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
   { name: 'GamingBolt', icon: 'https://gamingbolt.com/favicon.ico', url: 'https://gamingbolt.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
 ];
+const WP_FITNESS = [
+  { name: 'Muscle & Fitness', icon: 'https://www.muscleandfitness.com/favicon.ico', url: 'https://www.muscleandfitness.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Athletech News', icon: 'https://athletechnews.com/favicon.ico', url: 'https://athletechnews.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Fitness Volt', icon: 'https://fitnessvolt.com/favicon.ico', url: 'https://fitnessvolt.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Breaking Muscle', icon: 'https://breakingmuscle.com/favicon.ico', url: 'https://breakingmuscle.com/wp-json/wp/v2/posts?per_page=8&_embed=wp:featuredmedia' },
+  { name: 'Triathlete', icon: 'https://www.triathlete.com/favicon.ico', url: 'https://www.triathlete.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+  { name: 'Outside Online', icon: 'https://www.outsideonline.com/favicon.ico', url: 'https://www.outsideonline.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
+];
 const WP_CELEB = [
   { name: 'Essence', icon: 'https://www.essence.com/favicon.ico', url: 'https://www.essence.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
   { name: 'Ebony', icon: 'https://www.ebony.com/favicon.ico', url: 'https://www.ebony.com/wp-json/wp/v2/posts?per_page=6&_embed=wp:featuredmedia' },
@@ -52,6 +60,7 @@ export const NEWS_DESKS = [
   { id: 'gaming',    label: 'Gaming News',    icon: '🎮', color: '#8b5cf6', ytQuery: 'IGN GameSpot gaming news trailers PlayStation Xbox Nintendo today' },
   { id: 'celebrity', label: 'Celebrity',      icon: '🌟', color: '#e879f9', ytQuery: 'Essence theGrio Variety celebrity entertainment news today' },
   { id: 'sports',    label: 'Sports',         icon: '🏆', color: '#10b981', ytQuery: 'ESPN sports news highlights NBA NFL today' },
+  { id: 'fitness',   label: 'Fitness',        icon: '💪', color: '#22c55e', ytQuery: 'fitness news strength training workout nutrition science today' },
   { id: 'business',  label: 'Tech & Finance', icon: '💼', color: '#6366f1', ytQuery: 'Black Enterprise CNBC technology economy news today' },
   { id: 'science',   label: 'Science & Life', icon: '🔬', color: '#a855f7', ytQuery: 'NOVA NASA science climate health news today' },
 ];
@@ -132,10 +141,10 @@ const interleave = (groups) => {
 };
 
 export async function fetchAllNewsDesks(forceRefresh = false) {
-  const key = 'lynk_media_news_v4';
+  const key = 'lynk_media_news_v5';
   if (!forceRefresh) { const c = readCache(key); if (c) return c; }
 
-  const [okRes, espnGroups, newsGroups, polGroups, gameGroups, celebGroups] = await Promise.all([
+  const [okRes, espnGroups, newsGroups, polGroups, gameGroups, fitGroups, celebGroups] = await Promise.all([
     fetch(OKSURF_URL).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     Promise.all(ESPN_URLS.map((e) =>
       fetch(e.url).then((r) => (r.ok ? r.json() : {}))
@@ -144,6 +153,7 @@ export async function fetchAllNewsDesks(forceRefresh = false) {
     fetchWpGroup(WP_BLACK_NEWS, 'top', 'News'),
     fetchWpGroup(WP_POLITICS, 'politics', 'Politics'),
     fetchWpGroup(WP_GAMING, 'gaming', 'Gaming News'),
+    fetchWpGroup(WP_FITNESS, 'fitness', 'Fitness'),
     fetchWpGroup(WP_CELEB, 'celebrity', 'Celebrity & Culture'),
   ]);
 
@@ -162,6 +172,7 @@ export async function fetchAllNewsDesks(forceRefresh = false) {
   const politics = dedupe(interleave([...polGroups, grioNewsOne]));
   const world = dedupe(interleave([wld, us, communityWorld]));
   const gaming = dedupe(interleave(gameGroups));
+  const fitness = dedupe(interleave(fitGroups));
   const celebrity = dedupe(interleave([...celebGroups, mapOk(okRes.Entertainment, 'celebrity', 'Celebrity & Pop', 16)]));
   const sports = dedupe(interleave([...espnGroups, mapOk(okRes.Sports, 'sports', 'Sports', 18)]));
   const business = dedupe(interleave([beStories, mapOk(okRes.Technology, 'business', 'Tech', 14), mapOk(okRes.Business, 'business', 'Business', 14)]));
@@ -176,13 +187,14 @@ export async function fetchAllNewsDesks(forceRefresh = false) {
     ...celebGroups.slice(0, 3),
     ...espnGroups.slice(0, 2),
     ...gameGroups.slice(0, 2),
+    ...fitGroups.slice(0, 2),
   ]));
 
   const payload = {
-    top, politics, world, gaming, celebrity, sports, business, science,
+    top, politics, world, gaming, fitness, celebrity, sports, business, science,
     fetchedAt: new Date().toISOString(),
   };
-  if (payload.top.length || payload.politics.length || payload.gaming.length) writeCache(key, payload);
+  if (payload.top.length || payload.politics.length || payload.gaming.length || payload.fitness.length) writeCache(key, payload);
   return payload;
 }
 
