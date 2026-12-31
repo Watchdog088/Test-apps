@@ -76,7 +76,8 @@ export default function EventsPage() {
   const rsvpColor = { going: '#10b981', maybe: '#f59e0b', interested: '#f59e0b' };
 
   return (
-    <div style={{ background:'#0f172a', minHeight:'100vh', paddingBottom:'100px' }}>
+    <div style={{ background:'#0a0a18', minHeight:'100vh', paddingBottom:'100px' }}>
+      <div style={{ maxWidth: 1060, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <span style={{ fontSize:'20px', fontWeight:700, color:'#f1f5f9' }}>📅 Events</span>
@@ -108,8 +109,8 @@ export default function EventsPage() {
       {/* Loading indicator */}
       {loading && <div style={{ textAlign:'center', padding:'20px', color:'#64748b', fontSize:'13px' }}>Loading events…</div>}
 
-      {/* Events List */}
-      <div style={{ padding:'0 16px' }}>
+      {/* Events List — Responsive 2-column grid on desktop (Eventbrite/Facebook Events Web feel) */}
+      <div style={{ padding:'0 16px', display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(320px, 1fr))', gap:'14px' }}>
         {filtered.map(event => (
           <div key={event.id} style={{ background:'#1e293b', borderRadius:'20px', overflow:'hidden', marginBottom:'12px' }}>
             {/* Card Header — clicking navigates to event detail */}
@@ -170,13 +171,14 @@ export default function EventsPage() {
         ))}
 
         {filtered.length === 0 && !loading && (
-          <div style={{ textAlign:'center', padding:'40px', color:'#64748b' }}>
+          <div style={{ gridColumn: '1 / -1', textAlign:'center', padding:'40px', color:'#64748b' }}>
             <div style={{ fontSize:'36px', marginBottom:'12px' }}>📅</div>
             <div style={{ fontSize:'15px', fontWeight:600 }}>No events found</div>
             <div style={{ fontSize:'13px', marginTop:'6px' }}>Try a different filter or create one!</div>
             <button onClick={() => navigate('/events/create')} style={{ marginTop:'16px', background:'#6366f1', border:'none', borderRadius:'12px', padding:'10px 24px', color:'white', fontSize:'14px', fontWeight:700, cursor:'pointer' }}>+ Create Event</button>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

@@ -66,7 +66,8 @@ export default function TrendingPage() {
   };
 
   return (
-    <div style={{ background:'#0f172a', minHeight:'100vh', paddingBottom:'80px' }}>
+    <div style={{ background:'#0a0a18', minHeight:'100vh', paddingBottom:'80px' }}>
+      <div style={{ maxWidth: 1020, margin: '0 auto' }}>
 
       {/* Header */}
       <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
@@ -206,8 +207,8 @@ export default function TrendingPage() {
         )}
       </div>
 
-      {/* Trending Creators */}
-      {tab === 'All' && (
+      {/* Trending Creators — only shown when populated */}
+      {tab === 'All' && STATIC_CREATORS.length > 0 && (
         <div style={{ padding:'0 16px 16px' }}>
           <div style={{ fontSize:'15px', fontWeight:700, color:'#f1f5f9', marginBottom:'12px' }}>Trending Creators</div>
           <div style={{ display:'flex', gap:'12px', overflowX:'auto' }}>
@@ -231,6 +232,7 @@ export default function TrendingPage() {
       {/* Data Source Footer */}
       <div style={{ padding:'8px 16px 24px', textAlign:'center', color:'#334155', fontSize:'10px' }}>
         {dataSource === 'reddit' ? '✅ Live data from Reddit public JSON — No API key needed · Twitter/X removed' : '📡 Static fallback data · Reddit unreachable'}
+      </div>
       </div>
     </div>
   );

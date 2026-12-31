@@ -18,6 +18,7 @@ import { useAuth } from '@hooks/useAuth';
 import { ProfileSkeleton, TabSkeleton } from '@components/common/SkeletonLoader';
 import { useViewportPlatform } from '../../hooks/useScreenSizeMode';
 import ProfileSoapboxTab from './ProfileSoapboxTab';
+import ProfileDesktopSidebar from './ProfileDesktopSidebar';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 function formatCount(n) {
@@ -407,9 +408,18 @@ export default function ProfilePage() {
       {qrSheetOpen && <QRSheet handle={handle} uid={targetUid} onClose={() => setQrSheetOpen(false)} navigate={navigate} />}
 
       <div style={{
-        maxWidth: 820, margin: '0 auto', minHeight: '100vh',
-        borderLeft: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
-        borderRight: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
+        maxWidth: platform.isDesktop ? 1180 : 820,
+        margin: '0 auto',
+        display: platform.isDesktop ? 'flex' : 'block',
+        gap: 22,
+        padding: platform.isDesktop ? '14px 20px 0' : 0,
+        alignItems: 'flex-start',
+      }}>
+      <div style={{
+        flex: 1, minWidth: 0, minHeight: '100vh',
+        border: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
+        borderRadius: platform.isDesktop ? 20 : 0,
+        overflow: 'hidden',
         background: 'rgba(10,10,24,0.45)',
       }}>
         {/* Cover Banner — zIndex: 1 so Avatar (zIndex: 6) sits cleanly on top with ZERO clipping */}
@@ -646,6 +656,17 @@ export default function ProfilePage() {
             )
           ) : null}
         </>
+      )}
+      </div>
+      {platform.isDesktop && (
+        <ProfileDesktopSidebar
+          profile={profile}
+          targetUid={targetUid}
+          isOwn={isOwn}
+          joinedLabel={joinedLabel}
+          onOpenSoapboxTab={() => handleTabChange('📣 Soapbox')}
+          onSoapboxPosted={() => setSoapboxCount((c) => c + 1)}
+        />
       )}
       </div>
     </div>

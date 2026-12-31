@@ -272,7 +272,8 @@ export default function FriendsPage() {
 
   // ─── Render ───────────────────────────────────────────────────────────────────
   return (
-    <div style={{ background:'#0f172a', minHeight:'100vh', paddingBottom:80, color:'#f1f5f9' }}>
+    <div style={{ background:'#0a0a18', minHeight:'100vh', paddingBottom:80, color:'#f1f5f9' }}>
+      <div style={{ maxWidth: 960, margin: '0 auto' }}>
 
       {/* ── Top bar ── */}
       <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
@@ -560,6 +561,7 @@ export default function FriendsPage() {
           {toast}
         </div>
       )}
+      </div>
     </div>
   );
 }

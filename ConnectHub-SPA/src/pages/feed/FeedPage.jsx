@@ -48,6 +48,8 @@ import useAppStore from '@store/useAppStore';
 // pendingPost: optimistic post set by CreatePostPage before nav(-1)
 import { PostSkeleton } from '@components/common/SkeletonLoader';
 import AdUnit from '@components/ads/AdUnit';
+import { useViewportPlatform } from '../../hooks/useScreenSizeMode';
+import FeedDesktopSidebar from './FeedDesktopSidebar';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const QUOTE_GRADIENTS = [
@@ -587,6 +589,7 @@ export default function FeedPage() {
   const location  = useLocation();
   const { user }  = useAuth();
   const { userProfile, followingIds, friendIds, showToast, feedPosts: storePosts, pendingPost, clearPendingPost } = useAppStore();
+  const platform = useViewportPlatform();
 
   const [posts, setPosts]               = useState([]);
   const [loading, setLoading]           = useState(true);
@@ -948,6 +951,23 @@ export default function FeedPage() {
         </div>
       )}
 
+      {/* Desktop 2-Column Web Framing (Instagram/Twitter Web layout; single-column on mobile) */}
+      <div style={{
+        maxWidth: platform.isDesktop ? 1080 : '100%',
+        margin: '0 auto',
+        display: platform.isDesktop ? 'flex' : 'block',
+        gap: 24,
+        padding: platform.isDesktop ? '12px 20px 0' : 0,
+        alignItems: 'flex-start',
+      }}>
+      <div style={{
+        flex: 1, minWidth: 0, maxWidth: platform.isDesktop ? 680 : '100%',
+        borderLeft: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
+        borderRight: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
+        borderRadius: platform.isDesktop ? 18 : 0,
+        background: platform.isDesktop ? 'rgba(255,255,255,0.015)' : 'transparent',
+      }}>
+
       {/* REAL-01: Stories bar */}
       <div style={{ display:'flex', gap:14, overflowX:'auto', padding:'14px 16px', borderBottom:'1px solid rgba(255,255,255,0.05)', scrollbarWidth:'none' }}>
         <div onClick={()=>navigate('/post/create')} style={{ flexShrink:0, display:'flex', flexDirection:'column', alignItems:'center', gap:5, cursor:'pointer' }}>
@@ -1048,6 +1068,9 @@ export default function FeedPage() {
           )}
         </>
       )}
+      </div>
+      {platform.isDesktop && <FeedDesktopSidebar />}
+      </div>
 
       {/* NOTE: Create Post FAB removed from FeedPage — the ➕ center tab in MobileBottomNav
           handles this on mobile, and the ✏️ button in TopNav handles it on desktop.

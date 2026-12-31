@@ -186,7 +186,8 @@ export default function NotificationsPage() {
   const earlierNotifs = filtered.filter(n => !n.unread);
 
   return (
-    <div style={s.page} onClick={() => settingsOpen && setSettingsOpen(false)}>
+    <div style={{ ...s.page, background: '#0a0a18' }} onClick={() => settingsOpen && setSettingsOpen(false)}>
+      <div style={{ maxWidth: 780, margin: '0 auto', borderLeft: '1px solid rgba(255,255,255,0.06)', borderRight: '1px solid rgba(255,255,255,0.06)', minHeight: '100vh' }}>
       {/* Header */}
       <div style={s.header}>
         <div style={s.titleRow}>
@@ -287,6 +288,7 @@ export default function NotificationsPage() {
           <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>See how your content performed this week</div>
         </div>
         <span style={{ marginLeft: 'auto', color: '#6366f1', fontSize: '18px' }}>›</span>
+      </div>
       </div>
     </div>
   );
