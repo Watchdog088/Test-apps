@@ -16,6 +16,8 @@ import {
 import { db } from '@fb/config';
 import { useAuth } from '@hooks/useAuth';
 import { ProfileSkeleton, TabSkeleton } from '@components/common/SkeletonLoader';
+import { useViewportPlatform } from '../../hooks/useScreenSizeMode';
+import ProfileSoapboxTab from './ProfileSoapboxTab';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 function formatCount(n) {
@@ -28,7 +30,7 @@ function formatCount(n) {
 // ─── demo fallback grid ───────────────────────────────────────────────────
 const DEMO_GRID = [];
 
-const TABS = ['Posts', 'Reels', 'Tagged', 'Liked', 'Clips'];
+const TABS = ['Posts', '📣 Soapbox', 'Reels', 'Clips', 'Tagged', 'Liked'];
 
 // ─── Photo Viewer Overlay ────────────────────────────────────────────────────
 function PhotoViewer({ src, onClose }) {
@@ -182,6 +184,8 @@ export default function ProfilePage() {
 
   const [photoViewerOpen, setPhotoViewerOpen] = useState(false);
   const [qrSheetOpen, setQrSheetOpen] = useState(false);
+  const [soapboxCount, setSoapboxCount] = useState(0);
+  const platform = useViewportPlatform();
 
   // ── Load profile ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -249,6 +253,15 @@ export default function ProfilePage() {
       setPostsLoaded(true);
     })();
   }, [activeTab, postsLoaded, targetUid]);
+
+  // ── Load initial Soapbox count for 4-column stats bar ─────────────────────
+  useEffect(() => {
+    if (!db || !targetUid) return;
+    const q = isOwn
+      ? query(collection(db, 'soapboxes'), where('authorUid', '==', targetUid))
+      : query(collection(db, 'soapboxes'), where('authorUid', '==', targetUid), where('visibility', '==', 'public'));
+    getDocs(q).then((s) => setSoapboxCount(s.size)).catch(() => {});
+  }, [targetUid, isOwn]);
 
   // ── Load clips ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -377,58 +390,106 @@ export default function ProfilePage() {
   // Private account guard — if private, not own, and not following, hide content
   const isContentHidden = isPrivate && !isOwn && !isFollowing;
 
+  const joinedLabel = (() => {
+    const raw = profile?.createdAt;
+    if (!raw) return '';
+    try {
+      const d = raw?.toDate ? raw.toDate() : new Date(raw);
+      return isNaN(d.getTime()) ? '' : `Joined ${d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`;
+    } catch { return ''; }
+  })();
+
   if (loading) return <div style={{ background: '#0a0a18', minHeight: '100vh' }}><ProfileSkeleton /></div>;
 
   return (
-    <div style={{ background: pageBackground, minHeight: '100vh', paddingBottom: 80, transition: 'background 0.3s' }}>
-      {/* Overlays */}
+    <div style={{ background: pageBackground, minHeight: '100vh', paddingBottom: 88, transition: 'background 0.3s' }}>
       {photoViewerOpen && photoURL && <PhotoViewer src={photoURL} onClose={() => setPhotoViewerOpen(false)} />}
       {qrSheetOpen && <QRSheet handle={handle} uid={targetUid} onClose={() => setQrSheetOpen(false)} navigate={navigate} />}
 
-      {/* Cover photo */}
-      <div style={{ height: 160, background: 'linear-gradient(135deg,#0f0c29,#302b63,#24243e)', position: 'relative' }}>
-        {profile?.coverUrl && <img src={profile.coverUrl} alt="cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-        {isOwn && (
-          <button onClick={() => setQrSheetOpen(true)}
-            style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 10, padding: '6px 12px', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-            📤 Share
-          </button>
-        )}
-      </div>
-
-      {/* Avatar + stats row */}
-      <div style={{ padding: '0 16px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: -44, marginBottom: 14 }}>
-          <div onClick={() => isOwn ? setPhotoViewerOpen(true) : navigate(`/stories?uid=${targetUid}`)}
-            style={{ width: 88, height: 88, borderRadius: '50%', border: !isOwn ? '3px solid #6366f1' : '4px solid ' + pageBackground, overflow: 'hidden', background: 'linear-gradient(135deg,#6366f1,#ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36, flexShrink: 0, cursor: 'pointer', boxShadow: !isOwn ? '0 0 0 3px rgba(99,102,241,0.4)' : 'none' }}>
-            {photoURL ? <img src={photoURL} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : displayName[0]?.toUpperCase()}
+      <div style={{
+        maxWidth: 820, margin: '0 auto', minHeight: '100vh',
+        borderLeft: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
+        borderRight: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
+        background: 'rgba(10,10,24,0.45)',
+      }}>
+        {/* Cover Banner — zIndex: 1 so Avatar (zIndex: 6) sits cleanly on top with ZERO clipping */}
+        <div style={{ height: platform.isMobile ? 164 : 210, background: 'linear-gradient(135deg,#1e1b4b 0%,#312e81 48%,#4c1d95 100%)', position: 'relative', zIndex: 1, overflow: 'hidden' }}>
+          {profile?.coverUrl
+            ? <img src={profile.coverUrl} alt="cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.45), transparent 55%), radial-gradient(circle at 82% 75%, rgba(236,72,153,0.38), transparent 50%)' }} />}
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(10,10,24,0.08) 0%, rgba(10,10,24,0.65) 100%)' }} />
+          <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 8, zIndex: 3 }}>
+            <button onClick={() => setQrSheetOpen(true)} style={{ background: 'rgba(10,10,24,0.58)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 99, padding: '7px 14px', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>📤 Share</button>
+            {isOwn && <button onClick={() => navigate('/settings')} style={{ background: 'rgba(10,10,24,0.58)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 99, padding: '7px 12px', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>⚙️</button>}
           </div>
-          <div style={{ display: 'flex', gap: 24, paddingBottom: 8 }}>
+        </div>
+
+      {/* Avatar + Desktop Actions (zIndex: 5 fixes cut-off L / avatar over LynkApp CEO!) */}
+      <div style={{ padding: platform.isMobile ? '0 16px' : '0 26px', position: 'relative', zIndex: 5 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14, marginTop: platform.isMobile ? -48 : -58, marginBottom: 14, flexWrap: 'wrap' }}>
+          <div onClick={() => isOwn ? (photoURL ? setPhotoViewerOpen(true) : navigate('/profile/edit')) : navigate(`/stories?uid=${targetUid}`)}
+            style={{
+              width: platform.isMobile ? 96 : 114, height: platform.isMobile ? 96 : 114, borderRadius: '50%',
+              border: `4px solid ${pageBackground}`, overflow: 'hidden', background: 'linear-gradient(135deg,#6366f1,#ec4899)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: platform.isMobile ? 38 : 44, fontWeight: 900, color: '#fff', lineHeight: 1,
+              flexShrink: 0, cursor: 'pointer', position: 'relative', zIndex: 6,
+              boxShadow: !isOwn ? '0 0 0 3px rgba(99,102,241,0.55), 0 10px 28px rgba(0,0,0,0.55)' : '0 10px 28px rgba(0,0,0,0.55)',
+            }}>
+            {photoURL ? <img src={photoURL} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span>{displayName[0]?.toUpperCase()}</span>}
+          </div>
+          {!platform.isMobile && (
+            <div style={{ display: 'flex', gap: 8, paddingBottom: 6, flexWrap: 'wrap' }}>
+              {isOwn ? (
+                <>
+                  <button onClick={() => navigate('/profile/edit')} style={{ padding: '9px 18px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 99, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>✏️ Edit Profile</button>
+                  <button onClick={() => navigate('/soapbox')} style={{ padding: '9px 18px', background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 99, color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>📣 New Soapbox</button>
+                  <button onClick={() => navigate('/profile/insights')} style={{ padding: '9px 15px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 99, color: '#cbd5e1', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>📊 Insights</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={handleFollow} disabled={followLoading || followRequestLoading} style={{ padding: '9px 22px', background: isFollowing ? 'rgba(255,255,255,0.08)' : (isPrivate && followRequestSent) ? 'rgba(245,158,11,0.15)' : 'linear-gradient(135deg,#6366f1,#ec4899)', border: (isFollowing || (isPrivate && followRequestSent)) ? '1px solid rgba(255,255,255,0.15)' : 'none', borderRadius: 99, color: isFollowing ? '#cbd5e1' : (isPrivate && followRequestSent) ? '#f59e0b' : '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>
+                    {followLoading || followRequestLoading ? '…' : isFollowing ? '✓ Following' : isPrivate && followRequestSent ? '⏳ Requested' : isPrivate ? '🔒 Request' : '➕ Follow'}
+                  </button>
+                  <button onClick={() => navigate('/messages', { state: { matchId: paramUid, matchName: displayName } })} style={{ padding: '9px 16px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 99, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>💬 Message</button>
+                  <button onClick={() => navigate(`/videocalls/new?with=${targetUid}`)} style={{ padding: '9px 14px', background: 'rgba(99,102,241,0.16)', border: '1px solid rgba(99,102,241,0.35)', borderRadius: 99, color: '#c7d2fe', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>📹 Call</button>
+                  <ThreeDotMenu targetUid={targetUid} targetName={displayName} onBlock={handleBlock} onReport={handleReport} />
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+          {/* Name + badges */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+            <h1 style={{ margin: 0, fontWeight: 900, fontSize: platform.isMobile ? 21 : 24, color: '#f8fafc', letterSpacing: '-0.3px' }}>{displayName}</h1>
+            {isVerified && <VerifiedBadge variant="user" size="md" />}
+            {isPrivate && <span style={{ fontSize: 11, background: 'rgba(255,255,255,0.08)', borderRadius: 99, padding: '2px 8px', color: '#94a3b8', fontWeight: 700 }}>🔒 Private</span>}
+            {isPremium && <span style={{ background: 'linear-gradient(135deg,#f59e0b,#ef4444)', color: '#fff', borderRadius: 99, padding: '2px 9px', fontSize: 10, fontWeight: 800 }}>⭐ PREMIUM</span>}
+            {isCreator && <span style={{ background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff', borderRadius: 99, padding: '2px 9px', fontSize: 10, fontWeight: 800 }}>CREATOR</span>}
+            {profile?.isHeadOfHR && <span style={{ background: 'rgba(168,85,247,0.2)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.4)', borderRadius: 99, padding: '2px 9px', fontSize: 10, fontWeight: 800 }}>👑 HEAD OF HR</span>}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 13, color: '#94a3b8', marginBottom: 8 }}>
+            <span style={{ color: '#818cf8', fontWeight: 700 }}>@{handle}</span>
+            {profile?.location && <span>📍 {profile.location}</span>}
+            {joinedLabel && <span>📅 {joinedLabel}</span>}
+            {profile?.jobTitle && <span>💼 {profile.jobTitle}</span>}
+          </div>
+          <div style={{ fontSize: 14, color: '#cbd5e1', lineHeight: 1.6, marginBottom: 14, maxWidth: 620 }}>{bio}</div>
+
+          {/* 4-Column Modern Glass Stats Card */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, background: 'rgba(255,255,255,0.035)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: '12px 8px', marginBottom: 14 }}>
             {[
-              { label: 'Posts', value: isContentHidden ? '—' : postsCount },
+              { label: 'Posts', value: isContentHidden ? '—' : postsCount, onClick: () => handleTabChange('Posts') },
+              { label: 'Soapbox', value: isContentHidden ? '—' : formatCount(soapboxCount), onClick: () => handleTabChange('📣 Soapbox'), highlight: true },
               { label: 'Followers', value: followersCount, onClick: () => navigate(`/profile/${targetUid}/followers`) },
               { label: 'Following', value: followingCount, onClick: () => navigate(`/profile/${targetUid}/following`) },
-            ].map(s => (
-              <div key={s.label} onClick={s.onClick} style={{ textAlign: 'center', cursor: s.onClick ? 'pointer' : 'default' }}>
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#f1f5f9' }}>{s.value}</div>
-                <div style={{ fontSize: 11, color: '#64748b' }}>{s.label}</div>
-              </div>
+            ].map((s) => (
+              <button key={s.label} onClick={s.onClick} style={{ textAlign: 'center', cursor: 'pointer', padding: '4px 2px', borderRadius: 10, background: 'transparent', border: 'none' }}>
+                <div style={{ fontSize: platform.isMobile ? 17 : 20, fontWeight: 900, color: s.highlight ? '#a5b4fc' : '#f8fafc' }}>{s.value}</div>
+                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600, marginTop: 2 }}>{s.label}</div>
+              </button>
             ))}
           </div>
-        </div>
-
-        {/* Name + badges */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-          <div style={{ fontWeight: 800, fontSize: 17, color: '#f1f5f9' }}>{displayName}</div>
-          {isVerified && <VerifiedBadge variant="user" size="md" style={{ marginLeft: 2 }} />}
-          {/* NEW-P12: Lock icon for private accounts */}
-          {isPrivate && !isOwn && <span title="Private Account" style={{ fontSize: 14 }}>🔒</span>}
-          {isPrivate && isOwn && <span title="Private Account" style={{ fontSize: 12, background: 'rgba(255,255,255,0.1)', borderRadius: 6, padding: '1px 6px', color: '#94a3b8' }}>🔒 Private</span>}
-          {isPremium && <span style={{ background: 'linear-gradient(135deg,#f59e0b,#ef4444)', color: '#fff', borderRadius: 8, padding: '1px 8px', fontSize: 10, fontWeight: 800 }}>PREMIUM</span>}
-          {isCreator && <span style={{ background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff', borderRadius: 8, padding: '1px 8px', fontSize: 10, fontWeight: 800 }}>CREATOR</span>}
-        </div>
-        <div style={{ fontSize: 13, color: '#6366f1', marginBottom: 6 }}>@{handle}</div>
-        <div style={{ fontSize: 13, color: '#94a3b8', lineHeight: 1.6, marginBottom: 10 }}>{bio}</div>
 
         {/* Mutual friends */}
         {!isOwn && mutualCount > 0 && (
@@ -455,35 +516,35 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* Action buttons */}
-        {isOwn ? (
-          <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
-            <button onClick={() => navigate('/profile/edit')} style={{ flex: 1, padding: '10px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14, color: '#f1f5f9', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>✏️ Edit Profile</button>
-            <button onClick={() => navigate('/profile/insights')} style={{ flex: 1, padding: '10px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14, color: '#f1f5f9', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>📊 Insights</button>
-            <button onClick={() => setQrSheetOpen(true)} style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', color: '#f1f5f9', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>📤</button>
+        {/* Mobile Action buttons (desktop buttons are cleanly docked beside avatar above) */}
+        {platform.isMobile && (isOwn ? (
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            <button onClick={() => navigate('/profile/edit')} style={{ flex: 1, padding: '10px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>✏️ Edit</button>
+            <button onClick={() => navigate('/soapbox')} style={{ flex: 1, padding: '10px', background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 12, color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>📣 Soapbox</button>
+            <button onClick={() => navigate('/profile/insights')} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>📊</button>
           </div>
         ) : (
-          <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
-            {/* NEW-P11: Request to Follow for private accounts */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
             <button onClick={handleFollow} disabled={followLoading || followRequestLoading}
               style={{ flex: 1, padding: '10px',
                 background: isFollowing ? 'rgba(255,255,255,0.07)' : (isPrivate && followRequestSent) ? 'rgba(245,158,11,0.15)' : 'linear-gradient(135deg,#6366f1,#ec4899)',
                 border: (isFollowing || (isPrivate && followRequestSent)) ? '1px solid rgba(255,255,255,0.15)' : 'none',
-                borderRadius: 14, color: isFollowing ? '#94a3b8' : (isPrivate && followRequestSent) ? '#f59e0b' : 'white',
-                fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: (followLoading || followRequestLoading) ? 0.6 : 1 }}>
+                borderRadius: 12, color: isFollowing ? '#94a3b8' : (isPrivate && followRequestSent) ? '#f59e0b' : 'white',
+                fontSize: 13, fontWeight: 700, cursor: 'pointer', opacity: (followLoading || followRequestLoading) ? 0.6 : 1 }}>
               {followLoading || followRequestLoading ? '...'
                 : isFollowing ? '✓ Following'
                 : isPrivate && followRequestSent ? '⏳ Requested'
-                : isPrivate ? '🔒 Request to Follow'
+                : isPrivate ? '🔒 Request'
                 : '➕ Follow'}
             </button>
             <button onClick={() => navigate('/messages', { state: { matchId: paramUid, matchName: displayName } })}
-              style={{ flex: 1, padding: '10px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14, color: '#f1f5f9', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: '10px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
               💬 Message
             </button>
+            <button onClick={() => navigate(`/videocalls/new?with=${targetUid}`)} style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.35)', color: '#c7d2fe', fontSize: 16, cursor: 'pointer' }}>📹</button>
             <ThreeDotMenu targetUid={targetUid} targetName={displayName} onBlock={handleBlock} onReport={handleReport} />
           </div>
-        )}
+        ))}
       </div>
 
       {/* Private account content gate */}
@@ -502,11 +563,11 @@ export default function ProfilePage() {
         </div>
       ) : (
         <>
-          {/* Tabs */}
-          <div style={{ display: 'flex', borderTop: '1px solid rgba(255,255,255,0.08)', borderBottom: '1px solid rgba(255,255,255,0.08)', overflowX: 'auto' }}>
+          {/* Tabs — evenly spaced modern bar */}
+          <div style={{ display: 'flex', borderTop: '1px solid rgba(255,255,255,0.08)', borderBottom: '1px solid rgba(255,255,255,0.08)', overflowX: 'auto', position: 'sticky', top: 0, zIndex: 15, background: 'rgba(10,10,24,0.94)', backdropFilter: 'blur(16px)' }}>
             {TABS.map(tab => (
               <button key={tab} onClick={() => handleTabChange(tab)}
-                style={{ flex: '0 0 auto', padding: '12px 16px', background: 'none', border: 'none', color: activeTab === tab ? '#f1f5f9' : '#475569', fontSize: 13, fontWeight: activeTab === tab ? 700 : 500, cursor: 'pointer', borderBottom: activeTab === tab ? '2px solid #6366f1' : '2px solid transparent', transition: 'all 0.2s', whiteSpace: 'nowrap' }}>
+                style={{ flex: 1, minWidth: 82, padding: '13px 12px', background: 'none', border: 'none', color: activeTab === tab ? '#f8fafc' : '#64748b', fontSize: 13, fontWeight: activeTab === tab ? 800 : 600, cursor: 'pointer', borderBottom: activeTab === tab ? '2.5px solid #6366f1' : '2.5px solid transparent', transition: 'all 0.2s', whiteSpace: 'nowrap' }}>
                 {tab}
               </button>
             ))}
@@ -515,6 +576,8 @@ export default function ProfilePage() {
           {/* Tab content */}
           {tabLoading ? (
             <TabSkeleton rows={4} />
+          ) : activeTab === '📣 Soapbox' ? (
+            <ProfileSoapboxTab targetUid={targetUid} isOwn={isOwn} onCountChange={setSoapboxCount} />
           ) : activeTab === 'Posts' ? (
             !postsLoaded ? <TabSkeleton rows={3} /> : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 2 }}>
@@ -584,6 +647,7 @@ export default function ProfilePage() {
           ) : null}
         </>
       )}
+      </div>
     </div>
   );
 }
