@@ -35,7 +35,9 @@ export default function MediaHubPage() {
   const [format, setFormat] = useState('all'); // 'all' | 'articles' | 'videos' | 'saved'
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [desksData, setDesksData] = useState({ top: [], world: [], celebrity: [], sports: [], business: [], science: [] });
+  const [desksData, setDesksData] = useState({
+    top: [], politics: [], world: [], gaming: [], celebrity: [], sports: [], business: [], science: [],
+  });
   const [videos, setVideos] = useState([]);
   const [loadingNews, setLoadingNews] = useState(true);
   const [loadingVideos, setLoadingVideos] = useState(true);
@@ -109,7 +111,8 @@ export default function MediaHubPage() {
   };
 
   const handleShareToSoapbox = (item) => {
-    const tag = item.desk === 'sports' ? '#Sports' : item.desk === 'celebrity' ? '#Entertainment' : item.desk === 'world' ? '#WorldNews' : '#News';
+    const tagMap = { sports: '#Sports', celebrity: '#Entertainment', world: '#WorldNews', gaming: '#GamingNews', politics: '#Politics' };
+    const tag = tagMap[item.desk] || '#News';
     const prefill = `${item.title} — via ${item.source} ${tag}\n${item.url}`;
     setActiveArticle(null);
     setActiveVideo(null);
@@ -165,6 +168,12 @@ export default function MediaHubPage() {
               fontSize: '10.5px', fontWeight: 800, color: '#fca5a5', padding: '3px 9px', borderRadius: '999px',
               background: 'rgba(239,68,68,0.16)', border: '1px solid rgba(239,68,68,0.35)',
             }}>🔴 LIVE NEWS & VIDEO</span>
+            {isDesktop && (
+              <span style={{
+                fontSize: '10.5px', fontWeight: 700, color: '#6ee7b7', padding: '3px 9px', borderRadius: '999px',
+                background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.3)',
+              }}>✓ Real Newsrooms Only</span>
+            )}
           </div>
 
           <form onSubmit={handleSearchSubmit} style={{
@@ -173,7 +182,7 @@ export default function MediaHubPage() {
           }}>
             <span style={{ fontSize: '14px', color: '#64748b' }}>🔍</span>
             <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search world news, celebrity, sports, videos…" aria-label="Search news and videos"
+              placeholder="Search politics, gaming, world news, celebrity, sports, videos…" aria-label="Search news and videos"
               style={{ flex: 1, background: 'none', border: 'none', color: '#f8fafc', fontSize: '13.5px', outline: 'none' }} />
             {searchInput && (
               <button type="button" onClick={() => { setSearchInput(''); setSearchQuery(''); }}
