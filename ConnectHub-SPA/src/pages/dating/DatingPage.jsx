@@ -56,6 +56,9 @@ import React, {
   useState, useEffect, useRef, useMemo, useCallback
 } from 'react';
 import VerifiedBadge from '../../components/common/VerifiedBadge';
+import { useViewportPlatform } from '../../hooks/useScreenSizeMode';
+import DatingLeftSidebar from './DatingLeftSidebar';
+import DatingRightSidebar from './DatingRightSidebar';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, onSnapshot,
@@ -971,6 +974,7 @@ export default function DatingPage() {
 }
 
 function DatingPageInner({ navigate, showToast, userProfile, setDatingState, incMatches }) {
+  const platform = useViewportPlatform();
   // ── State (wired to live Firestore datingProfiles, dating_swipes, dating_matches) ──
   const myUid = userProfile?.uid;
   const [profiles, setProfiles] = useState([]);
@@ -1486,6 +1490,29 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
         Skip to profiles
       </a>
 
+      {/* ── Flagship 3-Column Desktop / Crisp Mobile Shell ── */}
+      <div style={{
+        maxWidth: platform.isDesktop ? 1460 : 520,
+        margin: '0 auto',
+        display: platform.isDesktop ? 'flex' : 'block',
+        gap: 28,
+        padding: platform.isDesktop ? '18px 28px 0' : 0,
+        alignItems: 'flex-start',
+        justifyContent: 'center',
+      }}>
+      {platform.isDesktop && (
+        <DatingLeftSidebar
+          matches={matches}
+          incomingLikes={incomingLikes}
+          isPremium={isPremiumUser}
+          onOpenPrefs={() => setPrefsOpen(true)}
+          boostSecsLeft={boostSecsLeft}
+          fmtTime={fmtTime}
+          onBoost={activateBoost}
+        />
+      )}
+      <div style={{ flex: 1, minWidth: 0, maxWidth: platform.isDesktop ? 560 : '100%', margin: '0 auto' }}>
+
       {/* ── Header ── */}
       <div style={{
         display:'flex', alignItems:'center', justifyContent:'space-between',
@@ -1597,13 +1624,13 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
         }} />
       </div>
 
-      {/* ── Card area ── */}
-      <div id="card-area" style={{ padding:'0 16px', marginBottom:16 }}>
-        <div style={{ position:'relative', height:480 }}>
+      {/* ── Card area — Golden-Ratio Portrait Deck (Tinder/Bumble/Hinge proportions) ── */}
+      <div id="card-area" style={{ padding: platform.isDesktop ? '0 12px' : '0 16px', marginBottom: 18, maxWidth: 460, margin: '0 auto 18px' }}>
+        <div style={{ position:'relative', height: platform.isDesktop ? 580 : 490 }}>
           {filterLoading ? (
             /* BUG-10 FIX: shimmer skeleton */
             <div style={{
-              position:'absolute', inset:0, borderRadius:24,
+              position:'absolute', inset:0, borderRadius:28,
               background:'linear-gradient(90deg,#1e1b4b 25%,#2d2a6e 50%,#1e1b4b 75%)',
               backgroundSize:'400px 100%',
               animation:'shimmer 1.2s ease-in-out infinite',
@@ -1611,19 +1638,32 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
           ) : !current ? (
             <div style={{
               position:'absolute', inset:0, display:'flex', flexDirection:'column',
-              alignItems:'center', justifyContent:'center', gap:12, borderRadius:24,
-              background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.07)',
+              alignItems:'center', justifyContent:'center', gap:14, borderRadius:28, padding:'32px 24px',
+              background:'radial-gradient(circle at 50% 20%, rgba(236,72,153,0.18), rgba(99,102,241,0.08) 45%, rgba(255,255,255,0.02) 100%)',
+              border:'1px solid rgba(255,255,255,0.10)', boxShadow:'0 20px 60px rgba(0,0,0,0.45)',
             }}>
-              <span style={{ fontSize:48 }}>🎉</span>
-              <div style={{ fontWeight:800, fontSize:18, color:'#f1f5f9' }}>You've seen everyone!</div>
-              <div style={{ fontSize:13, color:'#64748b', textAlign:'center', maxWidth:200 }}>
-                Check back later or adjust your filters to see more profiles.
+              <div style={{ width: 84, height: 84, borderRadius: '50%', background: 'linear-gradient(135deg,#ec4899,#6366f1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, boxShadow: '0 0 36px rgba(236,72,153,0.45)' }}>💕</div>
+              <div style={{ fontWeight:900, fontSize:22, color:'#f8fafc', textAlign:'center' }}>Discover Real Connections</div>
+              <div style={{ fontSize:14, color:'#94a3b8', textAlign:'center', maxWidth:280, lineHeight:1.55 }}>
+                You&apos;ve seen all active profiles in your area. Set up your profile or jump into Live Speed Dating!
               </div>
-              <button onClick={() => { setIdx(0); setActiveFilter('All'); }}
-                style={{ padding:'12px 24px', borderRadius:16, border:'none', cursor:'pointer',
-                  background:'linear-gradient(135deg,#6366f1,#8b5cf6)', color:'white', fontWeight:700, fontSize:14 }}>
-                🔄 Start Over
-              </button>
+              <div style={{ display:'flex', flexDirection:'column', gap:10, width:'100%', maxWidth:260, marginTop:6 }}>
+                <button onClick={() => navigate('/dating/profile/edit')}
+                  style={{ padding:'13px 20px', borderRadius:99, border:'none', cursor:'pointer',
+                    background:'linear-gradient(135deg,#6366f1,#ec4899)', color:'white', fontWeight:800, fontSize:14 }}>
+                  ✏️ Edit My Dating Profile
+                </button>
+                <button onClick={() => navigate('/dating/speed')}
+                  style={{ padding:'12px 20px', borderRadius:99, border:'1px solid rgba(236,72,153,0.45)', cursor:'pointer',
+                    background:'rgba(236,72,153,0.14)', color:'#f9a8d4', fontWeight:800, fontSize:14 }}>
+                  ⚡ Try Live Speed Dating
+                </button>
+                <button onClick={() => { setIdx(0); setActiveFilter('All'); }}
+                  style={{ padding:'10px 18px', borderRadius:99, border:'1px solid rgba(255,255,255,0.12)', cursor:'pointer',
+                    background:'rgba(255,255,255,0.05)', color:'#cbd5e1', fontWeight:700, fontSize:13 }}>
+                  🔄 Refresh Discovery
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -1648,7 +1688,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
                 role="button"
                 tabIndex={0}
                 aria-label={`${current.name}'s profile card. Drag right to like, left to pass. Press Enter to view full profile.`}
-                onKeyDown={e => { if (e.key==='Enter') setDetailOpen(true); if (e.key==='ArrowRight') handleLike(); if (e.key==='ArrowLeft') handlePass(); }}
+                onKeyDown={e => { if (e.key==='Enter') setDetailOpen(true); if (e.key==='ArrowRight') handleLike(); if (e.key==='ArrowLeft') handlePass(); if (e.key==='ArrowUp') handleSuperLike(); }}
                 onMouseDown={onCardDown}
                 onTouchStart={onCardDown}
                 style={{
@@ -1866,7 +1906,9 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
         </div>
       )}
 
-      {/* ── Matches row ── */}
+      {/* ── Mobile-only Matches row & CTA (Desktop has full Left/Right Sidebars) ── */}
+      {!platform.isDesktop && (
+      <>
       <div style={{ padding:'0 16px' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
           <span style={{ fontSize:15, fontWeight:800, color:'#f1f5f9' }}>💚 Your Lynks ({matches.length})</span>
@@ -1904,6 +1946,21 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
           <div style={{ fontSize:12, color:'#64748b', marginTop:2 }}>Complete your dating profile to appear in Discovery</div>
         </div>
         <span style={{ marginLeft:'auto', fontSize:18, color:'#6366f1' }}>→</span>
+      </div>
+      </>
+      )}
+      </div>
+      {platform.width >= 1320 && (
+        <DatingRightSidebar
+          current={current}
+          prefs={prefs}
+          swipesLeft={swipesLeft}
+          supersLeft={supersLeft}
+          isPremium={isPremiumUser}
+          onOpenPrefs={() => setPrefsOpen(true)}
+          onOpenDetail={() => setDetailOpen(true)}
+        />
+      )}
       </div>
 
       {/* ── Push notification prompt (MISSING-10) ── */}
