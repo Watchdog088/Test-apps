@@ -14,6 +14,7 @@ const NAV_WIDTH = 72; // px
 // ── Sidebar tabs — unix icon key maps to SVG in UnixIconBtn component
 const TABS = [
   { path: '/feed',        icon: 'home',        label: 'Home' },
+  { path: '/soapbox',     icon: 'soapbox',     label: 'Soapbox' },
   { path: '/dating',      icon: 'dating',      label: 'Dating' },
   { path: '/messages',    icon: 'messages',    label: 'Messages', badge: 'unreadMessages' },
   { path: '/marketplace', icon: 'marketplace', label: 'Shop' },
@@ -23,7 +24,7 @@ const TABS = [
   { path: '/menu',        icon: 'more',        label: 'More' },
 ];
 
-const PRIMARY_PATHS = ['/feed', '/dating', '/messages', '/marketplace', '/media', '/search', '/profile'];
+const PRIMARY_PATHS = ['/feed', '/soapbox', '/dating', '/messages', '/marketplace', '/media', '/search', '/profile'];
 
 export default function SideNav() {
   const navigate         = useNavigate();

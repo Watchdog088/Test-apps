@@ -977,6 +977,11 @@ export default function FeedPage() {
             {f}
           </button>
         ))}
+        <button onClick={()=>navigate('/soapbox')}
+          className="btn-filter-chip"
+          style={{ borderColor:'rgba(99,102,241,0.45)', color:'#a5b4fc', fontWeight:700 }}>
+          📣 Soapbox
+        </button>
       </div>
 
       {/* Personalization notice */}

@@ -1061,6 +1061,30 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ── Soapbox (classic micro-blogging with Public / Followers / Private visibility)
+    match /soapboxes/{boxId} {
+      allow read: if resource.data.get('visibility', 'public') == 'public'
+        || (isAuth() && resource.data.get('visibility', '') == 'followers')
+        || (isAuth() && (
+          resource.data.get('authorUid', '') == request.auth.uid ||
+          request.auth.uid in resource.data.get('allowedUids', [])
+        ))
+        || hasStaffRole('moderator');
+      allow create: if isAuth() && request.resource.data.get('authorUid', '') == request.auth.uid;
+      allow update: if isAuth() && (
+        resource.data.get('authorUid', '') == request.auth.uid ||
+        hasStaffRole('moderator') ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'lynks', 'lynkedBy', 'replyCount'])
+      );
+      allow delete: if isAuth() && (resource.data.get('authorUid', '') == request.auth.uid || hasStaffRole('moderator'));
+
+      match /replies/{replyId} {
+        allow read: if true;
+        allow create: if isAuth() && request.resource.data.get('authorUid', '') == request.auth.uid;
+        allow delete: if isAuth() && (resource.data.get('authorUid', '') == request.auth.uid || hasStaffRole('moderator'));
+      }
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // PREMIUM SUBSCRIPTIONS, 1-ON-1 VIDEO CALLS & LIVE SPEED DATING
     // ══════════════════════════════════════════════════════════════════════════

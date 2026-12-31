@@ -34,6 +34,7 @@ function LynkLogo() {
 
 const PAGE_TITLES = {
   '/feed':          null,          // uses logo instead
+  '/soapbox':       '📣 Soapbox',
   '/stories':       '📖 Stories',
   '/live':          '🔴 Live',
   '/groups':        '👥 Groups',
@@ -62,7 +63,7 @@ const PAGE_TITLES = {
 
 // Top-level routes that should NOT show a back button (they have bottom-nav tabs)
 const TOP_LEVEL_ROUTES = new Set([
-  '/feed','/','/stories','/live','/groups','/messages','/notifications',
+  '/feed','/','/soapbox','/stories','/live','/groups','/messages','/notifications',
   '/profile','/friends','/dating','/events','/gaming','/marketplace',
   '/media','/music','/videocalls','/arvr','/saved','/search','/settings',
   '/business','/creator','/help','/menu','/premium','/trending',

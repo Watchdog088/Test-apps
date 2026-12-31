@@ -106,6 +106,7 @@ const AdminTeamPage           = lazy(() => import('./pages/admin/AdminTeamPage')
 const AdminHRPage             = lazy(() => import('./pages/admin/AdminHRPage'));
 const AdminDevStudioPage      = lazy(() => import('./pages/admin/AdminDevStudioPage'));
 const ConnectHubPage          = lazy(() => import('./pages/connect/ConnectHubPage'));
+const SoapboxPage             = lazy(() => import('./pages/soapbox/SoapboxPage'));
 const AdminMarketingPage      = lazy(() => import('./pages/admin/AdminMarketingPage'));
 const AdminFinancePage        = lazy(() => import('./pages/admin/AdminFinancePage'));
 const AdminUsersPage          = lazy(() => import('./pages/admin/AdminExtraPages').then(m => ({ default: m.AdminUsersFirestorePage })));
@@ -482,10 +483,15 @@ export default function App() {
 
           {/* ── LIVE STREAMING GAP FIX: Auth route for phone auth (public) */}
           <Route path="/auth/phone" element={<PhoneAuthPage />} />
+          {/* ── SOAPBOX PUBLIC SHARE LINK — viewable even without login when visibility === 'public' */}
+          <Route path="/soapbox/public/:id" element={<SoapboxPage publicView />} />
+          <Route path="/soapbox/public"     element={<SoapboxPage publicView />} />
 
           {/* Protected app shell — pathless layout so sub-routes stay at /feed, /messages, etc. */}
           <Route element={<PrivateRoute><AppShell /></PrivateRoute>}>
             <Route path="feed"          element={<FeedPage />} />
+            <Route path="soapbox"       element={<SoapboxPage />} />
+            <Route path="soapbox/:id"   element={<SoapboxPage />} />
             <Route path="stories"           element={<StoriesPage />} />
             {/* SECTION-3: Story sub-pages */}
             <Route path="stories/create"    element={<StoryCreatePage />} />
