@@ -586,7 +586,7 @@ export default function FeedPage() {
   const navigate  = useNavigate();
   const location  = useLocation();
   const { user }  = useAuth();
-  const { followingIds, friendIds, showToast, feedPosts: storePosts, pendingPost, clearPendingPost } = useAppStore();
+  const { userProfile, followingIds, friendIds, showToast, feedPosts: storePosts, pendingPost, clearPendingPost } = useAppStore();
 
   const [posts, setPosts]               = useState([]);
   const [loading, setLoading]           = useState(true);
