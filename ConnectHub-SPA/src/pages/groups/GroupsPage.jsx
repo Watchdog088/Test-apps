@@ -89,7 +89,7 @@ export default function GroupsPage() {
 
   return (
     <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
-      <div style={{ maxWidth: 1060, margin: '0 auto' }}>
+      <div style={{ maxWidth: 1360, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ padding: '16px', borderBottom: '1px solid #1e293b', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, background: 'rgba(15,23,42,0.95)', backdropFilter: 'blur(20px)', zIndex: 10 }}>
         <span style={{ fontSize: 20, fontWeight: 700, color: '#f1f5f9' }}>Groups</span>

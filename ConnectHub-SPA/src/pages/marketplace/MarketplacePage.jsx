@@ -206,7 +206,7 @@ const S = {
                   border:'none',borderBottom:a?'2px solid #6366f1':'2px solid transparent',textAlign:'center'}),
   catChip: (a)=>({flex:'0 0 auto',padding:'6px 14px',borderRadius:'20px',fontSize:'12px',fontWeight:a?700:500,
                   background:a?'#6366f1':'#1e293b',color:a?'white':'#94a3b8',cursor:'pointer',border:'none'}),
-  grid2:   {display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(175px, 1fr))',gap:'14px',padding:'12px 16px',maxWidth:'1280px',margin:'0 auto'},
+  grid2:   {display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(200px, 1fr))',gap:'16px',padding:'14px 24px',maxWidth:'1480px',margin:'0 auto'},
   card:    {background:'#1e293b',borderRadius:'16px',overflow:'hidden',cursor:'pointer',border:'1px solid #334155'},
   cardImg: (c)=>({height:'110px',background:c,display:'flex',alignItems:'center',
                   justifyContent:'center',fontSize:'42px',position:'relative'}),

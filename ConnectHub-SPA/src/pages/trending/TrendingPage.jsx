@@ -67,7 +67,7 @@ export default function TrendingPage() {
 
   return (
     <div style={{ background:'#0a0a18', minHeight:'100vh', paddingBottom:'80px' }}>
-      <div style={{ maxWidth: 1020, margin: '0 auto' }}>
+      <div style={{ maxWidth: 1320, margin: '0 auto' }}>
 
       {/* Header */}
       <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>

@@ -216,8 +216,8 @@ export default function SoapboxPage({ publicView = false }) {
           <button onClick={() => navigate('/login')} style={{ background: '#0a0a18', color: '#fff', padding: '6px 14px', borderRadius: 99, fontWeight: 700, fontSize: 12 }}>Join LynkApp to Reply &amp; Lynk →</button>
         </div>
       )}
-      <div style={{ maxWidth: 960, margin: '0 auto', display: 'flex', gap: 20, padding: platform.isMobile ? '0' : '16px 16px 0' }}>
-        <div style={{ flex: 1, minWidth: 0, maxWidth: 640, borderLeft: platform.isMobile ? 'none' : '1px solid rgba(255,255,255,0.07)', borderRight: platform.isMobile ? 'none' : '1px solid rgba(255,255,255,0.07)', minHeight: 'calc(100dvh - 80px)' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', display: 'flex', gap: 28, padding: platform.isMobile ? '0' : '16px 28px 0' }}>
+        <div style={{ flex: 1, minWidth: 0, maxWidth: 900, borderLeft: platform.isMobile ? 'none' : '1px solid rgba(255,255,255,0.07)', borderRight: platform.isMobile ? 'none' : '1px solid rgba(255,255,255,0.07)', minHeight: 'calc(100dvh - 80px)' }}>
           <div style={{ position: 'sticky', top: 0, zIndex: 20, background: 'rgba(10,10,24,0.94)', backdropFilter: 'blur(18px)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ padding: '12px 16px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
@@ -289,7 +289,7 @@ export default function SoapboxPage({ publicView = false }) {
           )}
         </div>
         {platform.isDesktop && (
-          <aside style={{ width: 268, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <aside style={{ width: 340, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 16 }}>
               <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10 }}>🔥 Trending on Soapbox</div>
               {trendingTags.length === 0 ? (

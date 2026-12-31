@@ -953,15 +953,15 @@ export default function FeedPage() {
 
       {/* Desktop 2-Column Web Framing (Instagram/Twitter Web layout; single-column on mobile) */}
       <div style={{
-        maxWidth: platform.isDesktop ? 1080 : '100%',
+        maxWidth: platform.isDesktop ? 1380 : '100%',
         margin: '0 auto',
         display: platform.isDesktop ? 'flex' : 'block',
-        gap: 24,
-        padding: platform.isDesktop ? '12px 20px 0' : 0,
+        gap: 28,
+        padding: platform.isDesktop ? '14px 28px 0' : 0,
         alignItems: 'flex-start',
       }}>
       <div style={{
-        flex: 1, minWidth: 0, maxWidth: platform.isDesktop ? 680 : '100%',
+        flex: 1, minWidth: 0, maxWidth: platform.isDesktop ? 920 : '100%',
         borderLeft: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
         borderRight: platform.isDesktop ? '1px solid rgba(255,255,255,0.07)' : 'none',
         borderRadius: platform.isDesktop ? 18 : 0,

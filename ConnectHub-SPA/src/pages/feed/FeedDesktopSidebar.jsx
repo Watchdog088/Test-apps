@@ -50,7 +50,7 @@ export default function FeedDesktopSidebar() {
     finally { setPosting(false); }
   };
   return (
-    <aside style={{ width: 312, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16, position: 'sticky', top: 14, alignSelf: 'flex-start', paddingBottom: 40 }}>
+    <aside style={{ width: 360, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 18, position: 'sticky', top: 14, alignSelf: 'flex-start', paddingBottom: 40 }}>
       <form onSubmit={postQuick} style={{ ...card, borderColor: 'rgba(99,102,241,0.3)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <span style={{ fontWeight: 800, fontSize: 14, color: '#f1f5f9' }}>📣 Soapbox Square</span>

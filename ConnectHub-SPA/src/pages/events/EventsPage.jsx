@@ -77,7 +77,7 @@ export default function EventsPage() {
 
   return (
     <div style={{ background:'#0a0a18', minHeight:'100vh', paddingBottom:'100px' }}>
-      <div style={{ maxWidth: 1060, margin: '0 auto' }}>
+      <div style={{ maxWidth: 1360, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <span style={{ fontSize:'20px', fontWeight:700, color:'#f1f5f9' }}>📅 Events</span>

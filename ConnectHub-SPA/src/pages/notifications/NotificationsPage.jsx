@@ -187,7 +187,7 @@ export default function NotificationsPage() {
 
   return (
     <div style={{ ...s.page, background: '#0a0a18' }} onClick={() => settingsOpen && setSettingsOpen(false)}>
-      <div style={{ maxWidth: 780, margin: '0 auto', borderLeft: '1px solid rgba(255,255,255,0.06)', borderRight: '1px solid rgba(255,255,255,0.06)', minHeight: '100vh' }}>
+      <div style={{ maxWidth: 1040, margin: '0 auto', borderLeft: '1px solid rgba(255,255,255,0.06)', borderRight: '1px solid rgba(255,255,255,0.06)', minHeight: '100vh' }}>
       {/* Header */}
       <div style={s.header}>
         <div style={s.titleRow}>

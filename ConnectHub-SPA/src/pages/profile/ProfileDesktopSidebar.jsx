@@ -79,7 +79,7 @@ export default function ProfileDesktopSidebar({
 
   const isStaff = isOwn && isStaffMember(userProfile);
   return (
-    <aside style={{ width: 320, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16, position: 'sticky', top: 16, alignSelf: 'flex-start', paddingBottom: 40 }}>
+    <aside style={{ width: 360, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 18, position: 'sticky', top: 16, alignSelf: 'flex-start', paddingBottom: 40 }}>
       {isOwn ? (
         <form onSubmit={handleQuickPost} style={{ ...cardStyle, borderColor: 'rgba(99,102,241,0.28)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>

@@ -408,11 +408,11 @@ export default function ProfilePage() {
       {qrSheetOpen && <QRSheet handle={handle} uid={targetUid} onClose={() => setQrSheetOpen(false)} navigate={navigate} />}
 
       <div style={{
-        maxWidth: platform.isDesktop ? 1180 : 820,
+        maxWidth: platform.isDesktop ? 1440 : 860,
         margin: '0 auto',
         display: platform.isDesktop ? 'flex' : 'block',
-        gap: 22,
-        padding: platform.isDesktop ? '14px 20px 0' : 0,
+        gap: 26,
+        padding: platform.isDesktop ? '16px 28px 0' : 0,
         alignItems: 'flex-start',
       }}>
       <div style={{
@@ -423,7 +423,7 @@ export default function ProfilePage() {
         background: 'rgba(10,10,24,0.45)',
       }}>
         {/* Cover Banner — zIndex: 1 so Avatar (zIndex: 6) sits cleanly on top with ZERO clipping */}
-        <div style={{ height: platform.isMobile ? 164 : 210, background: 'linear-gradient(135deg,#1e1b4b 0%,#312e81 48%,#4c1d95 100%)', position: 'relative', zIndex: 1, overflow: 'hidden' }}>
+        <div style={{ height: platform.isMobile ? 168 : 240, background: 'linear-gradient(135deg,#1e1b4b 0%,#312e81 48%,#4c1d95 100%)', position: 'relative', zIndex: 1, overflow: 'hidden' }}>
           {profile?.coverUrl
             ? <img src={profile.coverUrl} alt="cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             : <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.45), transparent 55%), radial-gradient(circle at 82% 75%, rgba(236,72,153,0.38), transparent 50%)' }} />}
@@ -436,12 +436,12 @@ export default function ProfilePage() {
 
       {/* Avatar + Desktop Actions (zIndex: 5 fixes cut-off L / avatar over LynkApp CEO!) */}
       <div style={{ padding: platform.isMobile ? '0 16px' : '0 26px', position: 'relative', zIndex: 5 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14, marginTop: platform.isMobile ? -48 : -58, marginBottom: 14, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14, marginTop: platform.isMobile ? -48 : -62, marginBottom: 16, flexWrap: 'wrap' }}>
           <div onClick={() => isOwn ? (photoURL ? setPhotoViewerOpen(true) : navigate('/profile/edit')) : navigate(`/stories?uid=${targetUid}`)}
             style={{
-              width: platform.isMobile ? 96 : 114, height: platform.isMobile ? 96 : 114, borderRadius: '50%',
+              width: platform.isMobile ? 96 : 124, height: platform.isMobile ? 96 : 124, borderRadius: '50%',
               border: `4px solid ${pageBackground}`, overflow: 'hidden', background: 'linear-gradient(135deg,#6366f1,#ec4899)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: platform.isMobile ? 38 : 44, fontWeight: 900, color: '#fff', lineHeight: 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: platform.isMobile ? 38 : 48, fontWeight: 900, color: '#fff', lineHeight: 1,
               flexShrink: 0, cursor: 'pointer', position: 'relative', zIndex: 6,
               boxShadow: !isOwn ? '0 0 0 3px rgba(99,102,241,0.55), 0 10px 28px rgba(0,0,0,0.55)' : '0 10px 28px rgba(0,0,0,0.55)',
             }}>
