@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { addDoc, collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@fb/config';
 import useAppStore from '@store/useAppStore';
+import { isNativeIos } from '../../utils/platformBilling';
 
 const S = {
   page: { minHeight: '100dvh', background: '#0a0a18', color: '#f1f5f9', fontFamily: 'system-ui,sans-serif', paddingBottom: 80 },
@@ -34,7 +35,10 @@ export default function PremiumCheckoutPage() {
   const stripeRef = useRef(null);
   const cardRef = useRef(null);
 
+  const iosNative = isNativeIos();
+
   useEffect(() => {
+    if (iosNative) return;
     let alive = true;
     const pk = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
     if (!pk || !mountRef.current) return;
@@ -90,6 +94,30 @@ export default function PremiumCheckoutPage() {
     } catch (e) { setCardError(e?.message || 'Payment failed'); }
     finally { setPaying(false); }
   };
+
+  if (iosNative) {
+    return (
+      <div style={S.page}>
+        <div style={S.hdr}><button style={S.back} onClick={() => nav(-1)}>←</button><span style={S.title}>⭐ LynkApp Premium</span></div>
+        <div style={{ padding: 20, maxWidth: 520, margin: '0 auto' }}>
+          <div style={{ ...S.card, textAlign: 'center', padding: '28px 20px', background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(129,140,248,0.28)' }}>
+            <div style={{ fontSize: 52, marginBottom: 10 }}>⭐</div>
+            <h2 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, color: '#f8fafc' }}>LynkApp Pro Membership</h2>
+            <p style={{ color: '#94a3b8', fontSize: 14, lineHeight: 1.6, margin: '0 0 18px' }}>
+              Your LynkApp Pro membership status syncs automatically with your account. In-app App Store subscriptions via Apple StoreKit are arriving in an upcoming release.
+            </p>
+            <button onClick={() => nav('/premium')} style={{ ...S.btn, background: 'linear-gradient(135deg,#6366f1,#ec4899)' }}>
+              ← Back to Premium
+            </button>
+          </div>
+          <div style={S.card}>
+            <div style={{ fontWeight: 700, marginBottom: 10 }}>✨ Included in LynkApp Pro</div>
+            {BENEFITS.map(b => <div key={b} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}><span style={{ color: '#10b981', fontWeight: 700 }}>✓</span><span style={{ fontSize: 14, color: '#cbd5e1' }}>{b}</span></div>)}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={S.page}>

@@ -5,6 +5,7 @@ import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp
 import { db } from '../../firebase/config';
 import { useAuth } from '@hooks/useAuth';
 import useAppStore from '@store/useAppStore';
+import { isNativeIos } from '../../utils/platformBilling';
 
 const PREMIUM_FEATURES = [
   { icon: '☁️', label: 'Cloud Backup', desc: 'Expanded cloud storage for media' },
@@ -117,12 +118,14 @@ export default function PremiumPage() {
         <div style={{ fontSize:'48px', marginBottom:'8px' }}>✨</div>
         <div style={{ fontWeight:900, color:'white', fontSize:'24px' }}>LynkApp Pro</div>
         <div style={{ color:'rgba(255,255,255,0.9)', fontSize:'14px', marginTop:'4px' }}>
-          {loading ? 'Checking plan...' : isPremium ? `Active Plan: ${planName}` : 'Current Plan: Free · Upgrade for Pro tools'}
+          {loading ? 'Checking plan...' : isPremium ? `Active Plan: ${planName}` : isNativeIos() ? 'Current Plan: Free · Membership syncs with your account' : 'Current Plan: Free · Upgrade for Pro tools'}
         </div>
         <div style={{ marginTop:'20px', display:'flex', gap:'12px', justifyContent:'center', flexWrap:'wrap' }}>
-          <button onClick={() => navigate(isPremium ? '/premium/manage' : '/premium/checkout')} style={{ background:'white', color:'#6366f1', border:'none', borderRadius:'20px', padding:'12px 28px', fontWeight:800, fontSize:'15px', cursor:'pointer' }}>
-            {isPremium ? '⚙️ Manage Plan' : '⬆️ Upgrade Now'}
-          </button>
+          {(!isNativeIos() || isPremium) && (
+            <button onClick={() => navigate(isPremium ? '/premium/manage' : '/premium/checkout')} style={{ background:'white', color:'#6366f1', border:'none', borderRadius:'20px', padding:'12px 28px', fontWeight:800, fontSize:'15px', cursor:'pointer' }}>
+              {isPremium ? '⚙️ Manage Plan' : '⬆️ Upgrade Now'}
+            </button>
+          )}
           <button onClick={handleShare} style={{ background:'rgba(255,255,255,0.2)', color:'white', border:'1px solid rgba(255,255,255,0.4)', borderRadius:'20px', padding:'12px 20px', fontWeight:600, fontSize:'14px', cursor:'pointer' }}>
             📤 Share
           </button>

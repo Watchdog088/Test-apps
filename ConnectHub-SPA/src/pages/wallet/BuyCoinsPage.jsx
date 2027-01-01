@@ -232,6 +232,7 @@ export default function BuyCoinsPage() {
   };
 
   const isNative = platform === 'android' || platform === 'ios';
+  const iosStoreKitPending = platform === 'ios' && iapProducts.length === 0;
 
   return (
     <div style={s.page}>
@@ -240,7 +241,7 @@ export default function BuyCoinsPage() {
       <div style={s.header}>
         <button style={s.back} onClick={() => navigate(-1)}>←</button>
         <h1 style={s.title}>
-          🪙 Buy Coins
+          🪙 {iosStoreKitPending ? 'Coin Balance' : 'Buy Coins'}
           {isNative && (
             <span style={s.badge}>
               {platform === 'android' ? '🤖 Google Play' : '🍎 App Store'}
@@ -254,6 +255,19 @@ export default function BuyCoinsPage() {
         <div style={s.balLbl}>Current Coin Balance</div>
       </div>
 
+      {iosStoreKitPending ? (
+        <div style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(129,140,248,0.28)', borderRadius: '18px', padding: '24px 20px', textAlign: 'center' }}>
+          <div style={{ fontSize: '40px', marginBottom: '10px' }}>🪙</div>
+          <div style={{ fontSize: '17px', fontWeight: 800, color: '#f8fafc', marginBottom: '8px' }}>Account Coins Sync Automatically</div>
+          <p style={{ margin: '0 0 18px', fontSize: '13.5px', lineHeight: 1.6, color: '#94a3b8' }}>
+            Your coin balance syncs automatically with your LynkApp account. App Store coin packages will appear here once StoreKit in-app purchases are activated.
+          </p>
+          <button onClick={() => navigate(-1)} style={{ ...s.btn, background: 'linear-gradient(135deg,#6366f1,#ec4899)' }}>
+            ← Back to Wallet
+          </button>
+        </div>
+      ) : (
+      <>
       <div style={s.grid}>
         {COIN_PACKAGES.map(pkg => (
           <div key={pkg.id} style={s.card(selected?.id === pkg.id)} onClick={() => setSelected(pkg)}>
@@ -293,6 +307,8 @@ export default function BuyCoinsPage() {
             : 'Payments processed securely by Stripe.'
         }
       </p>
+      </>
+      )}
     </div>
   );
 }

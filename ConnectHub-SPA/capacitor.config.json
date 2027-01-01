@@ -2,7 +2,6 @@
   "appId": "com.lynkapp.app",
   "appName": "LynkApp",
   "webDir": "dist",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https",
     "cleartext": false,
