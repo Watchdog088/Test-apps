@@ -57,13 +57,16 @@ export default function MediaHubPage() {
     showToast?.(nextCode === 'AUTO' ? '📍 Auto-detecting your region…' : `${preset?.flag || '🌍'} Switched to ${preset?.label || nextCode}`);
   };
 
-  const loadArticles = useCallback(async (force = false, reg = regionInfo) => {
-    setLoadingNews(true);
+  const [lastUpdated, setLastUpdated] = useState(null);
+
+  const loadArticles = useCallback(async (force = false, reg = regionInfo, silent = false) => {
+    if (!silent) setLoadingNews(true);
     try {
       const data = await fetchAllNewsDesks(force, reg);
       setDesksData(data);
+      setLastUpdated(data?.fetchedAt ? new Date(data.fetchedAt) : new Date());
     } finally {
-      setLoadingNews(false);
+      if (!silent) setLoadingNews(false);
     }
   }, [regionInfo]);
 
@@ -77,8 +80,19 @@ export default function MediaHubPage() {
     }
   }, [regionInfo]);
 
-  useEffect(() => { if (regionInfo) loadArticles(false, regionInfo); }, [regionInfo, loadArticles]);
+  useEffect(() => { if (regionInfo) loadArticles(false, regionInfo, false); }, [regionInfo, loadArticles]);
   useEffect(() => { if (regionInfo) loadVideos(desk, searchQuery, false, regionInfo); setVisibleArticles(12); }, [desk, searchQuery, regionInfo, loadVideos]);
+
+  // Quiet $0 background refresh for news articles every 15 min (only when tab is visible; YouTube stays cached)
+  useEffect(() => {
+    if (!regionInfo) return undefined;
+    const id = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadArticles(true, regionInfo, true);
+      }
+    }, 15 * 60 * 1000);
+    return () => clearInterval(id);
+  }, [regionInfo, loadArticles]);
 
   const savedIds = useMemo(() => new Set(savedItems.map((i) => i.id)), [savedItems]);
   const activeDeskMeta = NEWS_DESKS.find((d) => d.id === desk) || NEWS_DESKS[0];
@@ -183,7 +197,7 @@ export default function MediaHubPage() {
               <span style={{
                 fontSize: '10.5px', fontWeight: 700, color: '#6ee7b7', padding: '3px 9px', borderRadius: '999px',
                 background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.3)',
-              }}>✓ Real Newsrooms Only</span>
+              }}>✓ Real Newsrooms{lastUpdated ? ` · Updated ${lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}</span>
             )}
           </div>
 
