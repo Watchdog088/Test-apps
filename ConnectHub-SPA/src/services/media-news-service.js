@@ -146,12 +146,12 @@ const interleave = (groups) => {
 export async function fetchAllNewsDesks(forceRefresh = false, region = null) {
   const newsKey = region?.newsKey || 'US';
   const regionLabel = region?.countryName || 'Local';
-  const key = `lynk_media_news_v6_${newsKey}`;
+  const key = `lynk_media_news_v7_${newsKey}`;
   if (!forceRefresh) { const c = readCache(key); if (c) return c; }
 
   const localSources = REGIONAL_NEWSROOMS[newsKey] || [];
 
-  const [okRes, espnGroups, newsGroups, localGroups, polGroups, gameGroups, fitGroups, celebGroups] = await Promise.all([
+  const [okRes, espnGroups, newsGroups, localGroups, saWorldGroups, polGroups, gameGroups, fitGroups, celebGroups] = await Promise.all([
     fetch(OKSURF_URL).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     Promise.all(ESPN_URLS.map((e) =>
       fetch(e.url).then((r) => (r.ok ? r.json() : {}))
@@ -159,6 +159,7 @@ export async function fetchAllNewsDesks(forceRefresh = false, region = null) {
     )),
     fetchWpGroup(WP_BLACK_NEWS, 'top', 'News'),
     localSources.length ? fetchWpGroup(localSources, 'local', `${regionLabel} News`) : Promise.resolve([]),
+    fetchWpGroup(REGIONAL_NEWSROOMS.SA.slice(0, 3), 'world', 'South America'),
     fetchWpGroup(WP_POLITICS, 'politics', 'Politics'),
     fetchWpGroup(WP_GAMING, 'gaming', 'Gaming News'),
     fetchWpGroup(WP_FITNESS, 'fitness', 'Fitness'),
@@ -185,7 +186,7 @@ export async function fetchAllNewsDesks(forceRefresh = false, region = null) {
 
   // Strict 1-for-1 round-robin interleaving across all newsrooms in every desk
   const politics = dedupe(interleave([...polGroups, grioNewsOne]));
-  const world = dedupe(interleave([wld, us, communityWorld]));
+  const world = dedupe(interleave([wld, ...saWorldGroups, us, communityWorld]));
   const gaming = dedupe(interleave(gameGroups));
   const fitness = dedupe(interleave(fitGroups));
   const celebrity = dedupe(interleave([...celebGroups, mapOk(okRes.Entertainment, 'celebrity', 'Celebrity & Pop', 16)]));

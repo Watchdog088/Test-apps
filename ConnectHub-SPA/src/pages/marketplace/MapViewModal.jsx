@@ -12,6 +12,8 @@ const CITY_COORDS = {
   london: [51.507, -0.128], toronto: [43.653, -79.383], lagos: [6.524, 3.379],
   accra: [5.603, -0.187], johannesburg: [-26.204, 28.047], kingston: [18.018, -76.809],
   sydney: [-33.868, 151.209], paris: [48.857, 2.352], berlin: [52.520, 13.405],
+  'sao paulo': [-23.550, -46.633], rio: [-22.907, -43.173], 'buenos aires': [-34.603, -58.381],
+  bogota: [4.711, -74.072], lima: [-12.046, -77.043], santiago: [-33.449, -70.669],
 };
 
 function resolveCoords(item, idx) {
