@@ -6,12 +6,8 @@ const GLASS = {
   border: '1px solid rgba(148, 163, 184, 0.14)', borderRadius: '18px', padding: '14px',
 };
 
-const STUDIOS = [
-  { icon: '🔴', label: 'Live Streams', sub: 'Watch live broadcasts or go live now', path: '/live' },
-];
-
 export default function MediaCenterSidebar({
-  desk, setDesk, format, setFormat, savedCount, countsByDesk, onNavigate,
+  desk, setDesk, format, setFormat, savedCount, countsByDesk,
 }) {
   return (
     <aside aria-label="Media Center desks" style={{
@@ -80,31 +76,6 @@ export default function MediaCenterSidebar({
             );
           })}
         </div>
-      </div>
-
-      {/* LynkApp Studios — Live Streams */}
-      <div style={GLASS}>
-        <div style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.07em', color: '#94a3b8', marginBottom: '10px' }}>
-          LYNKAPP STUDIOS
-        </div>
-        {STUDIOS.map((s) => (
-          <button key={s.path} onClick={() => onNavigate(s.path)} style={{
-            width: '100%', padding: '12px', borderRadius: '14px', cursor: 'pointer', textAlign: 'left',
-            display: 'flex', alignItems: 'center', gap: '11px',
-            background: 'linear-gradient(135deg, rgba(239,68,68,0.18), rgba(236,72,153,0.14))',
-            border: '1px solid rgba(239,68,68,0.38)', color: '#f8fafc',
-          }}>
-            <span style={{
-              width: '36px', height: '36px', borderRadius: '11px', flexShrink: 0, fontSize: '18px',
-              background: 'rgba(239,68,68,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>{s.icon}</span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '13px', fontWeight: 800 }}>{s.label}</div>
-              <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>{s.sub}</div>
-            </div>
-            <span style={{ color: '#fca5a5', fontSize: '16px', fontWeight: 700 }}>→</span>
-          </button>
-        ))}
       </div>
     </aside>
   );

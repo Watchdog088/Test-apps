@@ -36,7 +36,7 @@ const PAGE_TITLES = {
   '/feed':          null,          // uses logo instead
   '/soapbox':       '📣 Soapbox',
   '/stories':       '📖 Stories',
-  '/live':          '🔴 Live',
+  '/live':          '🔴 LynkApp Studios',
   '/groups':        '👥 Groups',
   '/messages':      '💬 Messages',
   '/notifications': '🔔 Notifications',

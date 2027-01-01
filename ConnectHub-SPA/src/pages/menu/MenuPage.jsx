@@ -38,11 +38,12 @@ const SECTIONS = [
   {
     label: 'ENTERTAINMENT',
     items: [
-      { icon: '🎵', label: 'Music Player',   path: '/music',      desc: 'Stream your playlist' },
-      { icon: '🎮', label: 'Gaming Hub',     path: '/gaming',     desc: 'Play & compete' },
-      { icon: '🎬', label: 'Media Center',   path: '/media',      desc: 'World, politics, gaming, sports & videos' },
-      { icon: '📹', label: 'Video Calls',    path: '/videocalls', desc: 'Face-to-face calls' },
-      { icon: '🌐', label: 'AR / VR',        path: '/arvr',       desc: 'Augmented reality camera' },
+      { icon: '🔴', label: 'LynkApp Studios', path: '/live',       desc: 'Live streams, clips & creator broadcasts' },
+      { icon: '🎬', label: 'Media Center',    path: '/media',      desc: 'World, politics, gaming, sports & videos' },
+      { icon: '🎵', label: 'Music Player',    path: '/music',      desc: 'Stream your playlist' },
+      { icon: '🎮', label: 'Gaming Hub',      path: '/gaming',     desc: 'Play & compete' },
+      { icon: '📹', label: 'Video Calls',     path: '/videocalls', desc: 'Face-to-face calls' },
+      { icon: '🌐', label: 'AR / VR',         path: '/arvr',       desc: 'Augmented reality camera' },
     ],
   },
   {

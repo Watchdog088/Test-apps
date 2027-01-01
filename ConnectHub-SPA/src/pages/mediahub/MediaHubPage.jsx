@@ -12,10 +12,6 @@ import MediaNewsCard from './MediaNewsCard';
 import MediaVideoPlayerModal from './MediaVideoPlayerModal';
 import MediaArticleModal from './MediaArticleModal';
 
-const MOBILE_STUDIOS = [
-  { icon: '🔴', label: 'Live Streams', sub: 'Watch live broadcasts or go live now', path: '/live' },
-];
-
 export default function MediaHubPage() {
   const navigate = useNavigate();
   const showToast = useAppStore((s) => s.showToast);
@@ -214,7 +210,7 @@ export default function MediaHubPage() {
         {isDesktop && (
           <MediaCenterSidebar
             desk={desk} setDesk={setDesk} format={format} setFormat={setFormat}
-            savedCount={savedItems.length} countsByDesk={countsByDesk} onNavigate={(p) => navigate(p)}
+            savedCount={savedItems.length} countsByDesk={countsByDesk}
           />
         )}
 
@@ -371,27 +367,6 @@ export default function MediaHubPage() {
                 </section>
               )}
             </>
-          )}
-
-          {!isDesktop && (
-            <div style={{ marginTop: '10px', padding: '14px', borderRadius: '18px', background: 'rgba(15,23,42,0.78)', border: '1px solid rgba(148,163,184,0.14)' }}>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#94a3b8', letterSpacing: '0.06em', marginBottom: '10px' }}>LYNKAPP STUDIOS</div>
-              {MOBILE_STUDIOS.map((s) => (
-                <button key={s.path} onClick={() => navigate(s.path)} style={{
-                  width: '100%', padding: '12px 14px', borderRadius: '14px', cursor: 'pointer', textAlign: 'left',
-                  display: 'flex', alignItems: 'center', gap: '12px',
-                  background: 'linear-gradient(135deg, rgba(239,68,68,0.18), rgba(236,72,153,0.14))',
-                  border: '1px solid rgba(239,68,68,0.38)', color: '#f8fafc',
-                }}>
-                  <span style={{ fontSize: '22px' }}>{s.icon}</span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '13.5px', fontWeight: 800 }}>{s.label}</div>
-                    <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>{s.sub}</div>
-                  </div>
-                  <span style={{ color: '#fca5a5', fontSize: '16px', fontWeight: 700 }}>→</span>
-                </button>
-              ))}
-            </div>
           )}
         </div>
       </div>

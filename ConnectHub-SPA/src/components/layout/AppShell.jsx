@@ -169,11 +169,12 @@ const DRAWER_SECTIONS = [
   {
     label: 'ENTERTAINMENT',
     items: [
-      { icon:'🎵', label:'Music Player', path:'/music' },
-      { icon:'🎮', label:'Gaming Hub',   path:'/gaming' },
-      { icon:'🎬', label:'Media Hub',    path:'/media' },
-      { icon:'📹', label:'Video Calls',  path:'/videocalls' },
-      { icon:'🌐', label:'AR / VR',      path:'/arvr' },
+      { icon:'🔴', label:'LynkApp Studios', path:'/live' },
+      { icon:'🎬', label:'Media Center',    path:'/media' },
+      { icon:'🎵', label:'Music Player',    path:'/music' },
+      { icon:'🎮', label:'Gaming Hub',      path:'/gaming' },
+      { icon:'📹', label:'Video Calls',     path:'/videocalls' },
+      { icon:'🌐', label:'AR / VR',         path:'/arvr' },
     ],
   },
   {

@@ -18,13 +18,14 @@ const TABS = [
   { path: '/dating',      icon: 'dating',      label: 'Dating' },
   { path: '/messages',    icon: 'messages',    label: 'Messages', badge: 'unreadMessages' },
   { path: '/marketplace', icon: 'marketplace', label: 'Shop' },
-  { path: '/media',       icon: 'media',       label: 'Media Hub' },
+  { path: '/media',       icon: 'media',       label: 'Media Center' },
+  { path: '/live',        icon: 'live',        label: 'LynkApp Studios' },
   { path: '/search',      icon: 'search',      label: 'Search' },
   { path: '/profile',     icon: 'profile',     label: 'Profile' },
   { path: '/menu',        icon: 'more',        label: 'More' },
 ];
 
-const PRIMARY_PATHS = ['/feed', '/soapbox', '/dating', '/messages', '/marketplace', '/media', '/search', '/profile'];
+const PRIMARY_PATHS = ['/feed', '/soapbox', '/dating', '/messages', '/marketplace', '/media', '/live', '/search', '/profile'];
 
 export default function SideNav() {
   const navigate         = useNavigate();
