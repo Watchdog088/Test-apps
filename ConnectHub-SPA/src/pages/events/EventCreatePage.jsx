@@ -4,10 +4,11 @@
 //   • NOW WRITES TO FIRESTORE on submit (was previously just navigating away)
 //   • Navigates to new event detail page on success
 
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import { createEvent } from '@services/events-firestore-service';
+import { resolveUserRegion } from '../../services/local-discovery-service';
 
 const S = {
   page:  { minHeight: '100dvh', background: '#0a0a18', color: '#f1f5f9', fontFamily: 'system-ui,sans-serif', paddingBottom: 80 },
@@ -27,13 +28,19 @@ const PRICES      = ['Free', '$5', '$10', '$15', '$20', '$25', '$50', 'Custom'];
 
 export default function EventCreatePage() {
   const navigate   = useNavigate();
+  const location   = useLocation();
   const showToast  = useAppStore(s => s.showToast);
   const [step, setStep]       = useState(1);
   const [saving, setSaving]   = useState(false);
+  const [regionInfo, setRegionInfo] = useState(null);
   const [form, setForm]       = useState({
     title: '', type: 'In-Person', category: '', date: '', time: '',
-    location: '', desc: '', price: 'Free', customPrice: '', maxAttendees: '50', tags: '',
+    location: location.state?.prefillLocation || '', desc: '', price: 'Free', customPrice: '', maxAttendees: '50', tags: '',
   });
+
+  useEffect(() => {
+    resolveUserRegion().then(setRegionInfo).catch(() => {});
+  }, []);
 
   function update(key, value) {
     setForm(prev => ({ ...prev, [key]: value }));
@@ -53,6 +60,11 @@ export default function EventCreatePage() {
         ...form,
         price,
         tags,
+        city: regionInfo?.city || '',
+        country: regionInfo?.countryName || '',
+        countryCode: regionInfo?.code || '',
+        lat: location.state?.prefillLat ?? regionInfo?.lat ?? null,
+        lng: location.state?.prefillLng ?? regionInfo?.lng ?? null,
         maxAttendees: Number(form.maxAttendees) || 50,
       });
 

@@ -6,6 +6,9 @@ import {
   NEWS_DESKS, fetchAllNewsDesks, fetchNewsVideos,
   loadSavedMedia, persistSavedMedia,
 } from '../../services/media-news-service';
+import {
+  REGION_PRESETS, resolveUserRegion, getSavedRegionCode, setSavedRegionCode,
+} from '../../services/local-discovery-service';
 import MediaCenterSidebar from './MediaCenterSidebar';
 import MediaHeroLeadCard from './MediaHeroLeadCard';
 import MediaNewsCard from './MediaNewsCard';
@@ -26,10 +29,12 @@ export default function MediaHubPage() {
 
   const [desk, setDesk] = useState('top');
   const [format, setFormat] = useState('all'); // 'all' | 'articles' | 'videos' | 'saved'
+  const [regionCode, setRegionCode] = useState(getSavedRegionCode);
+  const [regionInfo, setRegionInfo] = useState(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [desksData, setDesksData] = useState({
-    top: [], politics: [], world: [], gaming: [], fitness: [], celebrity: [], sports: [], business: [], science: [],
+    top: [], local: [], politics: [], world: [], gaming: [], fitness: [], celebrity: [], sports: [], business: [], science: [],
   });
   const [videos, setVideos] = useState([]);
   const [loadingNews, setLoadingNews] = useState(true);
@@ -39,28 +44,41 @@ export default function MediaHubPage() {
   const [activeArticle, setActiveArticle] = useState(null);
   const [visibleArticles, setVisibleArticles] = useState(12);
 
-  const loadArticles = useCallback(async (force = false) => {
+  useEffect(() => {
+    let active = true;
+    resolveUserRegion().then((info) => { if (active) setRegionInfo(info); });
+    return () => { active = false; };
+  }, [regionCode]);
+
+  const handleRegionChange = (nextCode) => {
+    setSavedRegionCode(nextCode);
+    setRegionCode(nextCode);
+    const preset = REGION_PRESETS.find((r) => r.code === nextCode);
+    showToast?.(nextCode === 'AUTO' ? '📍 Auto-detecting your region…' : `${preset?.flag || '🌍'} Switched to ${preset?.label || nextCode}`);
+  };
+
+  const loadArticles = useCallback(async (force = false, reg = regionInfo) => {
     setLoadingNews(true);
     try {
-      const data = await fetchAllNewsDesks(force);
+      const data = await fetchAllNewsDesks(force, reg);
       setDesksData(data);
     } finally {
       setLoadingNews(false);
     }
-  }, []);
+  }, [regionInfo]);
 
-  const loadVideos = useCallback(async (deskId, q = '', force = false) => {
+  const loadVideos = useCallback(async (deskId, q = '', force = false, reg = regionInfo) => {
     setLoadingVideos(true);
     try {
-      const vids = await fetchNewsVideos(deskId, q, force);
+      const vids = await fetchNewsVideos(deskId, q, force, reg);
       setVideos(vids);
     } finally {
       setLoadingVideos(false);
     }
-  }, []);
+  }, [regionInfo]);
 
-  useEffect(() => { loadArticles(false); }, [loadArticles]);
-  useEffect(() => { loadVideos(desk, searchQuery, false); setVisibleArticles(12); }, [desk, searchQuery, loadVideos]);
+  useEffect(() => { if (regionInfo) loadArticles(false, regionInfo); }, [regionInfo, loadArticles]);
+  useEffect(() => { if (regionInfo) loadVideos(desk, searchQuery, false, regionInfo); setVisibleArticles(12); }, [desk, searchQuery, regionInfo, loadVideos]);
 
   const savedIds = useMemo(() => new Set(savedItems.map((i) => i.id)), [savedItems]);
   const activeDeskMeta = NEWS_DESKS.find((d) => d.id === desk) || NEWS_DESKS[0];
@@ -117,8 +135,8 @@ export default function MediaHubPage() {
   };
 
   const handleRefresh = () => {
-    loadArticles(true);
-    loadVideos(desk, searchQuery, true);
+    loadArticles(true, regionInfo);
+    loadVideos(desk, searchQuery, true, regionInfo);
     showToast?.('🔄 Refreshing live news & videos…');
   };
 
@@ -187,7 +205,24 @@ export default function MediaHubPage() {
             }}>Go</button>
           </form>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <select
+              aria-label="Select news country or region"
+              value={regionCode}
+              onChange={(e) => handleRegionChange(e.target.value)}
+              style={{
+                height: '38px', padding: '0 10px', borderRadius: '11px', cursor: 'pointer', fontWeight: 700, fontSize: '12px',
+                background: 'rgba(20,184,166,0.16)', border: '1px solid rgba(20,184,166,0.4)', color: '#99f6e4', outline: 'none',
+              }}
+            >
+              {REGION_PRESETS.map((r) => (
+                <option key={r.code} value={r.code} style={{ background: '#0f172a', color: '#f8fafc' }}>
+                  {r.code === 'AUTO' && regionInfo
+                    ? `📍 Auto (${regionInfo.city ? `${regionInfo.city}, ` : ''}${regionInfo.code})`
+                    : `${r.flag} ${r.label}`}
+                </option>
+              ))}
+            </select>
             <button onClick={handleRefresh} title="Refresh news & videos" style={{
               height: '38px', padding: '0 12px', borderRadius: '11px', cursor: 'pointer', fontWeight: 700, fontSize: '12px',
               background: 'rgba(30,41,59,0.75)', border: '1px solid rgba(148,163,184,0.18)', color: '#e2e8f0',
@@ -210,7 +245,7 @@ export default function MediaHubPage() {
         {isDesktop && (
           <MediaCenterSidebar
             desk={desk} setDesk={setDesk} format={format} setFormat={setFormat}
-            savedCount={savedItems.length} countsByDesk={countsByDesk}
+            savedCount={savedItems.length} countsByDesk={countsByDesk} regionInfo={regionInfo}
           />
         )}
 

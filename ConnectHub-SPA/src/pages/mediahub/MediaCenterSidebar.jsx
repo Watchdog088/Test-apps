@@ -7,7 +7,7 @@ const GLASS = {
 };
 
 export default function MediaCenterSidebar({
-  desk, setDesk, format, setFormat, savedCount, countsByDesk,
+  desk, setDesk, format, setFormat, savedCount, countsByDesk, regionInfo,
 }) {
   return (
     <aside aria-label="Media Center desks" style={{
@@ -39,7 +39,7 @@ export default function MediaCenterSidebar({
                     background: active ? d.color : 'rgba(30,41,59,0.85)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>{d.icon}</span>
-                  <span>{d.label}</span>
+                  <span>{d.id === 'local' && regionInfo?.countryName ? `${regionInfo.flag || '📍'} ${regionInfo.countryName}` : d.label}</span>
                 </span>
                 {cnt > 0 && (
                   <span style={{ fontSize: '11px', fontWeight: 700, color: active ? '#f8fafc' : '#64748b' }}>{cnt}</span>

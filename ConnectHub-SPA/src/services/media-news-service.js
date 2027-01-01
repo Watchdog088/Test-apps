@@ -3,6 +3,8 @@
  * Verified HTTPS + CORS sources: ok.surf CORS News Feed, ESPN Public Sports API, YouTube Data API v3.
  */
 
+import { REGIONAL_NEWSROOMS } from './local-discovery-service';
+
 const OKSURF_URL = 'https://ok.surf/api/v1/cors/news-feed';
 const ESPN_URLS = [
   { league: 'NFL', url: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=8' },
@@ -55,6 +57,7 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export const NEWS_DESKS = [
   { id: 'top',       label: 'News',           icon: '📰', color: '#ec4899', ytQuery: 'theGrio PBS NewsHour MSNBC breaking news today' },
+  { id: 'local',     label: 'Local News',     icon: '📍', color: '#14b8a6', ytQuery: 'local breaking news today' },
   { id: 'politics',  label: 'Politics',       icon: '🏛️', color: '#3b82f6', ytQuery: 'PBS NewsHour MSNBC Democracy Now political news today' },
   { id: 'world',     label: 'World News',     icon: '🌍', color: '#06b6d4', ytQuery: 'BBC News PBS NewsHour world news international report today' },
   { id: 'gaming',    label: 'Gaming News',    icon: '🎮', color: '#8b5cf6', ytQuery: 'IGN GameSpot gaming news trailers PlayStation Xbox Nintendo today' },
@@ -140,17 +143,22 @@ const interleave = (groups) => {
   return out;
 };
 
-export async function fetchAllNewsDesks(forceRefresh = false) {
-  const key = 'lynk_media_news_v5';
+export async function fetchAllNewsDesks(forceRefresh = false, region = null) {
+  const newsKey = region?.newsKey || 'US';
+  const regionLabel = region?.countryName || 'Local';
+  const key = `lynk_media_news_v6_${newsKey}`;
   if (!forceRefresh) { const c = readCache(key); if (c) return c; }
 
-  const [okRes, espnGroups, newsGroups, polGroups, gameGroups, fitGroups, celebGroups] = await Promise.all([
+  const localSources = REGIONAL_NEWSROOMS[newsKey] || [];
+
+  const [okRes, espnGroups, newsGroups, localGroups, polGroups, gameGroups, fitGroups, celebGroups] = await Promise.all([
     fetch(OKSURF_URL).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
     Promise.all(ESPN_URLS.map((e) =>
       fetch(e.url).then((r) => (r.ok ? r.json() : {}))
         .then((j) => (j.articles || []).map((a) => normEspn(a, e.league))).catch(() => [])
     )),
     fetchWpGroup(WP_BLACK_NEWS, 'top', 'News'),
+    localSources.length ? fetchWpGroup(localSources, 'local', `${regionLabel} News`) : Promise.resolve([]),
     fetchWpGroup(WP_POLITICS, 'politics', 'Politics'),
     fetchWpGroup(WP_GAMING, 'gaming', 'Gaming News'),
     fetchWpGroup(WP_FITNESS, 'fitness', 'Fitness'),
@@ -168,6 +176,13 @@ export async function fetchAllNewsDesks(forceRefresh = false) {
   const us = mapOk(okRes.US, 'world', 'US News', 16);
   const wld = mapOk(okRes.World, 'world', 'World News', 20);
 
+  // Localized desk: regional newsrooms for international users; US + community reporting for US users; World fallback for any other region
+  const local = localGroups.length
+    ? dedupe(interleave([...localGroups, wld.slice(0, 6)]))
+    : newsKey === 'US'
+      ? dedupe(interleave([us, ...newsGroups.slice(0, 4), ...polGroups.slice(0, 2)]))
+      : dedupe(interleave([wld, us]));
+
   // Strict 1-for-1 round-robin interleaving across all newsrooms in every desk
   const politics = dedupe(interleave([...polGroups, grioNewsOne]));
   const world = dedupe(interleave([wld, us, communityWorld]));
@@ -178,8 +193,9 @@ export async function fetchAllNewsDesks(forceRefresh = false) {
   const business = dedupe(interleave([beStories, mapOk(okRes.Technology, 'business', 'Tech', 14), mapOk(okRes.Business, 'business', 'Business', 14)]));
   const science = dedupe(interleave([mapOk(okRes.Science, 'science', 'Science', 12), mapOk(okRes.Health, 'science', 'Health', 12)]));
 
-  // Unified main News feed: 1-for-1 across every outlet (all newsrooms mixed evenly)
+  // Unified main News feed: includes local regional newsrooms 1-for-1 when user is outside US!
   const top = dedupe(interleave([
+    ...(localGroups.length ? localGroups.slice(0, 3) : []),
     ...newsGroups,
     ...polGroups,
     wld,
@@ -191,21 +207,27 @@ export async function fetchAllNewsDesks(forceRefresh = false) {
   ]));
 
   const payload = {
-    top, politics, world, gaming, fitness, celebrity, sports, business, science,
+    top, local, politics, world, gaming, fitness, celebrity, sports, business, science,
     fetchedAt: new Date().toISOString(),
   };
-  if (payload.top.length || payload.politics.length || payload.gaming.length || payload.fitness.length) writeCache(key, payload);
+  if (payload.top.length || payload.local.length || payload.politics.length) writeCache(key, payload);
   return payload;
 }
 
 const decodeEnt = (s) =>
   String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
-export async function fetchNewsVideos(deskId = 'top', customQuery = '', forceRefresh = false) {
+export async function fetchNewsVideos(deskId = 'top', customQuery = '', forceRefresh = false, region = null) {
   if (!YT_KEY) return [];
   const desk = NEWS_DESKS.find((d) => d.id === deskId) || NEWS_DESKS[0];
-  const q = customQuery.trim() ? `${customQuery.trim()} news` : desk.ytQuery;
-  const key = `lynk_media_yt_v1_${deskId}_${q.toLowerCase().slice(0, 32)}`;
+  const cc = region?.code || 'US';
+  const locTerm = region?.city || region?.countryName || '';
+  const q = customQuery.trim()
+    ? `${customQuery.trim()} news`
+    : deskId === 'local' && locTerm
+      ? `${locTerm} local breaking news today`
+      : desk.ytQuery;
+  const key = `lynk_media_yt_v2_${cc}_${deskId}_${q.toLowerCase().slice(0, 32)}`;
   if (!forceRefresh) { const c = readCache(key); if (c) return c; }
 
   try {
@@ -213,7 +235,8 @@ export async function fetchNewsVideos(deskId = 'top', customQuery = '', forceRef
     u.searchParams.set('part', 'snippet'); u.searchParams.set('type', 'video');
     u.searchParams.set('q', q); u.searchParams.set('maxResults', '12');
     u.searchParams.set('order', customQuery ? 'relevance' : 'date');
-    u.searchParams.set('safeSearch', 'moderate'); u.searchParams.set('relevanceLanguage', 'en');
+    u.searchParams.set('safeSearch', 'moderate');
+    if (cc && cc.length === 2) u.searchParams.set('regionCode', cc);
     u.searchParams.set('key', YT_KEY);
     const r = await fetch(u.toString());
     if (!r.ok) return [];

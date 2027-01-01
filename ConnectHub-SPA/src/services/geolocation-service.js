@@ -52,23 +52,77 @@ function buildUrl(path) {
 //   const loc = await getMyLocation();
 //   console.log(loc.city, loc.country, loc.latitude, loc.longitude);
 //
+// Upgrade getMyLocation to use resilient multi-provider IP geolocation (ipwho.is -> geojs.io -> ipapi.co)
+const GEO_STORAGE_KEY = 'lynk_geo_cache_v1';
+const GEO_STORAGE_TTL = 60 * 60 * 1000; // 1 hour
+
+async function fetchIpWhoIs() {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch('https://ipwho.is/', { signal: ctrl.signal });
+    clearTimeout(t);
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || d.success === false) return null;
+    return {
+      ip: d.ip, city: d.city, region: d.region, region_code: d.region_code,
+      country: d.country_code, country_name: d.country, country_code: d.country_code,
+      continent_code: d.continent_code, in_eu: Boolean(d.is_eu), postal: d.postal,
+      latitude: d.latitude, longitude: d.longitude, timezone: d.timezone?.id || null,
+      currency: d.currency?.code || 'USD', languages: 'en',
+      country_calling_code: d.calling_code ? `+${d.calling_code}` : null,
+    };
+  } catch { return null; }
+}
+
+async function fetchGeoJs() {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch('https://get.geojs.io/v1/ip/geo.json', { signal: ctrl.signal });
+    clearTimeout(t);
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || !d.country_code) return null;
+    return {
+      ip: d.ip, city: d.city, region: d.region, region_code: '',
+      country: d.country_code, country_name: d.country, country_code: d.country_code,
+      continent_code: null, in_eu: false, postal: null,
+      latitude: Number(d.latitude) || null, longitude: Number(d.longitude) || null,
+      timezone: d.timezone || null, currency: 'USD', languages: 'en',
+    };
+  } catch { return null; }
+}
+
 export async function getMyLocation({ forceRefresh = false } = {}) {
   const now = Date.now();
-
-  // Return cache if still valid
   if (!forceRefresh && _cachedLocation && (now - _cacheTimestamp) < CACHE_TTL_MS) {
     return _cachedLocation;
   }
-
-  const data = await safeFetch(buildUrl('/json/'));
-  if (!data || data.error) {
-    console.warn('[GeolocationService] Could not detect location:', data?.reason || 'unknown error');
-    return _getFallback();
+  if (!forceRefresh) {
+    try {
+      const stored = JSON.parse(localStorage.getItem(GEO_STORAGE_KEY) || 'null');
+      if (stored?.ts && (now - stored.ts) < GEO_STORAGE_TTL && stored.loc?.country_code) {
+        _cachedLocation = stored.loc;
+        _cacheTimestamp = now;
+        return stored.loc;
+      }
+    } catch {}
   }
+
+  let data = await fetchIpWhoIs();
+  if (!data) data = await fetchGeoJs();
+  if (!data) {
+    const raw = await safeFetch(buildUrl('/json/'));
+    if (raw && !raw.error) data = raw;
+  }
+  if (!data) return _getFallback();
 
   const location = _normalize(data);
   _cachedLocation = location;
   _cacheTimestamp = now;
+  try { localStorage.setItem(GEO_STORAGE_KEY, JSON.stringify({ ts: now, loc: location })); } catch {}
   return location;
 }
 

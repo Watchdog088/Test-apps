@@ -1,1 +1,0 @@
-import{j as t}from"./index-BKUN8I8_.js";import{u as e}from"./vendor-D4usBux3.js";import{C as r}from"./CreateListingWizard-DHULvcG0.js";import"./firebase-B8WOWHHS.js";import"./state-76K0Sm15.js";function u(){const i=e();return t.jsx("div",{style:{minHeight:"100dvh",background:"#0a0a18"},children:t.jsx(r,{open:!0,onClose:()=>i(-1),onPublish:()=>{}})})}export{u as default};

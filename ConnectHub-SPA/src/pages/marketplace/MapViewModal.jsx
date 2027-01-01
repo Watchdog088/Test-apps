@@ -1,5 +1,6 @@
 // MapViewModal.jsx — v2 Interactive Leaflet + OpenStreetMap Map with GPS & Price-Bubble Markers
 import React, { useState, useEffect, useRef } from 'react';
+import { resolveUserRegion } from '../../services/local-discovery-service';
 
 const CITY_COORDS = {
   brooklyn: [40.678, -73.944], nyc: [40.713, -74.006], 'new york': [40.713, -74.006],
@@ -8,6 +9,9 @@ const CITY_COORDS = {
   nashville: [36.162, -86.781], boston: [42.361, -71.057], phoenix: [33.449, -112.074],
   'san diego': [32.716, -117.163], miami: [25.774, -80.194], atlanta: [33.749, -84.388],
   washington: [38.907, -77.037], dc: [38.907, -77.037], arlington: [38.881, -77.091],
+  london: [51.507, -0.128], toronto: [43.653, -79.383], lagos: [6.524, 3.379],
+  accra: [5.603, -0.187], johannesburg: [-26.204, 28.047], kingston: [18.018, -76.809],
+  sydney: [-33.868, 151.209], paris: [48.857, 2.352], berlin: [52.520, 13.405],
 };
 
 function resolveCoords(item, idx) {
@@ -56,10 +60,11 @@ export default function MapViewModal({ open, onClose, products, onSelectItem }) 
     let cancelled = false;
     const items = (products || []).slice(0, 40);
 
-    loadLeaflet().then((L) => {
+    Promise.all([loadLeaflet(), resolveUserRegion().catch(() => null)]).then(([L, reg]) => {
       if (cancelled || !mapElRef.current || !L) return;
       if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
-      const map = L.map(mapElRef.current, { zoomControl: true }).setView([38.907, -77.037], 4);
+      const defaultCenter = (reg?.lat && reg?.lng) ? [reg.lat, reg.lng] : [38.907, -77.037];
+      const map = L.map(mapElRef.current, { zoomControl: true }).setView(defaultCenter, reg?.city ? 11 : 4);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18 }).addTo(map);
       const bounds = [];
       items.forEach((item, idx) => {

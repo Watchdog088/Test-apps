@@ -10,11 +10,16 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import { getUpcomingEvents, setRsvp, getMyRsvp } from '@services/events-firestore-service';
+import {
+  REGION_PRESETS, resolveUserRegion, getSavedRegionCode, setSavedRegionCode,
+  fetchNearbyLocalActivities, haversineMiles,
+} from '../../services/local-discovery-service';
+import LocalActivitiesSection from './LocalActivitiesSection';
 
 // Demo events used if Firestore returns empty (dev/offline mode)
 const DEMO_EVENTS = [];
 
-const FILTERS = ['All', 'Upcoming', 'Past', 'My Events'];
+const FILTERS = ['All', '📍 Near Me', 'Upcoming', 'Past', 'My Events'];
 
 export default function EventsPage() {
   const navigate = useNavigate();
@@ -24,6 +29,30 @@ export default function EventsPage() {
   const [events, setEvents]   = useState([]);
   const [rsvpMap, setRsvpMap] = useState({});   // { eventId: 'going' | 'maybe' | null }
   const [loading, setLoading] = useState(false);
+  const [regionCode, setRegionCode] = useState(getSavedRegionCode);
+  const [regionInfo, setRegionInfo] = useState(null);
+  const [localActivities, setLocalActivities] = useState([]);
+  const [loadingActivities, setLoadingActivities] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    resolveUserRegion().then((info) => {
+      if (!active) return;
+      setRegionInfo(info);
+      setLoadingActivities(true);
+      fetchNearbyLocalActivities(info.lat, info.lng, info.code)
+        .then((acts) => { if (active) setLocalActivities(acts); })
+        .finally(() => { if (active) setLoadingActivities(false); });
+    });
+    return () => { active = false; };
+  }, [regionCode]);
+
+  const handleRegionChange = (code) => {
+    setSavedRegionCode(code);
+    setRegionCode(code);
+    const p = REGION_PRESETS.find((r) => r.code === code);
+    showToast(code === 'AUTO' ? '📍 Auto-detecting your city…' : `${p?.flag || '🌍'} Exploring ${p?.city || p?.label}`);
+  };
 
   // Load events from Firestore
   useEffect(() => {
@@ -53,9 +82,22 @@ export default function EventsPage() {
   }
 
   const filtered = events.filter(e => {
-    if (filter === 'Upcoming') return e.status === 'upcoming';
-    if (filter === 'Past')     return e.status === 'past';
-    if (search) return e.title.toLowerCase().includes(search.toLowerCase());
+    if (filter === 'Upcoming' && e.status !== 'upcoming') return false;
+    if (filter === 'Past' && e.status !== 'past') return false;
+    if (filter === '📍 Near Me' && regionInfo) {
+      const locStr = `${e.location || ''} ${e.city || ''} ${e.country || ''} ${e.countryCode || ''}`.toLowerCase();
+      const cityMatch = regionInfo.city && locStr.includes(regionInfo.city.toLowerCase());
+      const countryMatch = (regionInfo.countryName && locStr.includes(regionInfo.countryName.toLowerCase()))
+        || (e.countryCode && e.countryCode.toUpperCase() === regionInfo.code);
+      const gpsMatch = (typeof e.lat === 'number' && typeof e.lng === 'number' && regionInfo.lat && regionInfo.lng)
+        ? haversineMiles(regionInfo.lat, regionInfo.lng, e.lat, e.lng) <= 50
+        : false;
+      if (!cityMatch && !countryMatch && !gpsMatch && e.type !== 'Virtual') return false;
+    }
+    if (search) {
+      const q = search.toLowerCase();
+      return (e.title || '').toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q);
+    }
     return true;
   });
 
@@ -79,13 +121,22 @@ export default function EventsPage() {
     <div style={{ background:'#0a0a18', minHeight:'100vh', paddingBottom:'100px' }}>
       <div style={{ maxWidth: 1360, margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-        <span style={{ fontSize:'20px', fontWeight:700, color:'#f1f5f9' }}>📅 Events</span>
-        <div style={{ display:'flex', gap:'8px' }}>
-          {/* Calendar View */}
-          <button onClick={() => showToast('Calendar view — coming soon')} style={{ background:'#1e293b', border:'none', borderRadius:'10px', padding:'8px 12px', color:'#94a3b8', fontSize:'16px', cursor:'pointer' }}>📅</button>
-          {/* Create Event — FIXED: now navigates to /events/create */}
-          <button onClick={() => navigate('/events/create')} style={{ background:'#6366f1', border:'none', borderRadius:'10px', padding:'8px 14px', color:'white', fontSize:'13px', fontWeight:700, cursor:'pointer' }}>+ Create</button>
+      <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:'10px' }}>
+        <span style={{ fontSize:'20px', fontWeight:700, color:'#f1f5f9' }}>📅 Events &amp; Local Activities</span>
+        <div style={{ display:'flex', gap:'8px', alignItems:'center', flexWrap:'wrap' }}>
+          <select aria-label="Select city or country for events" value={regionCode} onChange={(e) => handleRegionChange(e.target.value)} style={{
+            height:'36px', padding:'0 10px', borderRadius:'10px', cursor:'pointer', fontWeight:700, fontSize:'12px',
+            background:'rgba(20,184,166,0.16)', border:'1px solid rgba(20,184,166,0.4)', color:'#99f6e4', outline:'none',
+          }}>
+            {REGION_PRESETS.map((r) => (
+              <option key={r.code} value={r.code} style={{ background:'#0f172a', color:'#f8fafc' }}>
+                {r.code === 'AUTO' && regionInfo
+                  ? `📍 Auto (${regionInfo.city || regionInfo.countryName})`
+                  : `${r.flag} ${r.city || r.label}`}
+              </option>
+            ))}
+          </select>
+          <button onClick={() => navigate('/events/create')} style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:'10px', padding:'8px 14px', color:'white', fontSize:'13px', fontWeight:700, cursor:'pointer' }}>+ Create</button>
         </div>
       </div>
 
@@ -171,14 +222,26 @@ export default function EventsPage() {
         ))}
 
         {filtered.length === 0 && !loading && (
-          <div style={{ gridColumn: '1 / -1', textAlign:'center', padding:'40px', color:'#64748b' }}>
-            <div style={{ fontSize:'36px', marginBottom:'12px' }}>📅</div>
-            <div style={{ fontSize:'15px', fontWeight:600 }}>No events found</div>
-            <div style={{ fontSize:'13px', marginTop:'6px' }}>Try a different filter or create one!</div>
-            <button onClick={() => navigate('/events/create')} style={{ marginTop:'16px', background:'#6366f1', border:'none', borderRadius:'12px', padding:'10px 24px', color:'white', fontSize:'14px', fontWeight:700, cursor:'pointer' }}>+ Create Event</button>
+          <div style={{ gridColumn: '1 / -1', textAlign:'center', padding:'34px 20px', color:'#94a3b8', background:'rgba(15,23,42,0.72)', borderRadius:'20px', border:'1px solid rgba(148,163,184,0.14)' }}>
+            <div style={{ fontSize:'36px', marginBottom:'10px' }}>📅</div>
+            <div style={{ fontSize:'16px', fontWeight:800, color:'#f8fafc' }}>
+              No community events in {filter === '📍 Near Me' && regionInfo ? (regionInfo.city || regionInfo.countryName) : 'this view'} yet
+            </div>
+            <div style={{ fontSize:'13px', marginTop:'6px' }}>Host the first local meetup or pick a venue below!</div>
+            <button onClick={() => navigate('/events/create')} style={{ marginTop:'14px', background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:'12px', padding:'10px 22px', color:'white', fontSize:'13.5px', fontWeight:700, cursor:'pointer' }}>+ Create Event</button>
           </div>
         )}
       </div>
+
+      {/* Live Local Activities & Places Near User's City */}
+      <LocalActivitiesSection
+        regionInfo={regionInfo}
+        activities={localActivities}
+        loading={loadingActivities}
+        onHostHere={(act) => navigate('/events/create', {
+          state: { prefillLocation: `${act.title}${regionInfo?.city ? `, ${regionInfo.city}` : ''}`, prefillLat: act.lat, prefillLng: act.lng },
+        })}
+      />
       </div>
     </div>
   );
