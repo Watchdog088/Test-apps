@@ -22,6 +22,7 @@ import BetaWelcomeTooltip   from '@components/common/BetaWelcomeTooltip';
 import CookieConsentBanner  from '@components/common/CookieConsentBanner';
 import OfflineOverlay        from '@components/common/OfflineOverlay';
 import PageErrorBoundary from '@components/common/PageErrorBoundary';
+import MoreHubContent    from './MoreHubContent';
 import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
 
@@ -137,59 +138,26 @@ function MiniPlayer({ track, onExpand }) {
   );
 }
 
-// ── More Drawer sections (mirrors MenuPage.jsx) ──────────────────────────────
-const DRAWER_SECTIONS = [
-  {
-    label: 'DISCOVER',
-    items: [
-      { icon:'📣', label:'Soapbox',          path:'/soapbox' },
-      { icon:'🔍', label:'Search & Explore', path:'/search' },
-      { icon:'📈', label:'Trending',          path:'/trending' },
-      { icon:'📅', label:'Events',            path:'/events' },
-      { icon:'👥', label:'Groups',            path:'/groups' },
-    ],
-  },
-  {
-    label: 'YOU',
-    items: [
-      { icon:'👫', label:'Friends',       path:'/friends' },
-      { icon:'💾', label:'Saved',         path:'/saved' },
-      { icon:'🔔', label:'Notifications', path:'/notifications' },
-      { icon:'⭐', label:'Premium',       path:'/premium' },
-    ],
-  },
-  {
-    label: 'CREATE & EARN',
-    items: [
-      { icon:'🎨', label:'Creator Studio', path:'/creator' },
-      { icon:'💼', label:'Business Tools', path:'/business' },
-      { icon:'🛒', label:'Marketplace',    path:'/marketplace' },
-    ],
-  },
-  {
-    label: 'ENTERTAINMENT',
-    items: [
-      { icon:'🔴', label:'LynkApp Studios', path:'/live' },
-      { icon:'🎬', label:'Media Center',    path:'/media' },
-      { icon:'🎵', label:'Music Player',    path:'/music' },
-      { icon:'🎮', label:'Gaming Hub',      path:'/gaming' },
-      { icon:'📹', label:'Video Calls',     path:'/videocalls' },
-      { icon:'🌐', label:'AR / VR',         path:'/arvr' },
-    ],
-  },
-  {
-    label: 'ACCOUNT',
-    items: [
-      { icon:'⚙️', label:'Settings',      path:'/settings' },
-      { icon:'❓', label:'Help & Support', path:'/help' },
-    ],
-  },
-];
-
-// ── BUG-01 FIX: More Drawer — Sign Out calls Firebase signOut ─────────────────
+// ── Modern Responsive More Drawer (Centered Glass Command Hub on Desktop / Sheet on Mobile) ──
 function MoreDrawer({ open, onClose }) {
   const navigate = useNavigate();
   const setUser  = useAppStore((s) => s.setUser);
+  const [winW, setWinW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
+
+  useEffect(() => {
+    const onR = () => setWinW(window.innerWidth);
+    window.addEventListener('resize', onR);
+    return () => window.removeEventListener('resize', onR);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  const isDesktop = winW >= 768;
 
   const go = (path, state) => {
     onClose();
@@ -206,111 +174,70 @@ function MoreDrawer({ open, onClose }) {
     navigate('/login', { replace: true });
   };
 
+  if (!open) return null;
+
   return (
-    <>
-      {/* Backdrop */}
-      {open && (
-        <div
-          onClick={onClose}
-          style={{
-            position:'fixed', inset:0, background:'rgba(0,0,0,0.55)',
-            zIndex:450, backdropFilter:'blur(4px)',
-            animation:'fadeIn 0.2s ease',
-          }}
-        />
-      )}
-
-      {/* Drawer panel — slides up from bottom, ~75% height */}
-      <div style={{
-        position:'fixed', bottom:0, left:0, right:0,
-        height:'75vh',
-        background:'rgba(10,8,30,0.98)',
-        backdropFilter:'blur(28px)',
-        WebkitBackdropFilter:'blur(28px)',
-        borderTop:'1px solid rgba(99,102,241,0.25)',
-        borderRadius:'24px 24px 0 0',
-        zIndex:460,
-        overflowY:'auto',
-        transform: open ? 'translateY(0)' : 'translateY(100%)',
-        transition:'transform 0.35s cubic-bezier(0.4,0,0.2,1)',
-        boxShadow:'0 -8px 48px rgba(0,0,0,0.6)',
-        paddingBottom:24,
-      }}>
-        {/* Drag handle */}
-        <div style={{ display:'flex', justifyContent:'center', padding:'12px 0 4px' }}>
-          <div style={{ width:40, height:4, borderRadius:2, background:'rgba(255,255,255,0.18)' }} />
-        </div>
-
-        {/* Header */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'4px 20px 12px' }}>
-          <span style={{ fontSize:18, fontWeight:800, color:'#f1f5f9' }}>More</span>
-          <button
-            onClick={onClose}
-            style={{
-              width:32, height:32, borderRadius:'50%', border:'none',
-              background:'rgba(255,255,255,0.08)', color:'#94a3b8',
-              fontSize:16, display:'flex', alignItems:'center', justifyContent:'center',
-              cursor:'pointer',
-            }}
-            aria-label="Close menu"
-          >✕</button>
-        </div>
-
-        {/* Sections */}
-        {DRAWER_SECTIONS.map((section) => (
-          <div key={section.label}>
-            {/* Section header */}
-            <div style={{
-              fontSize:10, fontWeight:800, letterSpacing:'0.10em',
-              textTransform:'uppercase', color:'#475569',
-              padding:'14px 20px 6px',
-            }}>
-              {section.label}
-            </div>
-
-            {/* Items — 2-column grid */}
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, padding:'0 16px' }}>
-              {section.items.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => go(item.path, item.state)}
-                  style={{
-                    display:'flex', alignItems:'center', gap:10,
-                    padding:'11px 12px', borderRadius:14,
-                    background:'rgba(255,255,255,0.05)',
-                    border:'1px solid rgba(255,255,255,0.09)',
-                    cursor:'pointer', textAlign:'left',
-                    transition:'background 0.15s',
-                    minHeight:44,
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background='rgba(99,102,241,0.12)'}
-                  onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.05)'}
-                >
-                  <span style={{ fontSize:18, lineHeight:1, flexShrink:0 }}>{item.icon}</span>
-                  <span style={{ fontSize:13, fontWeight:600, color:'#e2e8f0', lineHeight:1.2 }}>{item.label}</span>
-                </button>
-              ))}
-            </div>
+    <div
+      onClick={onClose}
+      role="dialog"
+      aria-label="More menu"
+      style={{
+        position: 'fixed', inset: 0, zIndex: 460,
+        background: 'rgba(2, 6, 23, 0.72)',
+        backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+        display: 'flex',
+        alignItems: isDesktop ? 'center' : 'flex-end',
+        justifyContent: 'center',
+        padding: isDesktop ? '24px' : '0',
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: isDesktop ? '820px' : '100%',
+          maxHeight: isDesktop ? '86vh' : '88vh',
+          overflowY: 'auto',
+          background: 'rgba(11, 17, 32, 0.96)',
+          backdropFilter: 'blur(28px)', WebkitBackdropFilter: 'blur(28px)',
+          border: '1px solid rgba(129, 140, 248, 0.28)',
+          borderRadius: isDesktop ? '26px' : '26px 26px 0 0',
+          boxShadow: '0 24px 70px rgba(0, 0, 0, 0.65)',
+          paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
+        }}
+      >
+        {!isDesktop && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 2px' }}>
+            <div style={{ width: '42px', height: '4px', borderRadius: '999px', background: 'rgba(255,255,255,0.22)' }} />
           </div>
-        ))}
+        )}
 
-        {/* BUG-01 FIX: Sign Out now properly signs out */}
-        <div style={{ padding:'16px 16px 0' }}>
-          <div style={{ height:1, background:'rgba(255,255,255,0.06)', marginBottom:12 }} />
-          <button
-            onClick={handleSignOut}
-            style={{
-              display:'flex', alignItems:'center', justifyContent:'center', gap:8,
-              width:'100%', padding:'13px', borderRadius:14,
-              background:'rgba(239,68,68,0.10)', border:'1px solid rgba(239,68,68,0.20)',
-              color:'#f87171', fontSize:14, fontWeight:700, cursor:'pointer', minHeight:44,
-            }}
-          >
-            🚪 Sign Out
-          </button>
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '16px 20px 12px', borderBottom: '1px solid rgba(148,163,184,0.12)',
+          position: 'sticky', top: 0, zIndex: 5,
+          background: 'rgba(11, 17, 32, 0.94)', backdropFilter: 'blur(14px)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{
+              fontSize: '18px', fontWeight: 900, letterSpacing: '-0.02em',
+              background: 'linear-gradient(135deg,#818cf8,#ec4899)',
+              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
+            }}>⚡ LynkApp Hub</span>
+            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>All features &amp; tools</span>
+          </div>
+          <button onClick={onClose} aria-label="Close menu" style={{
+            width: '34px', height: '34px', borderRadius: '50%',
+            border: '1px solid rgba(148,163,184,0.2)', background: 'rgba(30,41,59,0.75)',
+            color: '#cbd5e1', fontSize: '15px', cursor: 'pointer',
+          }}>✕</button>
+        </div>
+
+        <div style={{ padding: '16px 20px 4px' }}>
+          <MoreHubContent onNavigate={go} onSignOut={handleSignOut} />
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
