@@ -2,6 +2,7 @@
 // Live Firestore mutual matches dashboard — real-time onSnapshot on dating_matches
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import VerifiedBadge from '../../components/common/VerifiedBadge';
 import { useNavigate } from 'react-router-dom';
 import { collection, doc, getDoc, onSnapshot, query, where, limit } from 'firebase/firestore';
@@ -152,7 +153,7 @@ export default function DatingMatchesPage() {
             <button
               onClick={(e) => { e.stopPropagation(); navigate(`/dating/chat/${m.id}`); }}
               style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,#ec4899,#8b5cf6)', border: 'none', fontSize: 18, cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              💬
+              <WireIcon name="chat" size={15} /> 
             </button>
           </div>
         ))}

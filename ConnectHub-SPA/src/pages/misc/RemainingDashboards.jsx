@@ -1,5 +1,6 @@
 // RemainingDashboards.jsx — All remaining dashboard pages from "NEEDS DASHBOARD WHEN CLICKED"
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useParams } from 'react-router-dom';
 import { addDoc, collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@fb/config';
@@ -88,8 +89,8 @@ export function DatingCompatPage() {
           </div>
         ))}
         <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
-          <button style={{ ...S.btn, flex: 1 }}>💬 Start Chat</button>
-          <button style={{ ...S.btnO, flex: 1 }}>❤️ Like Profile</button>
+          <button style={{ ...S.btn, flex: 1 }}><WireIcon name="chat" size={15} /> Start Chat</button>
+          <button style={{ ...S.btnO, flex: 1 }}><WireIcon name="heart" size={15} /> Like Profile</button>
         </div>
       </div>
     </div>
@@ -183,7 +184,7 @@ export function GroupCreatePage() {
             <div style={{ fontSize: 13, color: '#64748b' }}>{form.category} · {form.privacy} · 0 members</div>
             <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 6 }}>{form.desc || 'No description yet'}</div>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}><button onClick={() => setStep(2)} style={{ ...S.btnO, flex: 1 }}>← Back</button><button onClick={() => nav('/groups')} style={{ ...S.btn, flex: 1 }}>🚀 Create Group</button></div>
+          <div style={{ display: 'flex', gap: 10 }}><button onClick={() => setStep(2)} style={{ ...S.btnO, flex: 1 }}>← Back</button><button onClick={() => nav('/groups')} style={{ ...S.btn, flex: 1 }}><WireIcon name="rocket" size={15} /> Create Group</button></div>
         </>}
       </div>
     </div>
@@ -216,7 +217,7 @@ export function GroupMembersPage() {
             <div style={{ fontSize: 12, color: '#64748b' }}>{m.joined}</div>
           </div>
           <span style={S.tag(m.role === 'Admin' ? 'rgba(245,158,11,0.2)' : m.role === 'Moderator' ? 'rgba(99,102,241,0.2)' : m.role === 'Pending' ? 'rgba(239,68,68,0.2)' : 'rgba(255,255,255,0.06)', m.role === 'Admin' ? '#f59e0b' : m.role === 'Moderator' ? '#a5b4fc' : m.role === 'Pending' ? '#ef4444' : '#64748b')}>{m.role}</span>
-          {m.role === 'Pending' && <div style={{ display: 'flex', gap: 8 }}><button style={{ ...S.btn, padding: '6px 12px', fontSize: 12 }}>✓</button><button style={{ ...S.btnO, padding: '6px 12px', fontSize: 12 }}>✗</button></div>}
+          {m.role === 'Pending' && <div style={{ display: 'flex', gap: 8 }}><button style={{ ...S.btn, padding: '6px 12px', fontSize: 12 }}><WireIcon name="check" size={15} /></button><button style={{ ...S.btnO, padding: '6px 12px', fontSize: 12 }}>✗</button></div>}
         </div>
       ))}
     </div>
@@ -277,7 +278,7 @@ export function EventCreatePage() {
           <div onClick={() => {}} style={{ height: 120, background: 'rgba(255,255,255,0.04)', borderRadius: 16, border: '2px dashed rgba(255,255,255,0.15)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', marginBottom: 16 }}>
             <div style={{ fontSize: 28 }}>📷</div><div style={{ color: '#64748b', fontSize: 13, marginTop: 6 }}>Upload cover photo</div>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}><button onClick={() => setStep(2)} style={{ ...S.btnO, flex: 1 }}>← Back</button><button onClick={() => nav('/events')} style={{ ...S.btn, flex: 1 }}>🚀 Create Event</button></div>
+          <div style={{ display: 'flex', gap: 10 }}><button onClick={() => setStep(2)} style={{ ...S.btnO, flex: 1 }}>← Back</button><button onClick={() => nav('/events')} style={{ ...S.btn, flex: 1 }}><WireIcon name="rocket" size={15} /> Create Event</button></div>
         </>}
       </div>
     </div>
@@ -376,9 +377,9 @@ export function AlbumDetailPage() {
         <h2 style={{ margin: '0 0 4px' }}>Midnight Waves</h2>
         <p style={{ color: '#64748b', margin: '0 0 4px' }}>Luna Echo · 2026 · {tracks.length} songs</p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16, marginBottom: 20 }}>
-          <button style={{ ...S.btn, flex: 1, maxWidth: 160 }}>▶ Play All</button>
+          <button style={{ ...S.btn, flex: 1, maxWidth: 160 }}><WireIcon name="play" size={15} /> Play All</button>
           <button style={{ ...S.btnO, padding: '10px 16px' }}>🔀</button>
-          <button style={{ ...S.btnO, padding: '10px 16px' }}>❤️</button>
+          <button style={{ ...S.btnO, padding: '10px 16px' }}><WireIcon name="heart" size={15} /></button>
           <button style={{ ...S.btnO, padding: '10px 16px' }}>⋯</button>
         </div>
       </div>
@@ -406,7 +407,7 @@ export function PlaylistPage() {
         <h2 style={{ margin: '0 0 4px' }}>Chill Vibes 2026</h2>
         <p style={{ color: '#64748b', margin: '0 0 4px' }}>Created by You · {tracks.length} songs · 15 min</p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', margin: '16px 0' }}>
-          <button style={{ ...S.btn, flex: 1, maxWidth: 140 }}>▶ Play</button>
+          <button style={{ ...S.btn, flex: 1, maxWidth: 140 }}><WireIcon name="play" size={15} /> Play</button>
           <button style={{ ...S.btnO, padding: '10px 16px' }}>🔀 Shuffle</button>
           <button style={{ ...S.btnO, padding: '10px 16px' }}>⋯</button>
         </div>
@@ -483,8 +484,8 @@ export function MediaUploadPage() {
           <div style={{ color: '#475569', fontSize: 12, marginTop: 8 }}>Max 2GB per file · JPG, PNG, MP4, MOV, MP3</div>
         </div>
         <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
-          <button style={{ ...S.btn, flex: 1 }}>📷 From Camera</button>
-          <button style={{ ...S.btnO, flex: 1 }}>📁 Browse Files</button>
+          <button style={{ ...S.btn, flex: 1 }}><WireIcon name="camera" size={15} /> From Camera</button>
+          <button style={{ ...S.btnO, flex: 1 }}><WireIcon name="folder" size={15} /> Browse Files</button>
         </div>
         <div style={S.card}>
           <div style={{ fontWeight: 700, marginBottom: 10 }}>Upload Settings</div>
@@ -540,9 +541,9 @@ export function GameDetailPage() {
       </div>
       <div style={{ padding: 16 }}>
         <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
-          <button style={{ ...S.btn, flex: 1 }}>🎮 Play Now</button>
+          <button style={{ ...S.btn, flex: 1 }}><WireIcon name="gamepad" size={15} /> Play Now</button>
           <button style={{ ...S.btnO, padding: '10px 16px' }}>📌 Save</button>
-          <button style={{ ...S.btnO, padding: '10px 16px' }}>📤 Share</button>
+          <button style={{ ...S.btnO, padding: '10px 16px' }}><WireIcon name="share" size={15} /> Share</button>
         </div>
         <div style={S.card}>
           <div style={{ fontWeight: 700, marginBottom: 8 }}>About</div>
@@ -906,7 +907,7 @@ export function CartPage() {
                       <button onClick={() => update(idx, -1)} style={{ ...S.btnO, padding: '4px 10px', fontSize: 16 }}>−</button>
                       <span style={{ fontWeight: 700, minWidth: 20, textAlign: 'center' }}>{c.qty || 1}</span>
                       <button onClick={() => update(idx, 1)} style={{ ...S.btnO, padding: '4px 10px', fontSize: 16 }}>+</button>
-                      <button onClick={() => remove(idx)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 13, marginLeft: 'auto' }}>🗑️ Remove</button>
+                      <button onClick={() => remove(idx)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 13, marginLeft: 'auto' }} data-semantic="danger"><WireIcon name="trash" size={15} /> Remove</button>
                     </div>
                   </div>
                 </div>
@@ -916,7 +917,7 @@ export function CartPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}><span style={{ color: '#94a3b8' }}>Subtotal</span><span>${total.toFixed(2)}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 16, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 10, marginTop: 6 }}><span>Estimated Total</span><span style={{ color: '#10b981' }}>${total.toFixed(2)}</span></div>
             </div>
-            <button onClick={() => nav('/marketplace/checkout')} style={{ ...S.btn, width: '100%', marginTop: 16, fontSize: 16, padding: '14px', background: 'linear-gradient(135deg,#10b981,#6366f1)' }}>✅ Proceed to Checkout (${total.toFixed(2)})</button>
+            <button onClick={() => nav('/marketplace/checkout')} style={{ ...S.btn, width: '100%', marginTop: 16, fontSize: 16, padding: '14px', background: 'linear-gradient(135deg,#10b981,#6366f1)' }}><WireIcon name="checkCircle" size={15} /> Proceed to Checkout (${total.toFixed(2)})</button>
           </>
         )}
       </div>

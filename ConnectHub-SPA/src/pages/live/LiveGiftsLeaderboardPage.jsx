@@ -3,6 +3,7 @@
 // Aggregates gifts by sender and shows ranked leaderboard
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   collection, onSnapshot, doc, getDoc,
@@ -124,7 +125,7 @@ export default function LiveGiftsLeaderboardPage() {
             <button onClick={() => navigate(`/live/watch/${streamId}`)}
               style={{ background:'linear-gradient(135deg,#f59e0b,#ef4444)', border:'none', borderRadius:'12px',
                 padding:'12px 24px', color:'white', fontWeight:700, fontSize:'14px', cursor:'pointer' }}>
-              🎁 Send a Gift
+              <WireIcon name="gift" size={15} /> Send a Gift
             </button>
           </div>
         ) : (
@@ -180,7 +181,7 @@ export default function LiveGiftsLeaderboardPage() {
         <button onClick={() => navigate(`/live/watch/${streamId}`)}
           style={{ width:'100%', background:'linear-gradient(135deg,#f59e0b,#ef4444)', border:'none',
             borderRadius:'14px', padding:'14px', color:'white', fontWeight:800, fontSize:'15px', cursor:'pointer' }}>
-          🎁 Send a Gift to this Stream
+          <WireIcon name="gift" size={15} /> Send a Gift to this Stream
         </button>
       </div>
     </div>

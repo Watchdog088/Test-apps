@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, getDocs, addDoc, updateDoc, deleteDoc, setDoc, doc,
@@ -297,8 +298,8 @@ export default function AdminHRPage() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            {canManageHR && <button onClick={() => navigate('/admin/team')} style={{ background: '#1e293b', border: '1px solid rgba(99,102,241,0.35)', color: '#a5b4fc', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>🔑 Role Permissions</button>}
-            <button onClick={loadData} style={{ background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', color: '#e2e8f0', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>🔄 Refresh</button>
+            {canManageHR && <button onClick={() => navigate('/admin/team')} style={{ background: '#1e293b', border: '1px solid rgba(99,102,241,0.35)', color: '#a5b4fc', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}><WireIcon name="lock" size={15} /> Role Permissions</button>}
+            <button onClick={loadData} style={{ background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', color: '#e2e8f0', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}><WireIcon name="refresh" size={15} /> Refresh</button>
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, marginBottom: 20 }}>

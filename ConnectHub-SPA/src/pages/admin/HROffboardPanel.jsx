@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { STAFF_ROLES } from '../../config/staffRoles';
 
 const inputStyle = {
@@ -123,9 +124,9 @@ export function HRArchivesPanel({ archives }) {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button onClick={() => setSelected(arch)} style={{ padding: '7px 12px', borderRadius: 8, background: '#4f46e5', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>🔍 Review Saved Data</button>
-                  <button onClick={() => downloadJSON(arch)} style={{ padding: '7px 11px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>⬇️ JSON</button>
-                  <button onClick={() => downloadTimesheetsCSV(arch)} style={{ padding: '7px 11px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#34d399', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>⬇️ Hours CSV</button>
+                  <button onClick={() => setSelected(arch)} style={{ padding: '7px 12px', borderRadius: 8, background: '#4f46e5', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="search" size={15} /> Review Saved Data</button>
+                  <button onClick={() => downloadJSON(arch)} style={{ padding: '7px 11px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="download" size={15} /> JSON</button>
+                  <button onClick={() => downloadTimesheetsCSV(arch)} style={{ padding: '7px 11px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#34d399', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="download" size={15} /> Hours CSV</button>
                 </div>
               </div>
             );
@@ -137,7 +138,7 @@ export function HRArchivesPanel({ archives }) {
           <div style={{ background: '#12132a', border: '1px solid rgba(99,102,241,0.45)', borderRadius: 16, padding: 22, width: '100%', maxWidth: 680, maxHeight: '88vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ margin: 0 }}>🗄️ Compliance Archive — {selected.name}</h3>
-              <button onClick={() => setSelected(null)} style={{ background: '#1e293b', border: 'none', color: '#fff', borderRadius: 8, padding: '6px 10px', cursor: 'pointer' }}>✕</button>
+              <button onClick={() => setSelected(null)} style={{ background: '#1e293b', border: 'none', color: '#fff', borderRadius: 8, padding: '6px 10px', cursor: 'pointer' }}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, fontSize: 12, background: '#0a0a18', padding: 12, borderRadius: 10, marginBottom: 14 }}>
               <div><strong>Email:</strong> {selected.email || '—'}</div>

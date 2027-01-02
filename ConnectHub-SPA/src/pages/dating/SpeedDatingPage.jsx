@@ -1,5 +1,6 @@
 // src/pages/dating/SpeedDatingPage.jsx — Live 3-Minute Speed Dating Lounge (Firestore + WebRTC)
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc,
@@ -189,8 +190,8 @@ export default function SpeedDatingPage() {
         <h2 style={{ fontSize: 24, fontWeight: 900, margin: '0 0 8px' }}>{isMatch ? "It's a Speed Match!" : 'Round Complete'}</h2>
         <p style={{ color: '#cbd5e1', fontSize: 14, margin: '0 0 24px' }}>{isMatch ? `You and ${partner.name} both tapped Spark!` : 'Ready for your next 3-minute connection?'}</p>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {isMatch && <button onClick={() => navigate(`/dating/chat/${matchId}`)} style={{ padding: '13px 24px', borderRadius: 14, background: 'linear-gradient(135deg,#ec4899,#6366f1)', border: 'none', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>💬 Message {partner.name}</button>}
-          <button onClick={enterLounge} style={{ padding: '13px 22px', borderRadius: 14, background: isMatch ? 'rgba(255,255,255,0.08)' : 'linear-gradient(135deg,#ec4899,#6366f1)', border: isMatch ? '1px solid rgba(255,255,255,0.14)' : 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>⚡ Next Date</button>
+          {isMatch && <button onClick={() => navigate(`/dating/chat/${matchId}`)} style={{ padding: '13px 24px', borderRadius: 14, background: 'linear-gradient(135deg,#ec4899,#6366f1)', border: 'none', color: '#fff', fontWeight: 800, cursor: 'pointer' }}><WireIcon name="chat" size={15} /> Message {partner.name}</button>}
+          <button onClick={enterLounge} style={{ padding: '13px 22px', borderRadius: 14, background: isMatch ? 'rgba(255,255,255,0.08)' : 'linear-gradient(135deg,#ec4899,#6366f1)', border: isMatch ? '1px solid rgba(255,255,255,0.14)' : 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}><WireIcon name="zap" size={15} /> Next Date</button>
           <button onClick={() => navigate('/dating')} style={{ padding: '13px 18px', borderRadius: 14, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: '#94a3b8', fontWeight: 600, cursor: 'pointer' }}>Back to Dating</button>
         </div>
       </div>
@@ -267,7 +268,7 @@ export default function SpeedDatingPage() {
           </button>
         ) : (
           <button onClick={enterLounge} style={{ width: '100%', padding: 15, borderRadius: 14, background: 'linear-gradient(135deg,#ec4899,#6366f1)', border: 'none', color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer' }}>
-            ⚡ Enter Live Speed Dating Lounge
+            <WireIcon name="zap" size={15} /> Enter Live Speed Dating Lounge
           </button>
         )}
 

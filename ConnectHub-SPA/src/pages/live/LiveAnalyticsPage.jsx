@@ -1,5 +1,6 @@
 // LiveAnalyticsPage.jsx — REC-6.10: VOD Replay list, REC-6.11: Heat Map Analytics
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, where, orderBy, onSnapshot, limit } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
@@ -185,7 +186,7 @@ export default function LiveAnalyticsPage() {
                     <button onClick={() => navigate(`/live/watch/${v.id}`)}
                       style={{ background:'linear-gradient(135deg,#ef4444,#dc2626)', border:'none', borderRadius:'8px',
                         padding:'7px 14px', color:'white', fontWeight:700, fontSize:'12px', cursor:'pointer' }}>
-                      ▶ Watch
+                      <WireIcon name="play" size={15} /> Watch
                     </button>
                   </div>
                 </div>

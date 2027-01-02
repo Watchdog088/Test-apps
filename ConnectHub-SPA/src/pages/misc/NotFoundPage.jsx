@@ -1,6 +1,7 @@
 // src/pages/misc/NotFoundPage.jsx — Beta-ready 404 page
 // Replaces the wildcard Navigate-to-feed redirect with a proper error page
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 
 export default function NotFoundPage() {
@@ -64,7 +65,7 @@ export default function NotFoundPage() {
           onMouseEnter={e => e.currentTarget.style.opacity = '0.88'}
           onMouseLeave={e => e.currentTarget.style.opacity = '1'}
         >
-          🏠 Go to Feed
+          <WireIcon name="home" size={15} /> Go to Feed
         </button>
       </div>
 

@@ -4,6 +4,7 @@
 // Cloud Function processClip (functions/index.js) handles server-side processing status.
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, query, where, orderBy, onSnapshot,
@@ -84,8 +85,8 @@ export default function LiveClipsPage() {
         </div>
         <button onClick={() => navigate('/live')}
           style={{ marginLeft: 'auto', background: 'linear-gradient(135deg,#ef4444,#f59e0b)', border: 'none',
-            borderRadius: '10px', padding: '7px 14px', color: 'white', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
-          🔴 Go Live
+            borderRadius: '10px', padding: '7px 14px', color: 'white', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }} data-semantic="live">
+          <WireIcon name="live" size={15} /> Go Live
         </button>
       </div>
 
@@ -160,20 +161,20 @@ export default function LiveClipsPage() {
                   <button onClick={() => navigate(`/clips/${clip.id}`)}
                     style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)', border: 'none',
                       borderRadius: '8px', padding: '6px 14px', color: 'white', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>
-                    ▶ Watch
+                    <WireIcon name="play" size={15} /> Watch
                   </button>
                 )}
                 <button onClick={() => shareClip(clip)}
                   style={{ background: '#334155', border: 'none', borderRadius: '8px',
                     padding: '6px 14px', color: '#94a3b8', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-                  📤 Share
+                  <WireIcon name="share" size={15} /> Share
                 </button>
                 <button onClick={() => deleteClip(clip.id)} disabled={deleting === clip.id}
                   style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)',
                     borderRadius: '8px', padding: '6px 14px', color: '#ef4444',
                     fontSize: '12px', fontWeight: 600, cursor: 'pointer', marginLeft: 'auto',
-                    opacity: deleting === clip.id ? 0.5 : 1 }}>
-                  🗑
+                    opacity: deleting === clip.id ? 0.5 : 1 }} data-semantic="danger">
+                  <WireIcon name="trash" size={15} /> 
                 </button>
               </div>
             </div>

@@ -4,6 +4,7 @@
 // FIX-WIZARD-02: Progress indicator during upload
 // FIX-WIZARD-03: publishListing() called on Publish to save to Firestore
 import React, { useState, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { uploadPhotos, publishListing } from '../../services/marketplace-backend-service.js';
 
 const BLANK = { photoUrl:'', title:'', category:'', condition:'', description:'',
@@ -56,7 +57,7 @@ export default function CreateListingWizard({ open, onClose, onPublish }) {
           <span style={S.title}>
             {published ? '🎉 Published!' : ('📋 New Listing · Step ' + step + ' of 4')}
           </span>
-          <button style={S.close} onClick={close}>✕</button>
+          <button style={S.close} onClick={close}><WireIcon name="x" size={15} /></button>
         </div>
 
         {/* Progress bar */}
@@ -83,7 +84,7 @@ export default function CreateListingWizard({ open, onClose, onPublish }) {
                   {draft.condition} · {draft.category} · {draft.shipping === 'local' ? 'Local pickup' : 'Ships nationwide'}
                 </div>
               </div>
-              <button style={{ ...S.nextBtn }} onClick={close}>✅ Done</button>
+              <button style={{ ...S.nextBtn }} onClick={close}><WireIcon name="checkCircle" size={15} /> Done</button>
             </div>
           )}
 

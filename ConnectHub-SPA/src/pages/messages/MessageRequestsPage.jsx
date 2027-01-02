@@ -3,6 +3,7 @@
 // Route: /messages/requests
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, where, onSnapshot, updateDoc, deleteDoc, doc, limit } from 'firebase/firestore';
 import { db } from '../../firebase/config';
@@ -119,11 +120,11 @@ export default function MessageRequestsPage() {
           <div style={{ display:'flex', gap:8 }}>
             <button onClick={() => accept(req.id)}
               style={{ flex:1, background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:10, padding:'10px', color:'white', fontSize:13, fontWeight:700, cursor:'pointer' }}>
-              ✓ Accept
+              <WireIcon name="check" size={15} /> Accept
             </button>
             <button onClick={() => decline(req.id)}
               style={{ flex:1, background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.10)', borderRadius:10, padding:'10px', color:'#94a3b8', fontSize:13, fontWeight:600, cursor:'pointer' }}>
-              ✕ Decline
+              <WireIcon name="x" size={15} /> Decline
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@
 // NEW component — used in LiveWatchPage to block non-followers from private streams
 
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
@@ -65,7 +66,7 @@ export default function StreamPrivacyGate({ stream, onAccessGranted }) {
           Follow them to watch live.
         </div>
         <button style={s.btn} onClick={handleFollow}>
-          ➕ Follow to Watch
+          <WireIcon name="plus" size={15} /> Follow to Watch
         </button>
         <button style={s.back} onClick={() => navigate('/live')}>← Back to Live</button>
       </div>

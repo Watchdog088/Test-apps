@@ -4,6 +4,7 @@
 // GroupAnalyticsPage, GroupPollsPage, GroupJoinPage
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import {
@@ -96,7 +97,7 @@ export function GroupMembersPage() {
             </div>
             {tab === 'Pending' ? (
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => handleApprove(m.uid)} style={{ ...S.btnSm, background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>✓ Approve</button>
+                <button onClick={() => handleApprove(m.uid)} style={{ ...S.btnSm, background: 'rgba(16,185,129,0.15)', color: '#10b981' }}><WireIcon name="check" size={15} /> Approve</button>
                 <button onClick={() => handleReject(m.uid)} style={{ ...S.btnSm, background: 'rgba(239,68,68,0.1)', color: '#ef4444' }}>✗ Decline</button>
               </div>
             ) : (
@@ -166,7 +167,7 @@ export function GroupSettingsPage() {
         </div>
 
         {/* Leave / Delete */}
-        <button onClick={() => setShowDelete(true)} style={{ width: '100%', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 14, padding: 14, color: '#ef4444', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>🗑️ Delete Group</button>
+        <button onClick={() => setShowDelete(true)} style={{ width: '100%', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 14, padding: 14, color: '#ef4444', fontWeight: 700, fontSize: 15, cursor: 'pointer' }} data-semantic="danger"><WireIcon name="trash" size={15} /> Delete Group</button>
       </div>
 
       {showDelete && (

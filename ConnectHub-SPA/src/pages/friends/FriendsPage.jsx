@@ -5,6 +5,7 @@
 // Falls back to mock data when Firestore is unreachable (demo/offline mode)
 
 import React, { useState, useEffect, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   subscribeFriends,
@@ -92,12 +93,12 @@ function FriendSheet({ friend, onClose, onMessage, onRemove }) {
           <button onClick={onMessage}
             style={{ flex:1, background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:14,
                      padding:'12px 0', color:'white', fontSize:14, fontWeight:700, cursor:'pointer' }}>
-            💬 Message
+            <WireIcon name="chat" size={15} /> Message
           </button>
           <button onClick={() => onRemove(friend)}
             style={{ flex:1, background:'#0f172a', border:'1px solid #334155', borderRadius:14,
-                     padding:'12px 0', color:'#ef4444', fontSize:14, fontWeight:700, cursor:'pointer' }}>
-            🗑 Unfriend
+                     padding:'12px 0', color:'#ef4444', fontSize:14, fontWeight:700, cursor:'pointer' }} data-semantic="danger">
+            <WireIcon name="trash" size={15} /> Unfriend
           </button>
         </div>
       </div>
@@ -121,7 +122,7 @@ function BirthdayCard({ friend }) {
       </div>
       <button style={{ background:'#8b5cf6', border:'none', borderRadius:12, padding:'7px 14px',
                        color:'white', fontSize:12, fontWeight:600, cursor:'pointer' }}>
-        🎉 Wish
+        <WireIcon name="sparkles" size={15} /> Wish
       </button>
     </div>
   );

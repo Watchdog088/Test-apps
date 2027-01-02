@@ -1,5 +1,6 @@
 // ClipViewerPage.jsx — REC-6.3: Clip Editor (trim tool), REC-6.14: Chat Replay on VOD
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, onSnapshot, collection, query, orderBy, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
@@ -230,7 +231,7 @@ export default function ClipViewerPage() {
         </div>
         <button onClick={shareClip}
           style={{ background:'#1e293b', border:'none', borderRadius:'8px', padding:'6px 12px', color:'#94a3b8', fontSize:'12px', cursor:'pointer' }}>
-          📤 Share
+          <WireIcon name="share" size={15} /> Share
         </button>
       </div>
 
@@ -295,7 +296,7 @@ export default function ClipViewerPage() {
             style={{ background: showTrimTool ? '#334155' : '#1e293b', border:'1px solid #334155',
               borderRadius:'10px', padding:'8px 14px', color: showTrimTool ? '#f1f5f9' : '#94a3b8',
               fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
-            ✂️ Trim
+            <WireIcon name="scissors" size={15} /> Trim
           </button>
         )}
 
@@ -304,13 +305,13 @@ export default function ClipViewerPage() {
           style={{ background: showChatReplay ? '#334155' : '#1e293b', border:'1px solid #334155',
             borderRadius:'10px', padding:'8px 14px', color: showChatReplay ? '#f1f5f9' : '#94a3b8',
             fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
-          💬 {showChatReplay ? 'Hide Chat' : 'Chat Replay'}
+          <WireIcon name="chat" size={15} /> {showChatReplay ? 'Hide Chat' : 'Chat Replay'}
         </button>
 
         <button onClick={shareClip}
           style={{ marginLeft:'auto', background:'#1e293b', border:'1px solid #334155', borderRadius:'10px',
             padding:'8px 14px', color:'#94a3b8', fontSize:'12px', cursor:'pointer' }}>
-          📤
+          <WireIcon name="share" size={15} /> 
         </button>
       </div>
 

@@ -1,5 +1,6 @@
 // src/pages/videocalls/VideoCallRoomPage.jsx — Real 1-on-1 WebRTC P2P Video Call Room
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useParams } from 'react-router-dom';
 import { addDoc, collection, doc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@fb/config';
@@ -245,7 +246,7 @@ export default function VideoCallRoomPage() {
             <button onClick={isFull ? exitToNormal : toggleFull} style={{ padding: '8px 12px', borderRadius: 20, background: isFull ? 'rgba(236,72,153,0.9)' : 'rgba(255,255,255,0.16)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
               {isFull ? '⤡ Normal' : '⛶ Full Size'}
             </button>
-            <button onClick={copyInvite} style={{ padding: '8px 14px', borderRadius: 20, background: 'rgba(99,102,241,0.85)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>📋 Copy Invite</button>
+            <button onClick={copyInvite} style={{ padding: '8px 14px', borderRadius: 20, background: 'rgba(99,102,241,0.85)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="copy" size={15} /> Copy Invite</button>
           </div>
         </div>
         <video ref={localVideoRef} autoPlay muted playsInline style={{ position: 'absolute', right: 14, bottom: 108, width: 112, height: 156, borderRadius: 14, objectFit: 'cover', border: '2px solid rgba(255,255,255,0.25)', background: '#111827', transform: facingMode === 'user' && !sharingScreen ? 'scaleX(-1)' : 'none' }} />

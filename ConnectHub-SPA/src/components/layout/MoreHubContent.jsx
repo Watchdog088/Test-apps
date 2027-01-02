@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import useAppStore from '@store/useAppStore';
 import { isStaffMember } from '../../config/staffRoles';
 import { FEATURED_BENTO, MORE_SECTIONS, LABS_ITEMS } from './moreMenuData';
+import WireIcon from '@components/common/WireIcon';
 
 const trunc = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
@@ -16,10 +17,10 @@ function BentoTile({ item, badge, onClick }) {
       border: item.highlight ? '1px solid rgba(234,179,8,0.42)' : hov ? '1px solid rgba(129,140,248,0.45)' : '1px solid rgba(148,163,184,0.13)',
     }}>
       <div style={{
-        width: '40px', height: '40px', borderRadius: '12px', flexShrink: 0, fontSize: '19px',
-        background: `${item.tint || '#6366f1'}24`, border: `1px solid ${item.tint || '#6366f1'}44`,
+        width: '40px', height: '40px', borderRadius: '12px', flexShrink: 0,
+        background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(148,163,184,0.18)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>{item.icon}</div>
+      }}><WireIcon emoji={item.icon} size={19} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ ...trunc, fontSize: '13.5px', fontWeight: 700, color: '#f8fafc' }}>{item.label}</div>
         {item.desc && <div style={{ ...trunc, fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>{item.desc}</div>}
@@ -92,24 +93,26 @@ export default function MoreHubContent({ onNavigate, onSignOut }) {
         </button>
         <div style={{ display: 'flex', gap: '7px', flexShrink: 0 }}>
           {isStaff && (
-            <button onClick={() => onNavigate('/admin')} style={{
+            <button onClick={() => onNavigate('/admin')} data-semantic="gold" style={{
               height: '36px', padding: '0 11px', borderRadius: '11px', cursor: 'pointer', fontSize: '12px', fontWeight: 700,
               background: 'rgba(245,158,11,0.18)', border: '1px solid rgba(245,158,11,0.4)', color: '#fcd34d',
-            }}>🛡️ Admin</button>
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+            }}><WireIcon name="shield" size={14} /> Admin</button>
           )}
           <button onClick={() => onNavigate('/settings')} aria-label="Settings" style={{
-            width: '36px', height: '36px', borderRadius: '11px', cursor: 'pointer', fontSize: '16px',
+            width: '36px', height: '36px', borderRadius: '11px', cursor: 'pointer',
             background: 'rgba(30,41,59,0.8)', border: '1px solid rgba(148,163,184,0.2)', color: '#e2e8f0',
-          }}>⚙️</button>
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          }}><WireIcon name="settings" size={17} /></button>
         </div>
       </div>
 
       {/* Spotlight Search */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', borderRadius: '14px', background: 'rgba(2,6,23,0.65)', border: '1px solid rgba(148,163,184,0.2)' }}>
-        <span style={{ fontSize: '14px', color: '#64748b' }}>🔍</span>
+        <WireIcon name="search" size={15} style={{ opacity: 0.7 }} />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Quick jump to any feature, tool, or setting…" aria-label="Search menu"
           style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: '#f8fafc', fontSize: '13.5px' }} />
-        {query && <button onClick={() => setQuery('')} aria-label="Clear" style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>✕</button>}
+        {query && <button onClick={() => setQuery('')} aria-label="Clear" style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><WireIcon name="x" size={15} /></button>}
       </div>
       {/* Featured Destinations Bento Row */}
       {filteredFeatured.length > 0 && (
@@ -119,12 +122,12 @@ export default function MoreHubContent({ onNavigate, onSignOut }) {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px' }}>
             {filteredFeatured.map((f) => (
-              <button key={f.path} onClick={() => onNavigate(f.path)} style={{
+              <button key={f.path} onClick={() => onNavigate(f.path)} data-semantic={f.path === '/live' ? 'live' : undefined} style={{
                 padding: '14px', borderRadius: '18px', cursor: 'pointer', textAlign: 'left',
                 background: f.grad, border: `1px solid ${f.border}`,
-                display: 'flex', flexDirection: 'column', gap: '6px',
+                display: 'flex', flexDirection: 'column', gap: '8px',
               }}>
-                <span style={{ fontSize: '24px', lineHeight: 1 }}>{f.icon}</span>
+                <WireIcon emoji={f.icon} size={22} />
                 <div style={{ fontSize: '14px', fontWeight: 800, color: '#f8fafc' }}>{f.label}</div>
                 <div style={{ fontSize: '11.5px', color: f.accent, fontWeight: 600 }}>{f.sub}</div>
               </button>
@@ -159,7 +162,7 @@ export default function MoreHubContent({ onNavigate, onSignOut }) {
             width: '100%', padding: '12px 14px', background: 'none', border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#94a3b8', fontSize: '12px', fontWeight: 700,
           }}>
-            <span>🧪 LynkApp Labs (Music · Gaming · AR/VR)</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><WireIcon name="flask" size={14} /> LynkApp Labs (Music · Gaming · AR/VR)</span>
             <span>{showLabs || q ? '▲' : '▼'}</span>
           </button>
           {(showLabs || Boolean(q)) && (
@@ -179,13 +182,13 @@ export default function MoreHubContent({ onNavigate, onSignOut }) {
       )}
 
       {/* Sign Out */}
-      <button onClick={onSignOut} style={{
+      <button onClick={onSignOut} data-semantic="danger" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
         width: '100%', padding: '13px', borderRadius: '14px', cursor: 'pointer',
         background: 'rgba(239,68,68,0.10)', border: '1px solid rgba(239,68,68,0.28)',
         color: '#f87171', fontSize: '14px', fontWeight: 800,
       }}>
-        🚪 Sign Out
+        <WireIcon name="logout" size={16} /> Sign Out
       </button>
     </div>
   );

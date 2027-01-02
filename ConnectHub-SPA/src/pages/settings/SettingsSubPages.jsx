@@ -5,6 +5,7 @@
 //         /settings/locale, /settings/payments
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@fb/config';
@@ -136,13 +137,13 @@ export function SecuritySettingsPage() {
       <div style={{ padding: '0 16px' }}>
         <SectionHeader label="Account Security" />
         <button onClick={() => navigate('/settings/change-password')} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
-          🔑 Change Password →
+          <WireIcon name="lock" size={15} /> Change Password →
         </button>
         <button onClick={() => navigate('/settings/change-email')} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
-          📧 Change Email →
+          <WireIcon name="mail" size={15} /> Change Email →
         </button>
         <button onClick={() => setShow2FA(true)} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
-          📱 Enable Two-Factor Authentication (Recommended) →
+          <WireIcon name="smartphone" size={15} /> Enable Two-Factor Authentication (Recommended) →
         </button>
         <SectionHeader label="Current Session" />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
@@ -152,8 +153,8 @@ export function SecuritySettingsPage() {
             <div style={{ fontSize: 12, color: '#64748b' }}>{auth.currentUser?.email || 'Signed in'} · Active now</div>
           </div>
         </div>
-        <button onClick={() => navigate('/settings/delete-account')} style={{ width: '100%', marginTop: 20, padding: '12px', borderRadius: 14, background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)', color: '#ef4444', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-          🗑️ Delete Account
+        <button onClick={() => navigate('/settings/delete-account')} style={{ width: '100%', marginTop: 20, padding: '12px', borderRadius: 14, background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)', color: '#ef4444', fontWeight: 700, fontSize: 14, cursor: 'pointer' }} data-semantic="danger">
+          <WireIcon name="trash" size={15} /> Delete Account
         </button>
       </div>
       {show2FA && <TwoFactorSetupModal onClose={() => setShow2FA(false)} onComplete={() => { setShow2FA(false); showToast('✅ Two-factor authentication enabled!', 'success'); }} />}
@@ -266,10 +267,10 @@ export function DataSettingsPage() {
           }
           showToast('📦 Data export requested! You\'ll receive an email within 30 days', 'success');
         }} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
-          📦 Download My Data (GDPR) →
+          <WireIcon name="box" size={15} /> Download My Data (GDPR) →
         </button>
-        <button onClick={() => { try { localStorage.clear(); } catch {} showToast('Local cache cleared!', 'success'); }} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }}>
-          🗑️ Clear Local Cache →
+        <button onClick={() => { try { localStorage.clear(); } catch {} showToast('Local cache cleared!', 'success'); }} style={{ width: '100%', padding: '14px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#f1f5f9', fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'left', marginBottom: 10 }} data-semantic="danger">
+          <WireIcon name="trash" size={15} /> Clear Local Cache →
         </button>
         <SectionHeader label="Account Deletion" />
         <div style={{ background: 'rgba(239,68,68,0.08)', borderRadius: 14, padding: '16px', border: '1px solid rgba(239,68,68,0.2)' }}>

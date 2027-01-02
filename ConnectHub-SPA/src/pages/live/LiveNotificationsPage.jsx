@@ -3,6 +3,7 @@
 // Shows: followers who went live, scheduled stream reminders, raid alerts.
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, where, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
@@ -112,8 +113,8 @@ export default function LiveNotificationsPage() {
             </div>
             <button onClick={() => navigate('/live')}
               style={{ background:'linear-gradient(135deg,#ef4444,#f59e0b)', border:'none', borderRadius:'12px',
-                padding:'10px 22px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer' }}>
-              🔴 Browse Live Streams
+                padding:'10px 22px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer' }} data-semantic="live">
+              <WireIcon name="live" size={15} /> Browse Live Streams
             </button>
           </div>
         )}

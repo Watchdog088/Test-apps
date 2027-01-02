@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { formatNewsTime } from '../../services/media-news-service';
 
 const clamp2 = { overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' };
@@ -79,7 +80,7 @@ export default function MediaNewsCard({ item, isSaved, accentColor = '#6366f1', 
           <button onClick={(e) => { e.stopPropagation(); onShareToSoapbox(item); }} style={{
             padding: '4px 10px', borderRadius: '999px', border: '1px solid rgba(99,102,241,0.4)',
             background: 'rgba(99,102,241,0.15)', color: '#c7d2fe', fontSize: '11px', fontWeight: 700, cursor: 'pointer',
-          }}>📣 Soapbox</button>
+          }}><WireIcon name="megaphone" size={15} /> Soapbox</button>
         </div>
       </div>
     </div>

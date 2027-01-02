@@ -4,6 +4,7 @@
 // The Cloud Function notifyCoHostInvite (already in functions/index.js) fires FCM push to invitee.
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   collection, addDoc, onSnapshot, query, where,
@@ -110,8 +111,8 @@ export default function LiveCohostPage() {
               <strong style={{ color:'#f1f5f9' }}>{myInvite.inviterName}</strong> is inviting you to co-host their live stream.
             </div>
             <div style={{ display:'flex', gap:'8px' }}>
-              <button onClick={() => respondInvite(true)} style={btn('linear-gradient(135deg,#22c55e,#16a34a)')}>✅ Accept</button>
-              <button onClick={() => respondInvite(false)} style={btn('#ef4444')}>❌ Decline</button>
+              <button onClick={() => respondInvite(true)} style={btn('linear-gradient(135deg,#22c55e,#16a34a)')}><WireIcon name="checkCircle" size={15} /> Accept</button>
+              <button onClick={() => respondInvite(false)} style={btn('#ef4444')}><WireIcon name="x" size={15} /> Decline</button>
             </div>
           </div>
         )}

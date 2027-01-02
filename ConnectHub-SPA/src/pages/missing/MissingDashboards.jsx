@@ -4,6 +4,7 @@
  *        OrderDetailPage, CreatorAnalyticsDashboard, AccountStatusPage, DataPrivacyPage
  */
 import { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import { db } from '../../firebase/config';
 import {
@@ -647,8 +648,8 @@ export function DataPrivacyPage() {
       <div style={S.sectionTitle}>Danger Zone</div>
       {!showDeleteConfirm ? (
         <div style={{ padding:'0 16px 20px' }}>
-          <button onClick={() => setShowDeleteConfirm(true)} style={{ ...S.btn, background:'#ef4444' }}>
-            🗑️ Delete My Account
+          <button onClick={() => setShowDeleteConfirm(true)} style={{ ...S.btn, background:'#ef4444' }} data-semantic="danger">
+            <WireIcon name="trash" size={15} /> Delete My Account
           </button>
         </div>
       ) : (

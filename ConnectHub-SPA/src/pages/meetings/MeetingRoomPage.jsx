@@ -3,6 +3,7 @@
  * Full multi-participant meeting: video grid, controls, chat panel, participants panel
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -246,7 +247,7 @@ export default function MeetingRoomPage() {
               {['chat','people'].map(p => (
                 <button key={p} onClick={() => setPanel(p)} style={{ flex:1, padding:'12px 0', background:'none', border:'none', color: panel===p?'#8b5cf6':'#555', fontSize:13, fontWeight:700, cursor:'pointer', borderBottom: panel===p?'2px solid #8b5cf6':'none', textTransform:'capitalize' }}>{p==='chat'?'💬 Chat':'👥 People'}</button>
               ))}
-              <button onClick={() => setPanel(null)} style={{ background:'none', border:'none', color:'#555', cursor:'pointer', padding:'0 12px', fontSize:16 }}>✕</button>
+              <button onClick={() => setPanel(null)} style={{ background:'none', border:'none', color:'#555', cursor:'pointer', padding:'0 12px', fontSize:16 }}><WireIcon name="x" size={15} /></button>
             </div>
 
             {/* Chat panel */}
@@ -299,7 +300,7 @@ export default function MeetingRoomPage() {
                         <Avatar name={w.name} url={w.avatar} size={32} />
                         <span style={{ flex:1, fontSize:13 }}>{w.name}</span>
                         <button onClick={() => resolveWaitingParticipant(roomId, w.uid, true)} style={{ background:'#22c55e', border:'none', color:'#fff', padding:'4px 10px', borderRadius:8, cursor:'pointer', fontSize:11, fontWeight:700 }}>Admit</button>
-                        <button onClick={() => resolveWaitingParticipant(roomId, w.uid, false)} style={{ background:'#ef4444', border:'none', color:'#fff', padding:'4px 8px', borderRadius:8, cursor:'pointer', fontSize:11 }}>✕</button>
+                        <button onClick={() => resolveWaitingParticipant(roomId, w.uid, false)} style={{ background:'#ef4444', border:'none', color:'#fff', padding:'4px 8px', borderRadius:8, cursor:'pointer', fontSize:11 }}><WireIcon name="x" size={15} /></button>
                       </div>
                     ))}
                   </>

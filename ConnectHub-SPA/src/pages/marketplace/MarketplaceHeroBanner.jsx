@@ -1,4 +1,5 @@
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 
 export default function MarketplaceHeroBanner({
   isDesktop, totalCount, onOpenWizard, onOpenMap, onOpenSellerDashboard,
@@ -44,18 +45,18 @@ export default function MarketplaceHeroBanner({
           padding: '10px 18px', borderRadius: '12px', border: 'none', cursor: 'pointer',
           background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff',
           fontWeight: 800, fontSize: '13px', boxShadow: '0 8px 20px rgba(99,102,241,0.35)',
-        }}>✨ Sell an Item</button>
+        }}><WireIcon name="sparkles" size={15} /> Sell an Item</button>
         <button onClick={onOpenMap} style={{
           padding: '10px 14px', borderRadius: '12px', cursor: 'pointer',
           border: '1px solid rgba(148,163,184,0.22)', background: 'rgba(15,23,42,0.7)',
           color: '#e2e8f0', fontWeight: 700, fontSize: '13px',
-        }}>🗺️ Map View</button>
+        }}><WireIcon name="map" size={15} /> Map View</button>
         {isDesktop && (
           <button onClick={onOpenSellerDashboard} style={{
             padding: '10px 14px', borderRadius: '12px', cursor: 'pointer',
             border: '1px solid rgba(148,163,184,0.18)', background: 'rgba(30,41,59,0.55)',
             color: '#cbd5e1', fontWeight: 600, fontSize: '13px',
-          }}>📊 Seller Studio</button>
+          }}><WireIcon name="chart" size={15} /> Seller Studio</button>
         )}
       </div>
     </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, where, onSnapshot, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '@fb/config';
@@ -81,7 +82,7 @@ export default function SavedPage() {
               <div style={{ color:'#64748b', fontSize:'12px', marginTop:'4px' }}>{s.user} · {s.time}</div>
               <span style={{ background:'#0f172a', color:'#6366f1', fontSize:'11px', padding:'2px 8px', borderRadius:'8px', marginTop:'4px', display:'inline-block' }}>{s.category}</span>
             </div>
-            <button onClick={e => { e.stopPropagation(); unsave(s.id); }} style={{ background:'none', border:'none', fontSize:'20px', cursor:'pointer', color:'#6366f1', flexShrink:0 }} title="Remove from saved">🔖</button>
+            <button onClick={e => { e.stopPropagation(); unsave(s.id); }} style={{ background:'none', border:'none', fontSize:'20px', cursor:'pointer', color:'#6366f1', flexShrink:0 }} title="Remove from saved"><WireIcon name="bookmark" size={15} /></button>
           </div>
         ))}
         {!loading && filtered.length === 0 && (

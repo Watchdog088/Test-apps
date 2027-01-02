@@ -16,6 +16,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import React, { useState, useRef, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -124,7 +125,7 @@ function PhotosStep({ photos, setPhotos, showToast }) {
                     style={{ position:'absolute', top:6, right:6, width:24, height:24,
                       borderRadius:'50%', background:'rgba(0,0,0,0.65)', border:'none',
                       color:'white', fontSize:12, cursor:'pointer', display:'flex',
-                      alignItems:'center', justifyContent:'center' }}>✕</button>
+                      alignItems:'center', justifyContent:'center' }}><WireIcon name="x" size={15} /></button>
                   {i === 0 && (
                     <div style={{ position:'absolute', bottom:6, left:6, background:'rgba(0,0,0,0.65)',
                       borderRadius:8, padding:'2px 8px', fontSize:10, color:'#22c55e', fontWeight:700 }}>
@@ -152,7 +153,7 @@ function PhotosStep({ photos, setPhotos, showToast }) {
         style={{ width:'100%', padding:'14px', borderRadius:16, border:'none', cursor:'pointer',
           background:'linear-gradient(135deg,#6366f1,#8b5cf6)', color:'white',
           fontWeight:700, fontSize:14, minHeight:44 }}>
-        📷 Add Photos
+        <WireIcon name="camera" size={15} /> Add Photos
       </button>
 
       <div style={{ marginTop:16, padding:'12px 14px', borderRadius:14,

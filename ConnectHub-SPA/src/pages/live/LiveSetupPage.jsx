@@ -14,6 +14,7 @@
 //   REC-5.14: Canvas text overlay editor (text + position over stream)
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   doc, addDoc, setDoc, updateDoc, onSnapshot, collection, serverTimestamp,
@@ -546,7 +547,7 @@ export default function LiveSetupPage() {
             <div style={{ marginTop:'6px' }}>
               <button onClick={() => setShowSeoSuggestions(v => !v)}
                 style={{ background:'none', border:'none', color:'#64748b', fontSize:'11px', cursor:'pointer', padding:0 }}>
-                💡 Title ideas for {category}
+                <WireIcon name="bulb" size={15} /> Title ideas for {category}
               </button>
               {showSeoSuggestions && (
                 <div style={{ display:'flex', flexWrap:'wrap', gap:'6px', marginTop:'6px' }}>
@@ -661,26 +662,26 @@ export default function LiveSetupPage() {
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'8px' }}>
               <button onClick={() => navigate(`/live/watch/${streamId}`)}
                 style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'10px', padding:'10px', color:'#f1f5f9', fontSize:'12px', fontWeight:600, cursor:'pointer' }}>
-                👁 Watch View
+                <WireIcon name="eye" size={15} /> Watch View
               </button>
               <button onClick={() => navigate(`/live/moderation?stream=${streamId}`)}
                 style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'10px', padding:'10px', color:'#f1f5f9', fontSize:'12px', fontWeight:600, cursor:'pointer' }}>
-                🛡️ Moderation
+                <WireIcon name="shield" size={15} /> Moderation
               </button>
               {/* REC-5.4: Guest invite button */}
               <button onClick={inviteGuest}
                 style={{ background:'#1e293b', border:'1px solid #6366f1', borderRadius:'10px', padding:'10px', color:'#818cf8', fontSize:'12px', fontWeight:700, cursor:'pointer', gridColumn:'span 2' }}>
-                🎤 Invite Guest Co-Host{guestLink ? ' (link copied!)' : ''}
+                <WireIcon name="mic" size={15} /> Invite Guest Co-Host{guestLink ? ' (link copied!)' : ''}
               </button>
               {/* REC-6.7: Dashboard overlay toggle */}
               <button onClick={() => setShowDashboard(v => !v)}
                 style={{ background: showDashboard ? '#334155' : '#1e293b', border:`1px solid ${showDashboard ? '#6366f1' : '#334155'}`, borderRadius:'10px', padding:'10px', color: showDashboard ? '#818cf8' : '#94a3b8', fontSize:'12px', fontWeight:600, cursor:'pointer' }}>
-                📊 Dashboard
+                <WireIcon name="chart" size={15} /> Dashboard
               </button>
               {/* REC-6.2: Raid button */}
               <button onClick={() => setShowRaidPanel(v => !v)}
                 style={{ background:'#1e293b', border:'1px solid #f59e0b', borderRadius:'10px', padding:'10px', color:'#f59e0b', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
-                🚀 Raid
+                <WireIcon name="rocket" size={15} /> Raid
               </button>
             </div>
 
@@ -716,12 +717,12 @@ export default function LiveSetupPage() {
                         {titleSaving ? '⏳' : '✓'}
                       </button>
                       <button onClick={() => setEditingTitle(false)}
-                        style={{ background:'#334155', border:'none', borderRadius:'8px', padding:'7px 10px', color:'#94a3b8', fontSize:'12px', cursor:'pointer' }}>✕</button>
+                        style={{ background:'#334155', border:'none', borderRadius:'8px', padding:'7px 10px', color:'#94a3b8', fontSize:'12px', cursor:'pointer' }}><WireIcon name="x" size={15} /></button>
                     </div>
                   ) : (
                     <button onClick={() => { setLiveTitle(title); setEditingTitle(true); }}
                       style={{ background:'#1e293b', border:'1px dashed #334155', borderRadius:'8px', padding:'7px 12px', color:'#64748b', fontSize:'12px', cursor:'pointer', width:'100%', textAlign:'left' }}>
-                      ✏️ {title || 'Edit title…'}
+                      <WireIcon name="edit" size={15} /> {title || 'Edit title…'}
                     </button>
                   )}
                 </div>

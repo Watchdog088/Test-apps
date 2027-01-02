@@ -4,6 +4,7 @@
 // instead of the static/hardcoded list that was on the main LivePage.
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, query, where, orderBy, limit, onSnapshot,
@@ -136,7 +137,7 @@ export default function LiveCategoriesPage() {
             <button onClick={() => setSelectedCat('all')}
               style={{ background:'linear-gradient(135deg,#ef4444,#f59e0b)', border:'none',
                 borderRadius:'12px', padding:'10px 22px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer' }}>
-              🔥 Show All Live
+              <WireIcon name="flame" size={15} /> Show All Live
             </button>
           </div>
         )}

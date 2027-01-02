@@ -3,6 +3,7 @@
 // Reads verificationRequests collection; approve sets isVerified:true on user doc
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, query, where, orderBy, getDocs, doc,
@@ -242,8 +243,8 @@ export default function VerificationAdminPage() {
                             {processing === req.id ? '⏳ Processing…' : '✅ Approve'}
                           </button>
                           <button onClick={() => handleReject(req)} disabled={!!processing}
-                            style={{ flex: 1, padding: '12px', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: 12, color: '#ef4444', fontWeight: 700, fontSize: 14, cursor: processing ? 'not-allowed' : 'pointer' }}>
-                            🚫 Reject
+                            style={{ flex: 1, padding: '12px', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: 12, color: '#ef4444', fontWeight: 700, fontSize: 14, cursor: processing ? 'not-allowed' : 'pointer' }} data-semantic="danger">
+                            <WireIcon name="ban" size={15} /> Reject
                           </button>
                         </div>
                       )}

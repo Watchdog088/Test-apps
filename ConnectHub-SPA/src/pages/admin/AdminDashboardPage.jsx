@@ -3,6 +3,7 @@
 // UPDATED Jun 2026: All data pulled from Firestore instead of hardcoded
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../../firebase/config';
 import useAppStore from '@store/useAppStore';
@@ -274,9 +275,9 @@ export default function AdminDashboardPage() {
                   {r.reason || r.content || r.description || 'No details provided'}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => updateReport(r.id, 'dismissed')} style={S.btn('rgba(34,197,94,0.15)', '#22c55e')}>✅ Dismiss</button>
-                  <button onClick={() => updateReport(r.id, 'actioned')}  style={S.btn('rgba(239,68,68,0.15)', '#ef4444')}>🚫 Remove</button>
-                  <button onClick={() => navigate(`/admin/users?highlight=${r.reportedUserId}`)} style={S.btn('rgba(245,158,11,0.15)', '#f59e0b')}>⛔ Ban User</button>
+                  <button onClick={() => updateReport(r.id, 'dismissed')} style={S.btn('rgba(34,197,94,0.15)', '#22c55e')}><WireIcon name="checkCircle" size={15} /> Dismiss</button>
+                  <button onClick={() => updateReport(r.id, 'actioned')}  style={S.btn('rgba(239,68,68,0.15)', '#ef4444')} data-semantic="danger"><WireIcon name="ban" size={15} /> Remove</button>
+                  <button onClick={() => navigate(`/admin/users?highlight=${r.reportedUserId}`)} style={S.btn('rgba(245,158,11,0.15)', '#f59e0b')} data-semantic="danger"><WireIcon name="ban" size={15} /> Ban User</button>
                 </div>
               </div>
             );
@@ -302,8 +303,8 @@ export default function AdminDashboardPage() {
                 </a>
               )}
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => updateKYC(k.id, 'approved')} style={S.btn('rgba(34,197,94,0.15)', '#22c55e')}>✅ Approve</button>
-                <button onClick={() => updateKYC(k.id, 'rejected')} style={S.btn('rgba(239,68,68,0.15)', '#ef4444')}>❌ Reject</button>
+                <button onClick={() => updateKYC(k.id, 'approved')} style={S.btn('rgba(34,197,94,0.15)', '#22c55e')}><WireIcon name="checkCircle" size={15} /> Approve</button>
+                <button onClick={() => updateKYC(k.id, 'rejected')} style={S.btn('rgba(239,68,68,0.15)', '#ef4444')}><WireIcon name="x" size={15} /> Reject</button>
               </div>
             </div>
           ))
@@ -317,7 +318,7 @@ export default function AdminDashboardPage() {
             <div style={{ fontSize: 14, color: '#64748b', marginBottom: 20 }}>
               {metrics.totalUsers !== null ? `Manage all ${Number(metrics.totalUsers).toLocaleString()} users` : 'Search, ban, verify, and manage users'}
             </div>
-            <button onClick={() => navigate('/admin/users')} style={{ background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 14, padding: '14px 32px', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>👥 Open User Management</button>
+            <button onClick={() => navigate('/admin/users')} style={{ background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 14, padding: '14px 32px', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}><WireIcon name="users" size={15} /> Open User Management</button>
           </div>
         )}
 

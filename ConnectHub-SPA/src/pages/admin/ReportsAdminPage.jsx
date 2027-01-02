@@ -1,6 +1,7 @@
 // ReportsAdminPage.jsx — Sprint 21: /admin/reports moderation queue
 // Protected by AdminGuard (isAdmin: true in Firestore user doc required)
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { collection, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 
@@ -159,8 +160,8 @@ export default function ReportsAdminPage() {
                   <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                     <button onClick={e => { e.stopPropagation(); handleAction(r.id, 'resolved'); }}
                       aria-label={`Remove listing: ${r.listingTitle}`}
-                      style={{ padding: '8px 14px', borderRadius: 10, border: 'none', background: '#ef4444', color: 'white', cursor: 'pointer', fontSize: 12, fontWeight: 700 }}>
-                      🗑️ Remove
+                      style={{ padding: '8px 14px', borderRadius: 10, border: 'none', background: '#ef4444', color: 'white', cursor: 'pointer', fontSize: 12, fontWeight: 700 }} data-semantic="danger">
+                      <WireIcon name="trash" size={15} /> Remove
                     </button>
                     <button onClick={e => { e.stopPropagation(); handleAction(r.id, 'dismissed'); }}
                       aria-label={`Dismiss report for: ${r.listingTitle}`}
@@ -189,8 +190,8 @@ export default function ReportsAdminPage() {
                     {r.status === 'pending' && (
                       <>
                         <button onClick={() => handleAction(r.id, 'resolved')}
-                          style={{ padding: '8px 16px', borderRadius: 10, border: 'none', background: '#ef4444', color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
-                          🗑️ Remove Listing
+                          style={{ padding: '8px 16px', borderRadius: 10, border: 'none', background: '#ef4444', color: 'white', cursor: 'pointer', fontSize: 13, fontWeight: 700 }} data-semantic="danger">
+                          <WireIcon name="trash" size={15} /> Remove Listing
                         </button>
                         <button onClick={() => handleAction(r.id, 'dismissed')}
                           style={{ padding: '8px 16px', borderRadius: 10, border: '1px solid #334155', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: 13 }}>

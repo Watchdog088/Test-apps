@@ -15,6 +15,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { collection, doc, getDocs, updateDoc, query, where, limit, increment, serverTimestamp } from 'firebase/firestore';
@@ -269,7 +270,7 @@ function InterstitialAd({ onClose, userProfile }) {
         onClick={() => { navigate('/premium'); onClose?.(); }}
         style={{ marginTop: 20, background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: 12, cursor: 'pointer' }}
       >
-        ⭐ Upgrade to Premium to remove ads
+        <WireIcon name="star" size={15} /> Upgrade to Premium to remove ads
       </button>
     </div>
   );
@@ -368,7 +369,7 @@ function RewardedAd({ onReward, onClose, userProfile }) {
           <div style={{ color: '#f59e0b', fontWeight: 800, fontSize: 28, marginBottom: 16 }}>+{earnedCoins} Coins 🪙</div>
           <div style={{ color: '#94a3b8', fontSize: 14, marginBottom: 24 }}>Coins added to your wallet!</div>
           <button onClick={onClose} style={{ padding: '14px 36px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
-            🏠 Continue
+            <WireIcon name="home" size={15} /> Continue
           </button>
         </div>
       )}

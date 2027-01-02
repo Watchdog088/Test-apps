@@ -3,6 +3,7 @@
 // Creator Earnings dashboard + Content Management dashboard
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, deleteDoc, query, where } from 'firebase/firestore';
 import { db } from '../../firebase/config';
@@ -187,10 +188,10 @@ export function CreatorContentPage() {
             </div>
             {selected === item.id && (
               <div style={{ padding:'10px 16px 14px', background:'rgba(99,102,241,0.04)', borderBottom:'1px solid rgba(255,255,255,0.05)', display:'flex', flexWrap:'wrap', gap:8 }}>
-                {tab !== 'stories' && <button onClick={() => navigate(`/post/${item.id}`)} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}>👁️ View</button>}
-                {tab !== 'stories' && <button onClick={() => navigate(`/post/${item.id}/edit`)} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}>✏️ Edit</button>}
-                <button onClick={() => navigate('/creator/analytics')} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}>📊 Insights</button>
-                <button onClick={() => handleDelete(tab === 'stories' ? 'stories' : 'posts', item.id)} style={{ ...S.btnR, padding:'6px 12px', fontSize:12 }}>🗑️ Delete</button>
+                {tab !== 'stories' && <button onClick={() => navigate(`/post/${item.id}`)} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}><WireIcon name="eye" size={15} /> View</button>}
+                {tab !== 'stories' && <button onClick={() => navigate(`/post/${item.id}/edit`)} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}><WireIcon name="edit" size={15} /> Edit</button>}
+                <button onClick={() => navigate('/creator/analytics')} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}><WireIcon name="chart" size={15} /> Insights</button>
+                <button onClick={() => handleDelete(tab === 'stories' ? 'stories' : 'posts', item.id)} style={{ ...S.btnR, padding:'6px 12px', fontSize:12 }} data-semantic="danger"><WireIcon name="trash" size={15} /> Delete</button>
               </div>
             )}
           </div>

@@ -3,6 +3,7 @@
 // Route: /messages/archived
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, where, onSnapshot, updateDoc, deleteDoc, doc, limit } from 'firebase/firestore';
 import { db } from '../../firebase/config';
@@ -125,11 +126,11 @@ export default function ArchivedConversationsPage() {
             <div style={{ display:'flex', gap:6, flexShrink:0 }}>
               <button onClick={() => unarchive(conv.id)} title="Unarchive"
                 style={{ background:'rgba(99,102,241,0.15)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:8, padding:'6px 10px', color:'#818cf8', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                📤
+                <WireIcon name="share" size={15} /> 
               </button>
               <button onClick={() => deleteConv(conv.id)} title="Delete"
-                style={{ background:'rgba(239,68,68,0.10)', border:'1px solid rgba(239,68,68,0.2)', borderRadius:8, padding:'6px 10px', color:'#ef4444', fontSize:12, cursor:'pointer' }}>
-                🗑
+                style={{ background:'rgba(239,68,68,0.10)', border:'1px solid rgba(239,68,68,0.2)', borderRadius:8, padding:'6px 10px', color:'#ef4444', fontSize:12, cursor:'pointer' }} data-semantic="danger">
+                <WireIcon name="trash" size={15} /> 
               </button>
             </div>
           </div>

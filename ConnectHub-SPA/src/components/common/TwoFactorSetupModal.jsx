@@ -2,6 +2,7 @@
 // NEW component — imported by AccountSecurityPages.jsx
 
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { enrollTOTP, finalizeTOTPEnrollment } from '@/services/mfa-service';
 
 export default function TwoFactorSetupModal({ onClose, onSuccess }) {
@@ -62,7 +63,7 @@ export default function TwoFactorSetupModal({ onClose, onSuccess }) {
           <div style={s.sub}>Choose your second factor. Authenticator apps are most secure.</div>
           {error && <div style={s.error}>{error}</div>}
           <button style={s.btn(true)} onClick={startTOTP} disabled={loading}>
-            📱 {loading ? 'Setting up…' : 'Use Authenticator App (TOTP)'}
+            <WireIcon name="smartphone" size={15} /> {loading ? 'Setting up…' : 'Use Authenticator App (TOTP)'}
           </button>
           <button style={s.btn(false)} onClick={onClose}>Cancel</button>
         </>}

@@ -1,4 +1,5 @@
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { STAFF_ROLES, ASSIGNABLE_STAFF_ROLES } from '../../config/staffRoles';
 
 const inputStyle = {
@@ -28,7 +29,7 @@ export function HRApprovalsPanel({ entries, tsFilter, setTsFilter, rateLookup, o
           ))}
         </div>
         <button onClick={onExportCSV} style={{ padding: '8px 14px', borderRadius: 8, background: '#10b981', border: 'none', color: '#052e16', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
-          ⬇️ Export Payroll CSV
+          <WireIcon name="download" size={15} /> Export Payroll CSV
         </button>
       </div>
       {entries.length === 0 ? (
@@ -122,8 +123,8 @@ export function HROnboardPanel({
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-            <button onClick={() => onCopy(lastResult.inviteUrl, 'Onboarding Link')} style={{ padding: '7px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>📋 Copy 1-Click Onboarding Link</button>
-            {lastResult.workEmail && <button onClick={() => onCopy(lastResult.workEmail, '@lynkapp.net Email')} style={{ padding: '7px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#a5b4fc', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>📧 Copy {lastResult.workEmail}</button>}
+            <button onClick={() => onCopy(lastResult.inviteUrl, 'Onboarding Link')} style={{ padding: '7px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#fff', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="copy" size={15} /> Copy 1-Click Onboarding Link</button>
+            {lastResult.workEmail && <button onClick={() => onCopy(lastResult.workEmail, '@lynkapp.net Email')} style={{ padding: '7px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#a5b4fc', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="mail" size={15} /> Copy {lastResult.workEmail}</button>}
           </div>
         </div>
       )}
@@ -159,9 +160,9 @@ export function HRDirectoryPanel({ employees, currentUid, editingEmp, setEditing
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => setEditingEmp({ ...emp })} style={{ padding: '7px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>✏️ Edit</button>
+                  <button onClick={() => setEditingEmp({ ...emp })} style={{ padding: '7px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="edit" size={15} /> Edit</button>
                   {!isOff && !isSelf && (
-                    <button onClick={() => onStartOffboard(emp)} style={{ padding: '7px 12px', borderRadius: 8, background: 'rgba(239,68,68,0.16)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>🚪 Offboard</button>
+                    <button onClick={() => onStartOffboard(emp)} style={{ padding: '7px 12px', borderRadius: 8, background: 'rgba(239,68,68,0.16)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', fontWeight: 700, fontSize: 12, cursor: 'pointer' }} data-semantic="danger"><WireIcon name="logout" size={15} /> Offboard</button>
                   )}
                 </div>
               </div>
@@ -204,10 +205,10 @@ export function HRTimecardPanel({
             <div style={{ textAlign: 'center', padding: '10px 0' }}>
               <div style={{ fontSize: 34, fontWeight: 900, fontVariantNumeric: 'tabular-nums', color: '#34d399' }}>{formatElapsed(nowMs - clockInMs)}</div>
               <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 12 }}>Clocked in at {new Date(clockInMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-              <button onClick={onClockOut} disabled={submittingTs} style={{ width: '100%', padding: 12, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#ef4444,#ec4899)', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>⏹️ Clock Out & Submit Shift</button>
+              <button onClick={onClockOut} disabled={submittingTs} style={{ width: '100%', padding: 12, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#ef4444,#ec4899)', color: '#fff', fontWeight: 800, cursor: 'pointer' }}><WireIcon name="stop" size={15} /> Clock Out & Submit Shift</button>
             </div>
           ) : (
-            <button onClick={onClockIn} style={{ width: '100%', padding: 12, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>▶️ Clock In Now</button>
+            <button onClick={onClockIn} style={{ width: '100%', padding: 12, borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', fontWeight: 800, cursor: 'pointer' }}><WireIcon name="play" size={15} /> Clock In Now</button>
           )}
         </div>
         <form onSubmit={onSubmitManual} style={{ background: '#12132a', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: 20 }}>
@@ -235,7 +236,7 @@ export function HRTimecardPanel({
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={statusPill(e.status)}>{e.status || 'pending'}</span>
-                  {(e.status || 'pending') === 'pending' && <button onClick={() => onDeleteEntry(e.id)} title="Delete" style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>🗑️</button>}
+                  {(e.status || 'pending') === 'pending' && <button onClick={() => onDeleteEntry(e.id)} title="Delete" style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }} data-semantic="danger"><WireIcon name="trash" size={15} /></button>}
                 </div>
               </div>
             ))}

@@ -4,6 +4,7 @@
 // AdminUsersPage (Firestore version) is also here — replaces hardcoded dummy data in AdminSubPages
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../../firebase/config';
 import {
@@ -141,14 +142,14 @@ export function AdminBetaFeedbackPage() {
 
               {tab === 'new' && (
                 <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-                  <button onClick={() => markAs(item.id,'reviewed')} style={S.btn('rgba(16,185,129,0.15)','#10b981')}>👁️ Mark Reviewed</button>
-                  <button onClick={() => markAs(item.id,'actioned')} style={S.btn('rgba(99,102,241,0.15)','#a5b4fc')}>✅ Mark Actioned</button>
+                  <button onClick={() => markAs(item.id,'reviewed')} style={S.btn('rgba(16,185,129,0.15)','#10b981')}><WireIcon name="eye" size={15} /> Mark Reviewed</button>
+                  <button onClick={() => markAs(item.id,'actioned')} style={S.btn('rgba(99,102,241,0.15)','#a5b4fc')}><WireIcon name="checkCircle" size={15} /> Mark Actioned</button>
                 </div>
               )}
               {tab === 'reviewed' && (
                 <div style={{ display:'flex', gap:8 }}>
-                  <button onClick={() => markAs(item.id,'actioned')} style={S.btn('rgba(99,102,241,0.15)','#a5b4fc')}>✅ Mark Actioned</button>
-                  <button onClick={() => markAs(item.id,'new')} style={S.btn('rgba(255,255,255,0.06)','#94a3b8')}>↩️ Reopen</button>
+                  <button onClick={() => markAs(item.id,'actioned')} style={S.btn('rgba(99,102,241,0.15)','#a5b4fc')}><WireIcon name="checkCircle" size={15} /> Mark Actioned</button>
+                  <button onClick={() => markAs(item.id,'new')} style={S.btn('rgba(255,255,255,0.06)','#94a3b8')}><WireIcon name="refresh" size={15} /> Reopen</button>
                 </div>
               )}
             </div>
@@ -259,9 +260,9 @@ export function AdminContentModerationPage() {
 
             {/* Actions */}
             <div style={{ display:'flex', gap:8 }}>
-              <button onClick={() => moderate(item,'approved')} style={S.btn('rgba(16,185,129,0.15)','#10b981')}>✅ Keep Content</button>
-              <button onClick={() => moderate(item,'removed')}  style={S.btn('rgba(239,68,68,0.15)','#ef4444')}>🗑️ Remove</button>
-              <button onClick={() => navigate(`/profile/${item.authorId}`)} style={S.btn('rgba(255,255,255,0.06)','#94a3b8')}>👤 Profile</button>
+              <button onClick={() => moderate(item,'approved')} style={S.btn('rgba(16,185,129,0.15)','#10b981')}><WireIcon name="checkCircle" size={15} /> Keep Content</button>
+              <button onClick={() => moderate(item,'removed')}  style={S.btn('rgba(239,68,68,0.15)','#ef4444')} data-semantic="danger"><WireIcon name="trash" size={15} /> Remove</button>
+              <button onClick={() => navigate(`/profile/${item.authorId}`)} style={S.btn('rgba(255,255,255,0.06)','#94a3b8')}><WireIcon name="user" size={15} /> Profile</button>
             </div>
           </div>
         ))}
@@ -426,27 +427,27 @@ export function AdminUsersFirestorePage() {
                     📧 {u.email || '—'} · 📅 Joined {u.createdAt ? ts(u.createdAt) : '—'} · 🆔 {u.id}
                   </div>
                   <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                    <button onClick={() => navigate(`/profile/${u.id}`)} style={S.btn('rgba(255,255,255,0.07)','#f1f5f9')}>👁️ View Profile</button>
+                    <button onClick={() => navigate(`/profile/${u.id}`)} style={S.btn('rgba(255,255,255,0.07)','#f1f5f9')}><WireIcon name="eye" size={15} /> View Profile</button>
                     {status !== 'active' && (
-                      <button onClick={() => changeStatus(u,'active')} style={S.btn('rgba(16,185,129,0.2)','#10b981')}>✅ Unsuspend</button>
+                      <button onClick={() => changeStatus(u,'active')} style={S.btn('rgba(16,185,129,0.2)','#10b981')}><WireIcon name="checkCircle" size={15} /> Unsuspend</button>
                     )}
                     {status === 'active' && (
                       <button onClick={() => changeStatus(u,'suspended')} style={S.btn('rgba(255,255,255,0.07)','#f1f5f9')}>⏸️ Suspend</button>
                     )}
                     {status !== 'banned' && (
-                      <button onClick={() => changeStatus(u,'banned')} style={S.btn('rgba(239,68,68,0.12)','#ef4444')}>🚫 Ban</button>
+                      <button onClick={() => changeStatus(u,'banned')} style={S.btn('rgba(239,68,68,0.12)','#ef4444')} data-semantic="danger"><WireIcon name="ban" size={15} /> Ban</button>
                     )}
                     {status === 'banned' && (
                       <button onClick={() => changeStatus(u,'active')} style={S.btn('rgba(16,185,129,0.15)','#10b981')}>🔓 Unban</button>
                     )}
                     {role !== 'admin' && (
-                      <button onClick={() => changeRole(u,'admin')} style={S.btn('rgba(245,158,11,0.15)','#f59e0b')}>👑 Make Admin</button>
+                      <button onClick={() => changeRole(u,'admin')} style={S.btn('rgba(245,158,11,0.15)','#f59e0b')}><WireIcon name="crown" size={15} /> Make Admin</button>
                     )}
                     {role === 'admin' && (
-                      <button onClick={() => changeRole(u,'user')} style={S.btn('rgba(239,68,68,0.12)','#ef4444')}>👤 Remove Admin</button>
+                      <button onClick={() => changeRole(u,'user')} style={S.btn('rgba(239,68,68,0.12)','#ef4444')}><WireIcon name="user" size={15} /> Remove Admin</button>
                     )}
                     {role !== 'creator' && (
-                      <button onClick={() => changeRole(u,'creator')} style={S.btn('rgba(99,102,241,0.15)','#a5b4fc')}>🎬 Grant Creator</button>
+                      <button onClick={() => changeRole(u,'creator')} style={S.btn('rgba(99,102,241,0.15)','#a5b4fc')}><WireIcon name="film" size={15} /> Grant Creator</button>
                     )}
                   </div>
                 </div>

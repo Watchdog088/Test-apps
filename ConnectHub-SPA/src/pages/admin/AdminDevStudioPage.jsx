@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, query, limit, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@fb/config';
@@ -210,8 +211,8 @@ export default function AdminDevStudioPage() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={handleOpenPreview} style={{ background: 'rgba(6,182,212,0.2)', border: '1px solid rgba(6,182,212,0.45)', color: '#67e8f9', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>👁️ Preview Dev Live</button>
-            <button onClick={loadAll} style={{ background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', color: '#e2e8f0', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>🔄 Refresh</button>
+            <button onClick={handleOpenPreview} style={{ background: 'rgba(6,182,212,0.2)', border: '1px solid rgba(6,182,212,0.45)', color: '#67e8f9', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontWeight: 800, fontSize: 13 }}><WireIcon name="eye" size={15} /> Preview Dev Live</button>
+            <button onClick={loadAll} style={{ background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', color: '#e2e8f0', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}><WireIcon name="refresh" size={15} /> Refresh</button>
           </div>
         </div>
 

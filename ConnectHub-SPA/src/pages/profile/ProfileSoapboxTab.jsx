@@ -1,5 +1,6 @@
 // src/pages/profile/ProfileSoapboxTab.jsx — Live Soapbox tab on User Profiles
 import React, { useState, useEffect, useMemo } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, addDoc, onSnapshot, query, where, limit,
@@ -126,7 +127,7 @@ export default function ProfileSoapboxTab({ targetUid, isOwn, onCountChange }) {
             ))}
           </div>
           <button onClick={() => navigate('/soapbox')} style={{ padding: '7px 14px', borderRadius: 99, background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>
-            📣 New Soapbox
+            <WireIcon name="megaphone" size={15} /> New Soapbox
           </button>
         </div>
       )}
@@ -141,7 +142,7 @@ export default function ProfileSoapboxTab({ targetUid, isOwn, onCountChange }) {
           </div>
           {isOwn && (
             <button onClick={() => navigate('/soapbox')} style={{ background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 99, padding: '10px 22px', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>
-              📣 Open Soapbox
+              <WireIcon name="megaphone" size={15} /> Open Soapbox
             </button>
           )}
         </div>

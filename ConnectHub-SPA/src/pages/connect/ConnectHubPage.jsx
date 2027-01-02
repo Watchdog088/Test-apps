@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import useScreenSizeMode from '../../hooks/useScreenSizeMode';
+import WireIcon from '@components/common/WireIcon';
 
 const MessagesPage         = lazy(() => import('../messages/MessagesPage'));
 const MeetingDashboardPage = lazy(() => import('../meetings/MeetingDashboardPage'));
@@ -25,7 +26,7 @@ function CallsAndMeetingsWorkspace({ onNavigate }) {
               borderRadius: 16, padding: '14px 16px', cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: '#fff',
             }}>
-              <span style={{ fontSize: 26, lineHeight: 1 }}>{c.icon}</span>
+              <WireIcon emoji={c.icon} size={22} />
               <div>
                 <div style={{ fontWeight: 800, fontSize: 14 }}>{c.title}</div>
                 <div style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>{c.sub}</div>
@@ -108,12 +109,12 @@ export default function ConnectHubPage({ initialTab = 'chats' }) {
           ].map((t) => {
             const active = activeTab === t.id;
             return (
-              <button key={t.id} onClick={() => switchTab(t.id)} style={{
+              <button key={t.id} onClick={() => switchTab(t.id)} data-semantic={t.id === 'live' ? 'live' : active ? 'active' : undefined} style={{
                 display: 'flex', alignItems: 'center', gap: 6, padding: platform.isMobile ? '7px 11px' : '8px 15px',
                 borderRadius: 9, border: 'none', cursor: 'pointer', fontSize: platform.isMobile ? 12 : 13, fontWeight: 700,
                 background: active ? 'linear-gradient(135deg,#6366f1,#ec4899)' : 'transparent', color: active ? '#fff' : '#94a3b8',
               }}>
-                <span>{t.icon}</span><span>{t.label}</span>
+                <WireIcon emoji={t.icon} size={15} /><span>{t.label}</span>
                 {t.badge > 0 && <span style={{ background: '#ef4444', color: '#fff', fontSize: 10, fontWeight: 800, padding: '1px 6px', borderRadius: 99 }}>{t.badge > 99 ? '99+' : t.badge}</span>}
               </button>
             );
@@ -122,17 +123,17 @@ export default function ConnectHubPage({ initialTab = 'chats' }) {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {!platform.isMobile && (
-            <button onClick={() => navigate(activeTab === 'live' ? '/live/setup' : '/videocalls/new')} style={{ padding: '7px 12px', borderRadius: 9, border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.16)', color: '#c7d2fe', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-              {activeTab === 'live' ? '🎥 Go Live' : '📹 Instant Call'}
+            <button onClick={() => navigate(activeTab === 'live' ? '/live/setup' : '/videocalls/new')} data-semantic={activeTab === 'live' ? 'live' : undefined} style={{ padding: '7px 12px', borderRadius: 9, border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.16)', color: '#c7d2fe', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <WireIcon name={activeTab === 'live' ? 'live' : 'video'} size={14} /> {activeTab === 'live' ? 'Go Live' : 'Instant Call'}
             </button>
           )}
           {platform.isDesktop && !isFull && (
-            <button onClick={toggleTheater} title={mode === 'theater' ? 'Switch to Teams Split View' : 'Expand to Theater Width'} style={{ padding: '7px 11px', borderRadius: 9, border: '1px solid rgba(255,255,255,0.12)', background: mode === 'theater' ? 'rgba(99,102,241,0.22)' : 'rgba(255,255,255,0.05)', color: mode === 'theater' ? '#a5b4fc' : '#cbd5e1', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-              {mode === 'theater' ? '◧ Split View' : '🎭 Theater'}
+            <button onClick={toggleTheater} title={mode === 'theater' ? 'Switch to Teams Split View' : 'Expand to Theater Width'} style={{ padding: '7px 11px', borderRadius: 9, border: '1px solid rgba(255,255,255,0.12)', background: mode === 'theater' ? 'rgba(99,102,241,0.22)' : 'rgba(255,255,255,0.05)', color: mode === 'theater' ? '#a5b4fc' : '#cbd5e1', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <WireIcon name="grid" size={14} /> {mode === 'theater' ? 'Split View' : 'Theater'}
             </button>
           )}
-          <button onClick={isFull ? exitToNormal : toggleFull} title={isFull ? 'Back to Normal View (Esc)' : 'Expand to Full Size'} style={{ padding: platform.isMobile ? '7px 10px' : '7px 12px', borderRadius: 9, border: isFull ? '1px solid rgba(236,72,153,0.55)' : '1px solid rgba(255,255,255,0.12)', background: isFull ? 'rgba(236,72,153,0.22)' : 'rgba(255,255,255,0.05)', color: isFull ? '#f9a8d4' : '#e2e8f0', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-            {isFull ? '⤡ Normal' : '⛶ Full Size'}
+          <button onClick={isFull ? exitToNormal : toggleFull} title={isFull ? 'Back to Normal View (Esc)' : 'Expand to Full Size'} style={{ padding: platform.isMobile ? '7px 10px' : '7px 12px', borderRadius: 9, border: isFull ? '1px solid rgba(236,72,153,0.55)' : '1px solid rgba(255,255,255,0.12)', background: isFull ? 'rgba(236,72,153,0.22)' : 'rgba(255,255,255,0.05)', color: isFull ? '#f9a8d4' : '#e2e8f0', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <WireIcon name="tv" size={14} /> {isFull ? 'Normal' : 'Full Size'}
           </button>
         </div>
       </div>
@@ -147,8 +148,8 @@ export default function ConnectHubPage({ initialTab = 'chats' }) {
                   {g.items.map((item) => {
                     const active = item.tab ? activeTab === item.tab : pathname === item.path;
                     return (
-                      <button key={item.label} onClick={() => (item.tab ? switchTab(item.tab) : navigate(item.path))} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 10, border: 'none', cursor: 'pointer', textAlign: 'left', fontSize: 13, fontWeight: active ? 700 : 500, background: active ? 'rgba(99,102,241,0.18)' : 'transparent', color: active ? '#e0e7ff' : '#94a3b8' }}>
-                        <span style={{ fontSize: 16 }}>{item.icon}</span><span>{item.label}</span>
+                      <button key={item.label} onClick={() => (item.tab ? switchTab(item.tab) : navigate(item.path))} data-semantic={item.path === '/live' || item.path === '/live/setup' ? 'live' : active ? 'active' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 10, border: 'none', cursor: 'pointer', textAlign: 'left', fontSize: 13, fontWeight: active ? 700 : 500, background: active ? 'rgba(99,102,241,0.18)' : 'transparent', color: active ? '#e0e7ff' : '#94a3b8' }}>
+                        <WireIcon emoji={item.icon} size={15} /><span>{item.label}</span>
                       </button>
                     );
                   })}

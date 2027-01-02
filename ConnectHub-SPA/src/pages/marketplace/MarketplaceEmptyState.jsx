@@ -1,4 +1,5 @@
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 
 const STARTER_CATS = [
   { name: 'Electronics', icon: '📱', hint: 'Phones, laptops, audio' },
@@ -79,7 +80,7 @@ export default function MarketplaceEmptyState({
               boxShadow: '0 10px 24px rgba(99,102,241,0.35)',
             }}
           >
-            ↺ Reset All Filters
+            <WireIcon name="refresh" size={15} /> Reset All Filters
           </button>
         ) : (
           <>
@@ -97,7 +98,7 @@ export default function MarketplaceEmptyState({
                 boxShadow: '0 10px 26px rgba(99,102,241,0.38)',
               }}
             >
-              ✨ List an Item in 60s
+              <WireIcon name="sparkles" size={15} /> List an Item in 60s
             </button>
             <button
               onClick={onOpenQuickCreate}
@@ -112,7 +113,7 @@ export default function MarketplaceEmptyState({
                 cursor: 'pointer',
               }}
             >
-              ⚡ Quick Post
+              <WireIcon name="zap" size={15} /> Quick Post
             </button>
             <button
               onClick={onOpenMap}
@@ -127,7 +128,7 @@ export default function MarketplaceEmptyState({
                 cursor: 'pointer',
               }}
             >
-              🗺️ Open Map View
+              <WireIcon name="map" size={15} /> Open Map View
             </button>
           </>
         )}

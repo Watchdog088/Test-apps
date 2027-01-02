@@ -6,6 +6,7 @@
 // - Add/remove stories from a highlight
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, query, where, onSnapshot,
@@ -125,12 +126,12 @@ function HighlightCard({ highlight, onDelete, onEdit }) {
             style={{ width:'100%', padding:'12px 16px', background:'none', border:'none',
               color:'#f1f5f9', fontSize:13, textAlign:'left', cursor:'pointer',
               borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
-            ✏️ Rename
+            <WireIcon name="edit" size={15} /> Rename
           </button>
           <button onClick={() => { setShowMenu(false); onDelete(highlight.id); }}
             style={{ width:'100%', padding:'12px 16px', background:'none', border:'none',
-              color:'#ef4444', fontSize:13, textAlign:'left', cursor:'pointer' }}>
-            🗑️ Delete
+              color:'#ef4444', fontSize:13, textAlign:'left', cursor:'pointer' }} data-semantic="danger">
+            <WireIcon name="trash" size={15} /> Delete
           </button>
         </div>
       )}
@@ -241,7 +242,7 @@ export default function StoryHighlightsPage() {
           <button onClick={() => setShowCreate(true)}
             style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none',
               borderRadius:14, padding:'12px 28px', color:'white', fontSize:15, fontWeight:700, cursor:'pointer' }}>
-            ✨ Create First Highlight
+            <WireIcon name="sparkles" size={15} /> Create First Highlight
           </button>
         </div>
       ) : (

@@ -12,6 +12,7 @@
 // MOB-03  FIXED: navigator.vibrate(50) on long press
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   collection, query, where, orderBy, onSnapshot,
@@ -97,7 +98,7 @@ function StreamPreviewModal({ stream, onClose, navigate }) {
             <button onClick={() => { onClose(); navigate(`/live/watch/${stream.id}`); }} style={{
               flex:2, background:'linear-gradient(135deg,#ef4444,#f59e0b)', border:'none',
               borderRadius:'10px', padding:'10px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer'
-            }}>▶ Watch Now</button>
+            }}><WireIcon name="play" size={15} /> Watch Now</button>
           </div>
         </div>
       </div>
@@ -338,18 +339,18 @@ export default function LivePage() {
               <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search live streams, creators, #tags…" aria-label="Search streams"
                 style={{ flex:1, background:'none', border:'none', color:'#f8fafc', fontSize:'13.5px', outline:'none' }} />
-              {searchQuery && <button onClick={() => setSearchQuery('')} style={{ background:'none', border:'none', color:'#94a3b8', cursor:'pointer' }}>✕</button>}
+              {searchQuery && <button onClick={() => setSearchQuery('')} style={{ background:'none', border:'none', color:'#94a3b8', cursor:'pointer' }}><WireIcon name="x" size={15} /></button>}
             </div>
           )}
 
           <div style={{ display:'flex', alignItems:'center', gap:'8px', flexShrink:0 }}>
             {!isDesktop && <button onClick={() => { setShowSearch(v => !v); setSearchQuery(''); }} aria-label="Search" style={iconBtn}>{showSearch ? '✕' : '🔍'}</button>}
-            <button onClick={handleRefresh} aria-label="Refresh" style={iconBtn}>🔄</button>
-            <button onClick={() => navigate('/live/notifications')} aria-label="Notifications" style={iconBtn}>🔔</button>
+            <button onClick={handleRefresh} aria-label="Refresh" style={iconBtn}><WireIcon name="refresh" size={15} /></button>
+            <button onClick={() => navigate('/live/notifications')} aria-label="Notifications" style={iconBtn}><WireIcon name="bell" size={15} /></button>
             <button onClick={() => navigate('/live/setup')} style={{
               height:'38px', padding:'0 14px', borderRadius:'11px', border:'none', cursor:'pointer',
               background:'linear-gradient(135deg,#ef4444,#ec4899)', color:'#fff', fontWeight:800, fontSize:'12.5px',
-            }}>🔴 Go Live</button>
+            }} data-semantic="live"><WireIcon name="live" size={15} /> Go Live</button>
           </div>
         </div>
       </div>

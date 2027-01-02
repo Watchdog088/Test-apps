@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { formatNewsTime } from '../../services/media-news-service';
 
 export default function MediaArticleModal({
@@ -43,7 +44,7 @@ export default function MediaArticleModal({
           <button onClick={onClose} aria-label="Close article preview" style={{
             position: 'absolute', top: '12px', right: '12px', width: '34px', height: '34px', borderRadius: '50%',
             background: 'rgba(2,6,23,0.72)', border: '1px solid rgba(255,255,255,0.18)', color: '#fff', fontSize: '16px', cursor: 'pointer',
-          }}>✕</button>
+          }}><WireIcon name="x" size={15} /></button>
           <div style={{ position: 'absolute', bottom: '12px', left: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             {article.sourceIcon && (
               <img src={article.sourceIcon} alt="" style={{ width: '18px', height: '18px', borderRadius: '4px', background: '#fff' }} />
@@ -71,7 +72,7 @@ export default function MediaArticleModal({
             <button onClick={() => onShareToSoapbox(article)} style={{
               padding: '12px 16px', borderRadius: '12px', border: '1px solid rgba(129,140,248,0.45)',
               background: 'rgba(99,102,241,0.16)', color: '#e0e7ff', fontWeight: 700, fontSize: '13px', cursor: 'pointer',
-            }}>📣 Soapbox</button>
+            }}><WireIcon name="megaphone" size={15} /> Soapbox</button>
             <button onClick={() => onToggleSave(article)} style={{
               padding: '12px 14px', borderRadius: '12px', cursor: 'pointer', fontWeight: 700, fontSize: '13px',
               border: isSaved ? '1px solid #ec4899' : '1px solid rgba(148,163,184,0.22)',
@@ -81,7 +82,7 @@ export default function MediaArticleModal({
             <button onClick={() => onCopyLink(article)} style={{
               padding: '12px 14px', borderRadius: '12px', border: '1px solid rgba(148,163,184,0.22)',
               background: 'rgba(30,41,59,0.75)', color: '#cbd5e1', fontWeight: 700, fontSize: '13px', cursor: 'pointer',
-            }}>🔗</button>
+            }}><WireIcon name="link" size={15} /></button>
           </div>
         </div>
       </div>

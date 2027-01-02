@@ -52,6 +52,7 @@
 // S-02b: Under-18 UI gate (blocks access, shows age requirement screen)
 // ════════════════════════════════════════════════════════════════════════════
 
+import WireIcon from '@components/common/WireIcon';
 import React, {
   useState, useEffect, useRef, useMemo, useCallback
 } from 'react';
@@ -281,7 +282,7 @@ function MatchModal({ match, userEmoji, onMessage, onKeepSwiping }) {
             background:'linear-gradient(135deg,#22c55e,#16a34a)',
             border:'none', color:'white', fontSize:15, fontWeight:800, cursor:'pointer',
           }}>
-          💬 Send a Message
+          <WireIcon name="chat" size={15} /> Send a Message
         </button>
         <button
           ref={lastBtn}
@@ -366,7 +367,7 @@ function DateAssistantModal({ match, sharedInterests, onClose }) {
                 background:'linear-gradient(135deg,#6366f1,#8b5cf6)',
                 border:'none', color:'white', fontSize:15, fontWeight:800, cursor:'pointer', minHeight:44,
               }}>
-              📅 Schedule a Date →
+              <WireIcon name="calendar" size={15} /> Schedule a Date →
             </button>
             <button
               onClick={onClose}
@@ -375,7 +376,7 @@ function DateAssistantModal({ match, sharedInterests, onClose }) {
                 background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.10)',
                 color:'#94a3b8', fontSize:14, fontWeight:600, cursor:'pointer',
               }}>
-              💬 Just Message Instead
+              <WireIcon name="chat" size={15} /> Just Message Instead
             </button>
             <button onClick={onClose}
               style={{ display:'block', margin:'8px auto 0', color:'#475569',
@@ -535,7 +536,7 @@ function ProfileDetailSheet({ profile, compat, onClose, onLike, onPass, onReport
             style={{ position:'absolute', top:12, left:12, width:32, height:32,
               borderRadius:'50%', background:'rgba(0,0,0,0.55)', border:'none',
               color:'white', fontSize:16, cursor:'pointer', display:'flex',
-              alignItems:'center', justifyContent:'center' }}>✕</button>
+              alignItems:'center', justifyContent:'center' }}><WireIcon name="x" size={15} /></button>
           <button onClick={(e)=>{ e.stopPropagation(); onReport(); }} aria-label="Report"
             style={{ position:'absolute', top:12, right:12, width:32, height:32,
               borderRadius:'50%', background:'rgba(0,0,0,0.55)', border:'none',
@@ -593,13 +594,13 @@ function ProfileDetailSheet({ profile, compat, onClose, onLike, onPass, onReport
             <button onClick={onPass}
               style={{ flex:1, padding:'14px', borderRadius:16, border:'1px solid #ef4444',
                 background:'transparent', color:'#ef4444', fontSize:16, fontWeight:700, cursor:'pointer', minHeight:44 }}>
-              ✕ Pass
+              <WireIcon name="x" size={15} /> Pass
             </button>
             <button onClick={onLike}
               style={{ flex:1, padding:'14px', borderRadius:16, border:'none',
                 background:'linear-gradient(135deg,#22c55e,#16a34a)', color:'white',
                 fontSize:16, fontWeight:800, cursor:'pointer', minHeight:44 }}>
-              💚 Like
+              <WireIcon name="heart" size={15} /> Like
             </button>
           </div>
         </div>
@@ -935,7 +936,7 @@ function VideoIntroModal({ profile, onClose }) {
               <div style={{ fontSize:14 }}>No video intro uploaded yet.</div>
             </div>
           )}
-          <button onClick={onClose} style={{ position:'absolute', top:12, right:12, width:36, height:36, borderRadius:'50%', background:'rgba(0,0,0,0.65)', border:'none', color:'white', fontSize:16, cursor:'pointer' }}>✕</button>
+          <button onClick={onClose} style={{ position:'absolute', top:12, right:12, width:36, height:36, borderRadius:'50%', background:'rgba(0,0,0,0.65)', border:'none', color:'white', fontSize:16, cursor:'pointer' }}><WireIcon name="x" size={15} /></button>
         </div>
         <div style={{ padding:'16px 20px 20px' }}>
           <div style={{ fontWeight:800, color:'#f1f5f9', fontSize:16, marginBottom:2 }}>{profile.name}, {profile.age}</div>
@@ -1543,7 +1544,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
               border: boostSecsLeft > 0 ? 'none' : '1px solid rgba(245,158,11,0.3)',
               display:'flex', alignItems:'center', gap:4, minHeight:32,
             }}>
-            🚀 {boostSecsLeft > 0 ? fmtTime(boostSecsLeft) : 'Boost'}
+            <WireIcon name="rocket" size={15} /> {boostSecsLeft > 0 ? fmtTime(boostSecsLeft) : 'Boost'}
           </button>
           {/* Daily swipe counter */}
           <span style={{
@@ -1562,7 +1563,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
               fontSize:16, cursor:'pointer', display:'flex',
               alignItems:'center', justifyContent:'center', minHeight:44, minWidth:44,
             }}>
-            ⚙️
+            <WireIcon name="settings" size={15} /> 
           </button>
         </div>
       </div>
@@ -1651,17 +1652,17 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
                 <button onClick={() => navigate('/dating/profile/edit')}
                   style={{ padding:'13px 20px', borderRadius:99, border:'none', cursor:'pointer',
                     background:'linear-gradient(135deg,#6366f1,#ec4899)', color:'white', fontWeight:800, fontSize:14 }}>
-                  ✏️ Edit My Dating Profile
+                  <WireIcon name="edit" size={15} /> Edit My Dating Profile
                 </button>
                 <button onClick={() => navigate('/dating/speed')}
                   style={{ padding:'12px 20px', borderRadius:99, border:'1px solid rgba(236,72,153,0.45)', cursor:'pointer',
                     background:'rgba(236,72,153,0.14)', color:'#f9a8d4', fontWeight:800, fontSize:14 }}>
-                  ⚡ Try Live Speed Dating
+                  <WireIcon name="zap" size={15} /> Try Live Speed Dating
                 </button>
                 <button onClick={() => { setIdx(0); setActiveFilter('All'); }}
                   style={{ padding:'10px 18px', borderRadius:99, border:'1px solid rgba(255,255,255,0.12)', cursor:'pointer',
                     background:'rgba(255,255,255,0.05)', color:'#cbd5e1', fontWeight:700, fontSize:13 }}>
-                  🔄 Refresh Discovery
+                  <WireIcon name="refresh" size={15} /> Refresh Discovery
                 </button>
               </div>
             </div>
@@ -1744,7 +1745,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
                           border:'1px solid rgba(255,255,255,0.2)', cursor:'pointer',
                           fontSize:11, color:'white', fontWeight:700, padding:'0 8px',
                           display:'flex', alignItems:'center', gap:4, minHeight:28 }}>
-                        🎥 Video
+                        <WireIcon name="video" size={15} /> Video
                       </button>
                     )}
                     <button
@@ -1866,7 +1867,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
           <div style={{ textAlign:'center' }}>
             <button onClick={handlePass} aria-label="Pass"
               className="btn-dating-fab btn-dating-pass">
-              ✕
+              <WireIcon name="x" size={15} /> 
             </button>
             <div style={{ fontSize:10, color:'#f87171', marginTop:4, fontWeight:600 }}>Pass</div>
           </div>
@@ -1875,7 +1876,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
             <button onClick={handleRewind} aria-label="Rewind"
               className="btn-dating-fab btn-wf-warning"
               style={{ opacity: history.length===0 ? 0.35 : 1 }}>
-              ↩️
+              <WireIcon name="refresh" size={15} /> 
             </button>
             <div style={{ fontSize:10, color:'#fcd34d', marginTop:4, fontWeight:600 }}>Rewind</div>
           </div>
@@ -1883,7 +1884,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
           <div style={{ textAlign:'center', position:'relative' }}>
             <button onClick={handleSuperLike} aria-label="Super Like"
               className="btn-dating-fab btn-dating-superlike">
-              ⭐
+              <WireIcon name="star" size={15} /> 
             </button>
             <div style={{
               position:'absolute', top:-4, right:-4, background:'#6366f1',
@@ -1899,7 +1900,7 @@ function DatingPageInner({ navigate, showToast, userProfile, setDatingState, inc
             <button onClick={handleLike} aria-label="Like"
               className="btn-dating-fab btn-dating-like"
               style={{ width:72, height:72 }}>
-              💚
+              <WireIcon name="heart" size={15} /> 
             </button>
             <div style={{ fontSize:11, color:'#22c55e', marginTop:4, fontWeight:700 }}>Like</div>
           </div>

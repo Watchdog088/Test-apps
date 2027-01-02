@@ -2,6 +2,7 @@
 // Live Firestore Dating Profile View (/dating/profile/:uid)
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import VerifiedBadge from '../../components/common/VerifiedBadge';
 import { useNavigate, useParams } from 'react-router-dom';
 import { doc, getDoc, setDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
@@ -307,7 +308,7 @@ export default function DatingProfileViewPage() {
               style={{ width:60, height:60, borderRadius:'50%', background:'transparent',
                 border:'2px solid #ef4444', color:'#ef4444', fontSize:22, cursor:'pointer',
                 display:'flex', alignItems:'center', justifyContent:'center', minHeight:44 }}>
-              ✕
+              <WireIcon name="x" size={15} /> 
             </button>
             <div style={{ fontSize:10, color:'#ef4444', marginTop:4, fontWeight:600 }}>Pass</div>
           </div>
@@ -317,7 +318,7 @@ export default function DatingProfileViewPage() {
               style={{ width:52, height:52, borderRadius:'50%', background:'transparent',
                 border:'2px solid #6366f1', color:'#6366f1', fontSize:20, cursor:'pointer',
                 display:'flex', alignItems:'center', justifyContent:'center', minHeight:44 }}>
-              ⭐
+              <WireIcon name="star" size={15} /> 
             </button>
             <div style={{ fontSize:10, color:'#6366f1', marginTop:4, fontWeight:600 }}>Super</div>
           </div>
@@ -329,7 +330,7 @@ export default function DatingProfileViewPage() {
                 color:'white', fontSize:28, cursor:'pointer',
                 boxShadow:'0 8px 24px rgba(34,197,94,0.4)',
                 display:'flex', alignItems:'center', justifyContent:'center', minHeight:44 }}>
-              💚
+              <WireIcon name="heart" size={15} /> 
             </button>
             <div style={{ fontSize:11, color:'#22c55e', marginTop:4, fontWeight:700 }}>Like</div>
           </div>

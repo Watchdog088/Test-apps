@@ -10,6 +10,7 @@
 //   ShareSheetPage        — /post/:id/share ✅ NEW
 
 import React, { useState, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   collection, addDoc, serverTimestamp, doc, updateDoc, getDoc,
@@ -100,7 +101,7 @@ export function CommentThreadPage() {
                 <button onClick={() => toggleLike(cm.id)} style={{ background:'none', border:'none', color: cm.liked ? '#ec4899' : '#64748b', fontSize:13, cursor:'pointer', display:'flex', alignItems:'center', gap:4 }}>
                   {cm.liked ? '❤️' : '🤍'} {cm.likes}
                 </button>
-                <button style={{ background:'none', border:'none', color:'#64748b', fontSize:13, cursor:'pointer' }}>💬 Reply</button>
+                <button style={{ background:'none', border:'none', color:'#64748b', fontSize:13, cursor:'pointer' }}><WireIcon name="chat" size={15} /> Reply</button>
                 <button style={{ background:'none', border:'none', color:'#64748b', fontSize:13, cursor:'pointer' }}>⋯</button>
               </div>
             </div>
@@ -201,7 +202,7 @@ export function TrendingDashboardPage() {
                 <div style={{ fontWeight:700, fontSize:14 }}>{s}</div>
                 <div style={{ fontSize:12, color:'#64748b' }}>{(45+i*23).toFixed(1)}K posts using this sound</div>
               </div>
-              <button style={{ background:'rgba(255,255,255,0.08)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:10, padding:'8px', color:'#f1f5f9', cursor:'pointer', fontSize:16 }}>▶</button>
+              <button style={{ background:'rgba(255,255,255,0.08)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:10, padding:'8px', color:'#f1f5f9', cursor:'pointer', fontSize:16 }}><WireIcon name="play" size={15} /></button>
             </div>
           ))}
         </div>
@@ -331,7 +332,7 @@ export function CreatePostPage() {
       {/* Header */}
       <div style={{ ...S.header, justifyContent:'space-between' }}>
         <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-          <button style={S.back} onClick={() => nav(-1)}>✕</button>
+          <button style={S.back} onClick={() => nav(-1)}><WireIcon name="x" size={15} /></button>
           <span style={S.title}>✨ Create Post</span>
         </div>
         <button onClick={publish} disabled={publishing || !isReadyToPost()}
@@ -444,7 +445,7 @@ export function CreatePostPage() {
               <div style={{ fontWeight:600, fontSize:13, color:'#f1f5f9' }}>{linkPreview.title}</div>
               <div style={{ fontSize:11, color:'#64748b', marginTop:2, wordBreak:'break-all' }}>{linkPreview.url.slice(0, 50)}…</div>
             </div>
-            <button onClick={() => setLinkPreview(null)} style={{ background:'none', border:'none', color:'#64748b', cursor:'pointer', fontSize:18 }}>✕</button>
+            <button onClick={() => setLinkPreview(null)} style={{ background:'none', border:'none', color:'#64748b', cursor:'pointer', fontSize:18 }}><WireIcon name="x" size={15} /></button>
           </div>
         )}
 
@@ -621,7 +622,7 @@ export function RepostWithCommentPage() {
     <div style={S.page}>
       <div style={{ ...S.header, justifyContent:'space-between' }}>
         <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-          <button style={S.back} onClick={() => nav(-1)}>✕</button>
+          <button style={S.back} onClick={() => nav(-1)}><WireIcon name="x" size={15} /></button>
           <span style={S.title}>🔁 Repost</span>
         </div>
         <button onClick={repost} disabled={posting}
@@ -749,7 +750,7 @@ export function AdsInfoPage() {
           We believe in transparent, respectful advertising. Here's everything you need to know about how ads work on our platform.
         </div>
         <button onClick={() => nav('/business/ads')} style={{ padding:'11px 22px', borderRadius:14, background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', color:'#fff', fontWeight:700, fontSize:13, cursor:'pointer' }}>
-          📣 Launch a Sponsored Campaign →
+          <WireIcon name="megaphone" size={15} /> Launch a Sponsored Campaign →
         </button>
       </div>
       {/* Principles */}
@@ -783,7 +784,7 @@ export function AdsInfoPage() {
       {/* CTA */}
       <div style={{ margin:'0 16px 24px', display:'flex', flexDirection:'column', gap:10 }}>
         <button onClick={()=>nav('/settings/privacy')} style={{ ...S.btn, width:'100%', padding:13, fontSize:15, textAlign:'center' }}>
-          🔒 Manage Ad Preferences
+          <WireIcon name="lock" size={15} /> Manage Ad Preferences
         </button>
         <button onClick={()=>nav(-1)} style={{ ...S.btnOutline, width:'100%', padding:13, fontSize:15, textAlign:'center' }}>
           ← Back to Feed

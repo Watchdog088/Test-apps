@@ -1,6 +1,7 @@
 // src/pages/creator/CreatorSubPages.jsx
 // Creator analytics + monetization dashboards (Wired to live Firestore)
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase/config';
@@ -168,7 +169,7 @@ export function CreatorMonetizationPage() {
           <div style={{ fontSize: 13, color: '#fbbf24', fontWeight: 700, marginBottom: 16 }}>🪙 {coins.toLocaleString()} Coins in Wallet</div>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button onClick={() => navigate('/wallet')} style={{ padding: '10px 22px', borderRadius: 22, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>{stripeConnected ? '💳 Manage Payouts' : '🏦 Connect Stripe Payouts'}</button>
-            <button onClick={() => navigate('/creator/analytics')} style={{ padding: '10px 22px', borderRadius: 22, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)', color: '#e2e8f0', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>📊 Analytics</button>
+            <button onClick={() => navigate('/creator/analytics')} style={{ padding: '10px 22px', borderRadius: 22, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)', color: '#e2e8f0', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}><WireIcon name="chart" size={15} /> Analytics</button>
           </div>
         </div>
         <div style={{ fontWeight: 700, fontSize: 14, color: '#94a3b8', marginBottom: 12 }}>Revenue Sources</div>

@@ -4,6 +4,7 @@
 // and prevent users from encountering a broken/empty experience.
 
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 import useAppStore from '@store/useAppStore';
 
 /**
@@ -151,7 +152,7 @@ export default function ComingSoonGate({
           useAppStore.getState().showToast(`We'll notify you when ${feature} launches! 🔔`, 'success');
         }}
       >
-        🔔 Notify Me When It's Ready
+        <WireIcon name="bell" size={15} /> Notify Me When It's Ready
       </button>
     </div>
   );

@@ -7,6 +7,7 @@
 //  - Firestore publish with 24h expiresAt
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@fb/config';
@@ -145,7 +146,7 @@ export default function StoryCreatePage() {
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between',
         padding:'env(safe-area-inset-top,12px) 16px 12px', background:'rgba(0,0,0,0.7)' }}>
         <button onClick={() => { stopCamera(); navigate('/stories'); }}
-          style={{ color:'white', fontSize:24, background:'none', border:'none', cursor:'pointer', lineHeight:1 }}>✕</button>
+          style={{ color:'white', fontSize:24, background:'none', border:'none', cursor:'pointer', lineHeight:1 }}><WireIcon name="x" size={15} /></button>
         <div style={{ display:'flex', gap:8 }}>
           {['text','camera','photo'].map(m => (
             <button key={m} onClick={() => setMode(m)}
@@ -269,7 +270,7 @@ export default function StoryCreatePage() {
                 <button onClick={retakePhoto}
                   style={{ background:'rgba(255,255,255,0.15)', border:'none', borderRadius:12,
                     padding:'10px 24px', color:'white', fontSize:14, fontWeight:700, cursor:'pointer' }}>
-                  🔄 Retake
+                  <WireIcon name="refresh" size={15} /> Retake
                 </button>
               </>
             ) : (
@@ -277,7 +278,7 @@ export default function StoryCreatePage() {
                 style={{ width:68, height:68, borderRadius:'50%', background:'white',
                   border:'4px solid rgba(255,255,255,0.3)', cursor: streaming ? 'pointer' : 'not-allowed',
                   opacity: streaming ? 1 : 0.5, fontSize:24 }}>
-                📸
+                <WireIcon name="camera" size={15} /> 
               </button>
             )}
           </div>

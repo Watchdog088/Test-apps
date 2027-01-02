@@ -15,6 +15,7 @@
 //   ADD:  Skeleton loader while stream loads
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   doc, getDoc, setDoc, deleteDoc, onSnapshot, addDoc, updateDoc, arrayUnion, arrayRemove,
@@ -906,7 +907,7 @@ export default function LiveWatchPage() {
           <button onClick={() => setShowQualityMenu(v => !v)}
             style={{ background:'rgba(0,0,0,0.7)', border:'none', borderRadius:'6px', padding:'3px 8px',
               color:'white', fontSize:'10px', fontWeight:700, cursor:'pointer' }}>
-            ⚙️ {quality}
+            <WireIcon name="settings" size={15} /> {quality}
           </button>
           {showQualityMenu && (
             <div style={{ position:'absolute', top:'100%', right:0, background:'#1e293b', borderRadius:'10px',
@@ -935,7 +936,7 @@ export default function LiveWatchPage() {
             aria-label="Watch Party"
             style={{ background: watchPartyRoom ? 'rgba(99,102,241,0.8)' : 'rgba(0,0,0,0.7)',
               border:'none', borderRadius:'6px', padding:'4px 8px', color:'white', fontSize:'14px', cursor:'pointer' }}>
-            🎉 {watchPartyRoom ? watchPartyMembers : ''}
+            <WireIcon name="sparkles" size={15} /> {watchPartyRoom ? watchPartyMembers : ''}
           </button>
           {platform.isDesktop && screenMode !== 'full' && (
             <button onClick={toggleTheater}
@@ -1057,17 +1058,17 @@ export default function LiveWatchPage() {
         <button onClick={() => setShowClipModal(true)}
           style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'20px', padding:'5px 10px',
             fontSize:'11px', color:'#94a3b8', cursor:'pointer', flexShrink:0, fontWeight:600 }}>
-          ✂️ Clip
+          <WireIcon name="scissors" size={15} /> Clip
         </button>
         <button onClick={() => setShowGiftModal(true)}
           style={{ background:'linear-gradient(135deg,#f59e0b,#ef4444)', border:'none', borderRadius:'20px',
             padding:'5px 10px', fontSize:'11px', color:'white', cursor:'pointer', flexShrink:0, fontWeight:700 }}>
-          🎁 Gift
+          <WireIcon name="gift" size={15} /> Gift
         </button>
         <button onClick={() => navigate(`/live/gifts/${streamId}`)}
           style={{ background:'#1e293b', border:'1px solid #f59e0b55', borderRadius:'20px',
             padding:'5px 10px', fontSize:'11px', color:'#fbbf24', cursor:'pointer', flexShrink:0, fontWeight:700 }}>
-          🏆 Top Gifters
+          <WireIcon name="award" size={15} /> Top Gifters
         </button>
       </div>
 
@@ -1087,7 +1088,7 @@ export default function LiveWatchPage() {
             const url = window.location.href;
             if (navigator.share) await navigator.share({ title: stream.title, url });
             else { await navigator.clipboard.writeText(url); showToast('Link copied'); }
-          }} style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'10px', padding:'8px 12px', color:'#94a3b8', fontSize:'13px', cursor:'pointer' }}>🔗</button>
+          }} style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'10px', padding:'8px 12px', color:'#94a3b8', fontSize:'13px', cursor:'pointer' }}><WireIcon name="link" size={15} /></button>
           <button onClick={toggleFollow}
             style={{ background: isFollowing ? '#1e293b' : 'linear-gradient(135deg,#ef4444,#f59e0b)',
               border: isFollowing ? '1px solid #334155' : 'none', borderRadius:'10px', padding:'8px 12px',
@@ -1120,7 +1121,7 @@ export default function LiveWatchPage() {
                 else { await navigator.clipboard.writeText(link); showToast('Party link copied!'); }
               }} style={{ background:'#334155', border:'none', borderRadius:'8px', padding:'6px 14px',
                 color:'#f1f5f9', fontSize:'12px', cursor:'pointer', fontWeight:600 }}>
-                📤 Invite Friends
+                <WireIcon name="share" size={15} /> Invite Friends
               </button>
             </div>
           ) : (
@@ -1129,7 +1130,7 @@ export default function LiveWatchPage() {
               <button onClick={createWatchParty}
                 style={{ background:'linear-gradient(135deg,#6366f1,#818cf8)', border:'none', borderRadius:'10px',
                   padding:'8px 16px', color:'white', fontSize:'13px', fontWeight:700, cursor:'pointer' }}>
-                🎉 Start Watch Party
+                <WireIcon name="sparkles" size={15} /> Start Watch Party
               </button>
             </div>
           )}
@@ -1167,12 +1168,12 @@ export default function LiveWatchPage() {
           <button onClick={() => setShowPollCreator(v => !v)}
             style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'8px', padding:'6px 12px',
               color:'#94a3b8', fontSize:'11px', cursor:'pointer', fontWeight:600 }}>
-            📊 {showPollCreator ? 'Cancel Poll' : 'Create Poll'}
+            <WireIcon name="chart" size={15} /> {showPollCreator ? 'Cancel Poll' : 'Create Poll'}
           </button>
           <button onClick={() => navigate(`/live/moderation?stream=${streamId}`)}
             style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:'8px', padding:'6px 12px',
               color:'#94a3b8', fontSize:'11px', cursor:'pointer', fontWeight:600 }}>
-            🛡️ Moderation
+            <WireIcon name="shield" size={15} /> Moderation
           </button>
         </div>
       )}
@@ -1220,7 +1221,7 @@ export default function LiveWatchPage() {
               <button onClick={() => setShowGiftModal(true)}
                 style={{ background:'linear-gradient(135deg,#f59e0b,#ef4444)', border:'none', borderRadius:'99px',
                   padding:'3px 9px', color:'white', fontSize:'10px', fontWeight:800, cursor:'pointer', flexShrink:0 }}>
-                🎁 Help
+                <WireIcon name="gift" size={15} /> Help
               </button>
             )}
           </div>
@@ -1245,7 +1246,7 @@ export default function LiveWatchPage() {
             <div style={{ color:'#f1f5f9', fontSize:'12px' }}><strong>{pinnedMsg.userName}:</strong> {pinnedMsg.text}</div>
           </div>
           {isStreamer && (
-            <button onClick={unpinMessage} style={{ background:'none', border:'none', color:'#64748b', fontSize:'14px', cursor:'pointer' }}>✕</button>
+            <button onClick={unpinMessage} style={{ background:'none', border:'none', color:'#64748b', fontSize:'14px', cursor:'pointer' }}><WireIcon name="x" size={15} /></button>
           )}
         </div>
       )}
@@ -1325,7 +1326,7 @@ export default function LiveWatchPage() {
                 onClick={() => navigate(`/live/vod/${streamId}`)}
                 style={{ background:'linear-gradient(135deg,#6366f1,#818cf8)', border:'none', borderRadius:'10px',
                   padding:'10px 20px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer' }}>
-                ▶ Watch the Replay →
+                <WireIcon name="play" size={15} /> Watch the Replay →
               </button>
             )}
           </div>
@@ -1362,7 +1363,7 @@ export default function LiveWatchPage() {
           <button onClick={() => { setShowGiftModal(false); navigate('/wallet/buy-coins'); }}
             style={{ width:'100%', background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:'12px',
               padding:'11px', color:'white', fontWeight:700, fontSize:'13px', cursor:'pointer' }}>
-            🪙 Buy More Coins
+            <WireIcon name="dollar" size={15} /> Buy More Coins
           </button>
         </div>
       </div>

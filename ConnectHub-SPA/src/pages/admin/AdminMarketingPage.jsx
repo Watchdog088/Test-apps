@@ -1,5 +1,6 @@
 // src/pages/admin/AdminMarketingPage.jsx — Marketing Team Dashboard (/admin/marketing)
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, onSnapshot, getDocs, doc, updateDoc, query, limit, serverTimestamp } from 'firebase/firestore';
 import { db } from '@fb/config';
@@ -84,8 +85,8 @@ export default function AdminMarketingPage() {
           ))}
         </div>
         <div style={{ display: 'flex', gap: 10, marginBottom: 18 }}>
-          <button onClick={() => navigate('/admin/announcements')} style={{ flex: 1, padding: 12, borderRadius: 12, background: 'linear-gradient(135deg,#ec4899,#6366f1)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>📢 Announcements</button>
-          <button onClick={() => navigate('/admin/analytics')} style={{ flex: 1, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#f1f5f9', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>📊 Analytics</button>
+          <button onClick={() => navigate('/admin/announcements')} style={{ flex: 1, padding: 12, borderRadius: 12, background: 'linear-gradient(135deg,#ec4899,#6366f1)', border: 'none', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}><WireIcon name="megaphone" size={15} /> Announcements</button>
+          <button onClick={() => navigate('/admin/analytics')} style={{ flex: 1, padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#f1f5f9', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}><WireIcon name="chart" size={15} /> Analytics</button>
         </div>
         <div style={{ fontWeight: 800, fontSize: 13, color: '#94a3b8', marginBottom: 10 }}>SPONSORED AD CAMPAIGNS ({campaigns.length})</div>
         {loading ? <div style={{ color: '#64748b', fontSize: 13 }}>Loading…</div> : campaigns.length === 0 ? (

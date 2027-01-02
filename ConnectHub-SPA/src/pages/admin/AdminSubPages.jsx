@@ -5,6 +5,7 @@
 // Route: /admin/streams  |  /admin/payouts
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
@@ -124,24 +125,24 @@ export function AdminUsersPage() {
                   📧 {u.email} · 📅 Joined {u.joined} · 📝 {u.posts} posts · ⚠️ {u.reports} reports
                 </div>
                 <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                  <button onClick={() => navigate(`/profile/${u.id}`)} style={{ ...S.btnO, padding:'7px 12px', fontSize:12 }}>👁️ View Profile</button>
+                  <button onClick={() => navigate(`/profile/${u.id}`)} style={{ ...S.btnO, padding:'7px 12px', fontSize:12 }}><WireIcon name="eye" size={15} /> View Profile</button>
                   {u.status !== 'active' && (
-                    <button onClick={() => changeStatus(u.id, 'active')} style={{ ...S.btn, padding:'7px 12px', fontSize:12, background:'rgba(16,185,129,0.2)', color:'#10b981', border:'1px solid rgba(16,185,129,0.4)' }}>✅ Unsuspend</button>
+                    <button onClick={() => changeStatus(u.id, 'active')} style={{ ...S.btn, padding:'7px 12px', fontSize:12, background:'rgba(16,185,129,0.2)', color:'#10b981', border:'1px solid rgba(16,185,129,0.4)' }}><WireIcon name="checkCircle" size={15} /> Unsuspend</button>
                   )}
                   {u.status === 'active' && (
                     <button onClick={() => changeStatus(u.id, 'suspended')} style={{ ...S.btnO, padding:'7px 12px', fontSize:12 }}>⏸️ Suspend</button>
                   )}
                   {u.status !== 'banned' && (
-                    <button onClick={() => changeStatus(u.id, 'banned')} style={{ ...S.btnR, padding:'7px 12px', fontSize:12 }}>🚫 Ban User</button>
+                    <button onClick={() => changeStatus(u.id, 'banned')} style={{ ...S.btnR, padding:'7px 12px', fontSize:12 }} data-semantic="danger"><WireIcon name="ban" size={15} /> Ban User</button>
                   )}
                   {u.role !== 'admin' && (
-                    <button onClick={() => changeRole(u.id, 'admin')} style={{ ...S.btnO, padding:'7px 12px', fontSize:12 }}>👑 Make Admin</button>
+                    <button onClick={() => changeRole(u.id, 'admin')} style={{ ...S.btnO, padding:'7px 12px', fontSize:12 }}><WireIcon name="crown" size={15} /> Make Admin</button>
                   )}
                   {u.role === 'admin' && u.id !== 'u4' && (
-                    <button onClick={() => changeRole(u.id, 'user')} style={{ ...S.btnR, padding:'7px 12px', fontSize:12 }}>👤 Remove Admin</button>
+                    <button onClick={() => changeRole(u.id, 'user')} style={{ ...S.btnR, padding:'7px 12px', fontSize:12 }}><WireIcon name="user" size={15} /> Remove Admin</button>
                   )}
                   {u.role !== 'creator' && (
-                    <button onClick={() => changeRole(u.id, 'creator')} style={{ ...S.btn, padding:'7px 12px', fontSize:12 }}>🎬 Grant Creator</button>
+                    <button onClick={() => changeRole(u.id, 'creator')} style={{ ...S.btn, padding:'7px 12px', fontSize:12 }}><WireIcon name="film" size={15} /> Grant Creator</button>
                   )}
                 </div>
               </div>
@@ -325,8 +326,8 @@ export function AdminAnnouncementsPage() {
               </div>
               <div style={{ fontSize:12, color:'#64748b' }}>📅 {a.sent} · 👥 {a.audience} · 👁️ {a.views.toLocaleString()} views</div>
               <div style={{ display:'flex', gap:8, marginTop:10 }}>
-                <button onClick={() => { setForm(f => ({ ...f, title: a.title, body: a.body || '' })); setTab('compose'); }} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}>📋 Duplicate</button>
-                <button onClick={() => handleDeleteAnnouncement(a.id)} style={{ ...S.btnR, padding:'6px 12px', fontSize:12 }}>🗑️ Delete</button>
+                <button onClick={() => { setForm(f => ({ ...f, title: a.title, body: a.body || '' })); setTab('compose'); }} style={{ ...S.btnO, padding:'6px 12px', fontSize:12 }}><WireIcon name="copy" size={15} /> Duplicate</button>
+                <button onClick={() => handleDeleteAnnouncement(a.id)} style={{ ...S.btnR, padding:'6px 12px', fontSize:12 }} data-semantic="danger"><WireIcon name="trash" size={15} /> Delete</button>
               </div>
             </div>
           ))}

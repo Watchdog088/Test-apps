@@ -11,6 +11,7 @@
 // ✅ FIX-09: Demo login removed for production — all auth via Firebase
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   signInWithEmailAndPassword,
@@ -377,7 +378,7 @@ export default function LoginPage() {
           <div style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', borderRadius: '10px', padding: '4px', marginBottom: '20px', gap: '4px' }}>
             <button style={s.tab(mode === 'login')}  onClick={() => { setMode('login');  setError(''); setSuccessMsg(''); }}>Email Login</button>
             <button style={s.tab(mode === 'signup')} onClick={() => { setMode('signup'); setError(''); setSuccessMsg(''); }}>Sign Up</button>
-            <button style={s.tab(mode === 'phone')}  onClick={() => { setMode('phone');  setError(''); setSuccessMsg(''); }}>📱 Phone</button>
+            <button style={s.tab(mode === 'phone')}  onClick={() => { setMode('phone');  setError(''); setSuccessMsg(''); }}><WireIcon name="smartphone" size={15} /> Phone</button>
           </div>
         )}
 
@@ -585,7 +586,7 @@ export default function LoginPage() {
                   }}
                   aria-label="Try Demo — explore without signing up"
                 >
-                  🚀 Try Demo (Dev Only)
+                  <WireIcon name="rocket" size={15} /> Try Demo (Dev Only)
                 </button>
                 <div style={{ textAlign: 'center', marginTop: '6px', fontSize: '11px', color: '#475569' }}>
                   Development preview only • Hidden in production

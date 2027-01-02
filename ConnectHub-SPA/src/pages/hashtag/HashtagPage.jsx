@@ -2,6 +2,7 @@
 // Hashtag feed dashboard — shows all posts tagged with a specific hashtag
 
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 
 const DEMO_POSTS = [];
@@ -37,10 +38,10 @@ export default function HashtagPage() {
         <div style={{ fontSize: 14, color: '#94a3b8', marginBottom: 16 }}>{totalPosts} posts · Trending now 🔥</div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
           <button style={{ padding: '9px 22px', borderRadius: 22, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
-            🔔 Follow Tag
+            <WireIcon name="bell" size={15} /> Follow Tag
           </button>
           <button style={{ padding: '9px 22px', borderRadius: 22, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', color: '#94a3b8', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
-            🔗 Share
+            <WireIcon name="link" size={15} /> Share
           </button>
         </div>
       </div>

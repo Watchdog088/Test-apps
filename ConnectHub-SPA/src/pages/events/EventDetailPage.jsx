@@ -6,6 +6,7 @@
 //   • Navigate to /events/:id/tickets, /events/:id/attendees, /events/:id/checkin
 
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import { listenToMyRsvp, setRsvp, getEvent, exportToCalendar, getGoogleCalendarUrl } from '@services/events-firestore-service';
@@ -81,7 +82,7 @@ function MapModal({ event, onClose }) {
           <div style={{ fontWeight:700, fontSize:15, color:'#f1f5f9' }}>📍 {event.location}</div>
           <div style={{ fontSize:12, color:'#64748b' }}>{event.title}</div>
         </div>
-        <button onClick={onClose} style={{ background:'rgba(255,255,255,0.1)', border:'none', borderRadius:10, width:36, height:36, color:'#f1f5f9', fontSize:18, cursor:'pointer' }}>✕</button>
+        <button onClick={onClose} style={{ background:'rgba(255,255,255,0.1)', border:'none', borderRadius:10, width:36, height:36, color:'#f1f5f9', fontSize:18, cursor:'pointer' }}><WireIcon name="x" size={15} /></button>
       </div>
       {/* Map */}
       <div ref={mapRef} style={{ flex:1, width:'100%' }} />
@@ -208,8 +209,8 @@ export default function EventDetailPage() {
       <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(10,10,24,0.95)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: 22, cursor: 'pointer', padding: '4px 8px' }}>←</button>
         <span style={{ fontWeight: 700, fontSize: 17, color: '#f1f5f9', flex: 1 }}>Event Details</span>
-        <button onClick={() => setShowCal(true)} style={{ background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: 12, padding: '8px 12px', color: '#94a3b8', fontSize: 13, cursor: 'pointer' }}>📅</button>
-        <button onClick={shareEvent} style={{ background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: 12, padding: '8px 14px', color: '#94a3b8', fontSize: 13, cursor: 'pointer' }}>🔗 Share</button>
+        <button onClick={() => setShowCal(true)} style={{ background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: 12, padding: '8px 12px', color: '#94a3b8', fontSize: 13, cursor: 'pointer' }}><WireIcon name="calendar" size={15} /></button>
+        <button onClick={shareEvent} style={{ background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: 12, padding: '8px 14px', color: '#94a3b8', fontSize: 13, cursor: 'pointer' }}><WireIcon name="link" size={15} /> Share</button>
       </div>
 
       {/* Cover Image */}
@@ -268,7 +269,7 @@ export default function EventDetailPage() {
       {event.status === 'upcoming' && (
         <div style={{ padding: '0 16px 16px', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button onClick={() => setShowCal(true)} style={{ flex:1, background:'rgba(99,102,241,0.1)', border:'1px solid rgba(99,102,241,0.3)', borderRadius:14, padding:'10px', color:'#a5b4fc', fontSize:13, fontWeight:700, cursor:'pointer' }}>
-            📅 Add to Calendar
+            <WireIcon name="calendar" size={15} /> Add to Calendar
           </button>
           <button onClick={() => navigate(`/events/${id}/tickets`)} style={{ flex:1, background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.3)', borderRadius:14, padding:'10px', color:'#10b981', fontSize:13, fontWeight:700, cursor:'pointer' }}>
             🎟️ Tickets
@@ -319,7 +320,7 @@ export default function EventDetailPage() {
       {event.status === 'past' && (
         <div style={{ padding: '0 16px 16px' }}>
           <button onClick={() => navigate(`/events/${id}/recap`)} style={{ width:'100%', background:'rgba(99,102,241,0.1)', border:'1px solid rgba(99,102,241,0.3)', borderRadius:14, padding:'14px', color:'#a5b4fc', fontSize:14, fontWeight:700, cursor:'pointer' }}>
-            📷 View Event Recap & Photos →
+            <WireIcon name="camera" size={15} /> View Event Recap & Photos →
           </button>
         </div>
       )}

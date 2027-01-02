@@ -3,6 +3,7 @@
 // Previously implemented: ban/timeout/word-filter/slow-mode
 
 import React, { useState, useEffect, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   doc, onSnapshot, updateDoc, collection, query,
@@ -237,7 +238,7 @@ export default function LiveModerationPage() {
               <div key={word} style={{ background:'rgba(239,68,68,0.15)', border:'1px solid rgba(239,68,68,0.3)',
                 borderRadius:'20px', padding:'3px 10px', display:'flex', alignItems:'center', gap:'6px' }}>
                 <span style={{ color:'#fca5a5', fontSize:'12px' }}>{word}</span>
-                <button onClick={() => removeBlockedWord(word)} style={{ background:'none', border:'none', color:'#ef4444', cursor:'pointer', fontSize:'12px', padding:0 }}>✕</button>
+                <button onClick={() => removeBlockedWord(word)} style={{ background:'none', border:'none', color:'#ef4444', cursor:'pointer', fontSize:'12px', padding:0 }}><WireIcon name="x" size={15} /></button>
               </div>
             ))}
           </div>
@@ -274,13 +275,13 @@ export default function LiveModerationPage() {
                 </div>
                 <div style={{ display:'flex', gap:'4px', flexShrink:0 }}>
                   <button onClick={() => deleteMessage(msg.id)}
-                    style={{ background:'rgba(239,68,68,0.2)', border:'none', borderRadius:'6px', padding:'3px 8px', color:'#f87171', fontSize:'11px', cursor:'pointer' }}>
-                    🗑
+                    style={{ background:'rgba(239,68,68,0.2)', border:'none', borderRadius:'6px', padding:'3px 8px', color:'#f87171', fontSize:'11px', cursor:'pointer' }} data-semantic="danger">
+                    <WireIcon name="trash" size={15} /> 
                   </button>
                   {!bannedUsers.includes(msg.uid) && (
                     <button onClick={() => banUser(msg.uid, msg.userName)}
-                      style={{ background:'rgba(239,68,68,0.2)', border:'none', borderRadius:'6px', padding:'3px 8px', color:'#f87171', fontSize:'11px', cursor:'pointer' }}>
-                      🚫
+                      style={{ background:'rgba(239,68,68,0.2)', border:'none', borderRadius:'6px', padding:'3px 8px', color:'#f87171', fontSize:'11px', cursor:'pointer' }} data-semantic="danger">
+                      <WireIcon name="ban" size={15} /> 
                     </button>
                   )}
                 </div>

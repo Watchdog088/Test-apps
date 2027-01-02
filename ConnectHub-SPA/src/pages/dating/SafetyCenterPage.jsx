@@ -3,6 +3,7 @@
 // May 2026 — Block/report, safety tips, background check info
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, addDoc, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@fb/config';
@@ -312,7 +313,7 @@ export default function SafetyCenterPage() {
                 style={{ width:'100%', padding:'16px', borderRadius:16, border:'none', cursor:'pointer',
                   background:'linear-gradient(135deg,#22c55e,#16a34a)', color:'white',
                   fontWeight:800, fontSize:15, minHeight:44 }}>
-                📸 Start Verification
+                <WireIcon name="camera" size={15} /> Start Verification
               </button>
             )}
             {checkStatus === 'pending' && (

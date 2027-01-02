@@ -1,5 +1,6 @@
 // src/pages/dating/DatingRightSidebar.jsx — Hinge/Bumble-style Live Bio, Match Score & Discovery Summary
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 
 const card = { background: 'rgba(255,255,255,0.035)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20, padding: 18 };
@@ -33,13 +34,13 @@ export default function DatingRightSidebar({ current, prefs, swipesLeft, supersL
               })}
             </div>
           )}
-          <button onClick={onOpenDetail} style={{ width: '100%', padding: '9px 12px', borderRadius: 12, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#e2e8f0', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>🔍 Full Photo Gallery</button>
+          <button onClick={onOpenDetail} style={{ width: '100%', padding: '9px 12px', borderRadius: 12, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#e2e8f0', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="search" size={15} /> Full Photo Gallery</button>
         </div>
       ) : (
         <div style={{ ...card, borderColor: 'rgba(99,102,241,0.25)' }}>
           <div style={{ fontWeight: 900, fontSize: 15, color: '#f8fafc', marginBottom: 8 }}>✨ Stand Out First</div>
           <p style={{ margin: '0 0 12px', fontSize: 13, color: '#94a3b8', lineHeight: 1.55 }}>Add your best photos, interests, and relationship goal so beta members can discover and match with you right away.</p>
-          <button onClick={() => navigate('/dating/profile/edit')} style={{ width: '100%', padding: '10px 14px', borderRadius: 12, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>✏️ Complete Dating Profile</button>
+          <button onClick={() => navigate('/dating/profile/edit')} style={{ width: '100%', padding: '10px 14px', borderRadius: 12, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: '#fff', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}><WireIcon name="edit" size={15} /> Complete Dating Profile</button>
         </div>
       )}
 
@@ -57,7 +58,7 @@ export default function DatingRightSidebar({ current, prefs, swipesLeft, supersL
           ))}
         </div>
         {!isPremium && (
-          <button onClick={() => navigate('/premium')} style={{ width: '100%', marginTop: 12, padding: '9px 12px', borderRadius: 12, background: 'linear-gradient(135deg,#f59e0b,#ec4899)', border: 'none', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>⭐ Go Premium — Unlimited Swipes</button>
+          <button onClick={() => navigate('/premium')} style={{ width: '100%', marginTop: 12, padding: '9px 12px', borderRadius: 12, background: 'linear-gradient(135deg,#f59e0b,#ec4899)', border: 'none', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}><WireIcon name="star" size={15} /> Go Premium — Unlimited Swipes</button>
         )}
       </div>
 

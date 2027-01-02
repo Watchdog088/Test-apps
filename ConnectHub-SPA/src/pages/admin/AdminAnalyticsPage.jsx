@@ -1,6 +1,7 @@
 // src/pages/admin/AdminAnalyticsPage.jsx
 // Feature #9: 60-second auto-refresh for live beta metrics
 import React, { useState, useEffect, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, getCountFromServer, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '@/firebase/config';
@@ -230,7 +231,7 @@ export default function AdminAnalyticsPage() {
               onClick={() => navigate('/admin')}
               style={{ flex: 1, padding: '12px', borderRadius: 14, background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.25)', color: '#818cf8', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
             >
-              🏠 Admin Home
+              <WireIcon name="home" size={15} /> Admin Home
             </button>
           </div>
         </>

@@ -1,4 +1,5 @@
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 
 const GLASS = {
   background: 'rgba(15,23,42,0.74)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
@@ -27,24 +28,25 @@ export default function LiveStudioSidebar({
       maxHeight: 'calc(100vh - 96px)', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px',
     }}>
       <div style={GLASS}>
-        <button onClick={onGoLive} style={{
+        <button onClick={onGoLive} data-semantic="live" style={{
           width: '100%', padding: '12px', borderRadius: '14px', border: 'none', cursor: 'pointer',
           fontWeight: 800, fontSize: '14px', color: '#fff', marginBottom: '12px',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
           background: 'linear-gradient(135deg,#ef4444,#ec4899 60%,#6366f1)', boxShadow: '0 8px 24px rgba(239,68,68,0.35)',
-        }}>🔴 Go Live Studio</button>
+        }}><WireIcon name="live" size={16} /> Go Live Studio</button>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {[['watch', '📺 Browse Live', feeds.length], ['trending', '🔥 Trending', feeds.length], ['clips', '✂️ Clips', clipsCount], ['vods', '📼 Replays', vodsCount], ['saved', '🔖 Watch Later', savedCount]].map(([id, label, cnt]) => {
+          {[['watch', 'tv', 'Browse Live', feeds.length], ['trending', 'flame', 'Trending', feeds.length], ['clips', 'scissors', 'Clips', clipsCount], ['vods', 'film', 'Replays', vodsCount], ['saved', 'bookmark', 'Watch Later', savedCount]].map(([id, ico, label, cnt]) => {
             const on = activeTab === id;
             return (
-              <button key={id} onClick={() => setActiveTab(id)} style={{
-                display: 'flex', justifyContent: 'space-between', width: '100%', padding: '9px 11px',
+              <button key={id} onClick={() => setActiveTab(id)} data-semantic={on ? 'active' : undefined} style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '9px 11px',
                 borderRadius: '11px', cursor: 'pointer', fontSize: '13px',
                 border: on ? '1px solid rgba(239,68,68,0.45)' : '1px solid transparent',
                 background: on ? 'linear-gradient(135deg,rgba(239,68,68,0.2),rgba(99,102,241,0.14))' : 'transparent',
                 color: on ? '#fff' : '#94a3b8', fontWeight: on ? 700 : 600,
               }}>
-                <span>{label}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><WireIcon name={ico} size={15} /> {label}</span>
                 {cnt > 0 && <span style={{ fontSize: '11px', fontWeight: 800, color: on ? '#fca5a5' : '#64748b' }}>{cnt}</span>}
               </button>
             );
@@ -97,7 +99,7 @@ export default function LiveStudioSidebar({
               padding: '9px 8px', borderRadius: '11px', cursor: 'pointer', textAlign: 'left',
               background: 'rgba(2,6,23,0.48)', border: '1px solid rgba(148,163,184,0.14)', color: '#e2e8f0',
             }}>
-              <div style={{ fontSize: '15px', marginBottom: '3px' }}>{icon}</div>
+              <div style={{ marginBottom: '5px' }}><WireIcon emoji={icon} size={16} /></div>
               <div style={{ fontSize: '11.5px', fontWeight: 700 }}>{label}</div>
             </button>
           ))}

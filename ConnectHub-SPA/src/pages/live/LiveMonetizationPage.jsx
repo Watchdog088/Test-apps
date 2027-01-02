@@ -3,6 +3,7 @@
 // Previously implemented: earnings dashboard, payout settings, subscription tiers
 
 import React, { useState, useEffect, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   doc, onSnapshot, updateDoc, collection, addDoc,
@@ -321,8 +322,8 @@ export default function LiveMonetizationPage() {
                       )}
                       <button onClick={() => deleteGoal(goal.id)}
                         style={{ background:'rgba(239,68,68,0.15)', border:'none', borderRadius:'8px',
-                          padding:'4px 10px', color:'#f87171', fontSize:'11px', cursor:'pointer' }}>
-                        🗑
+                          padding:'4px 10px', color:'#f87171', fontSize:'11px', cursor:'pointer' }} data-semantic="danger">
+                        <WireIcon name="trash" size={15} /> 
                       </button>
                     </div>
                   </div>
@@ -384,7 +385,7 @@ export default function LiveMonetizationPage() {
                 onClick={() => navigate('/wallet')}
                 style={{ marginTop:'12px', background:'linear-gradient(135deg,#6366f1,#818cf8)', border:'none',
                   borderRadius:'12px', padding:'12px 24px', color:'white', fontWeight:800, fontSize:'14px', cursor:'pointer' }}>
-                💳 Manage Stripe Payouts & Withdraw
+                <WireIcon name="wallet" size={15} /> Manage Stripe Payouts & Withdraw
               </button>
             </div>
 

@@ -1,5 +1,6 @@
 // MapViewModal.jsx — v2 Interactive Leaflet + OpenStreetMap Map with GPS & Price-Bubble Markers
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { resolveUserRegion } from '../../services/local-discovery-service';
 
 const CITY_COORDS = {
@@ -115,9 +116,9 @@ export default function MapViewModal({ open, onClose, products, onSelectItem }) 
         </div>
         <div style={{ display:'flex', gap:8, alignItems:'center' }}>
           {userPos && (
-            <button onClick={() => mapRef.current?.setView(userPos, 11)} style={{ background:'rgba(56,189,248,0.18)', border:'1px solid #38bdf8', borderRadius:10, padding:'5px 10px', color:'#7dd3fc', fontSize:12, fontWeight:700, cursor:'pointer' }}>📍 Near Me</button>
+            <button onClick={() => mapRef.current?.setView(userPos, 11)} style={{ background:'rgba(56,189,248,0.18)', border:'1px solid #38bdf8', borderRadius:10, padding:'5px 10px', color:'#7dd3fc', fontSize:12, fontWeight:700, cursor:'pointer' }}><WireIcon name="pin" size={15} /> Near Me</button>
           )}
-          <button style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }} onClick={handleClose}>✕</button>
+          <button style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }} onClick={handleClose}><WireIcon name="x" size={15} /></button>
         </div>
       </div>
 

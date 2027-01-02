@@ -3,6 +3,7 @@
 // FIXED: Live Firestore feed, working group chat, pinned announcement, invite link
 
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import {
@@ -172,8 +173,8 @@ export default function GroupDetailPage() {
       <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(10,10,24,0.95)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: 22, cursor: 'pointer' }}>←</button>
         <span style={{ fontWeight: 700, fontSize: 16, color: '#f1f5f9', flex: 1 }}>{group.name}</span>
-        <button onClick={handleShowInvite} style={{ background: 'rgba(99,102,241,0.2)', border: 'none', borderRadius: 10, padding: '7px 12px', color: '#818cf8', fontSize: 13, cursor: 'pointer', fontWeight: 600 }}>🔗 Invite</button>
-        <button onClick={() => navigate(`/groups/${id}/settings`)} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}>⚙️</button>
+        <button onClick={handleShowInvite} style={{ background: 'rgba(99,102,241,0.2)', border: 'none', borderRadius: 10, padding: '7px 12px', color: '#818cf8', fontSize: 13, cursor: 'pointer', fontWeight: 600 }}><WireIcon name="link" size={15} /> Invite</button>
+        <button onClick={() => navigate(`/groups/${id}/settings`)} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }}><WireIcon name="settings" size={15} /></button>
       </div>
 
       {/* Cover */}
@@ -243,7 +244,7 @@ export default function GroupDetailPage() {
                   style={{ width: '100%', background: 'none', border: 'none', outline: 'none', color: '#f1f5f9', fontSize: 14, resize: 'none', minHeight: 60, boxSizing: 'border-box' }}
                 />
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
-                  <button onClick={() => navigate(`/groups/${id}/polls`)} style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 10, padding: '7px 14px', color: '#94a3b8', fontSize: 13, cursor: 'pointer' }}>📊 Poll</button>
+                  <button onClick={() => navigate(`/groups/${id}/polls`)} style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 10, padding: '7px 14px', color: '#94a3b8', fontSize: 13, cursor: 'pointer' }}><WireIcon name="chart" size={15} /> Poll</button>
                   <button onClick={handlePost} disabled={posting || !newPost.trim()} style={{ background: newPost.trim() ? 'linear-gradient(135deg,#6366f1,#ec4899)' : 'rgba(255,255,255,0.06)', border: 'none', borderRadius: 10, padding: '7px 18px', color: newPost.trim() ? 'white' : '#475569', fontSize: 13, fontWeight: 700, cursor: newPost.trim() ? 'pointer' : 'default' }}>
                     {posting ? '...' : 'Post'}
                   </button>
@@ -263,9 +264,9 @@ export default function GroupDetailPage() {
                 <p style={{ fontSize: 14, color: '#cbd5e1', marginBottom: p.imageUrl ? 10 : 0, margin: p.imageUrl ? '0 0 10px 0' : 0 }}>{p.content}</p>
                 {p.imageUrl && <img src={p.imageUrl} alt="" style={{ width: '100%', borderRadius: 12, maxHeight: 220, objectFit: 'cover', display: 'block', marginTop: 10 }} />}
                 <div style={{ display: 'flex', gap: 16, marginTop: 12, color: '#64748b', fontSize: 13 }}>
-                  <button onClick={() => handleLike(p)} style={{ background: 'none', border: 'none', color: '#64748b', fontSize: 13, cursor: 'pointer', padding: 0 }}>❤️ {p.likes}</button>
+                  <button onClick={() => handleLike(p)} style={{ background: 'none', border: 'none', color: '#64748b', fontSize: 13, cursor: 'pointer', padding: 0 }}><WireIcon name="heart" size={15} /> {p.likes}</button>
                   <span>💬 {p.commentCount || 0}</span>
-                  <button onClick={() => showToast('Share copied!', 'success')} style={{ background: 'none', border: 'none', color: '#64748b', fontSize: 13, cursor: 'pointer', padding: 0, marginLeft: 'auto' }}>↗️</button>
+                  <button onClick={() => showToast('Share copied!', 'success')} style={{ background: 'none', border: 'none', color: '#64748b', fontSize: 13, cursor: 'pointer', padding: 0, marginLeft: 'auto' }}><WireIcon name="share" size={15} /></button>
                 </div>
               </div>
             ))}
@@ -372,7 +373,7 @@ export default function GroupDetailPage() {
             <div style={{ color: '#64748b', fontSize: 13, marginBottom: 16 }}>Share this link to invite people to join {group.name}</div>
             <div style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 12, padding: '12px 14px', color: '#94a3b8', fontSize: 13, wordBreak: 'break-all', marginBottom: 14 }}>{inviteLink}</div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={() => { navigator.clipboard?.writeText(inviteLink); showToast('✅ Link copied!', 'success'); }} style={{ flex: 1, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 14, padding: 14, color: 'white', fontWeight: 700, cursor: 'pointer' }}>📋 Copy Link</button>
+              <button onClick={() => { navigator.clipboard?.writeText(inviteLink); showToast('✅ Link copied!', 'success'); }} style={{ flex: 1, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 14, padding: 14, color: 'white', fontWeight: 700, cursor: 'pointer' }}><WireIcon name="copy" size={15} /> Copy Link</button>
               <button onClick={() => setShowInvite(false)} style={{ flex: 1, background: 'rgba(255,255,255,0.08)', border: 'none', borderRadius: 14, padding: 14, color: '#94a3b8', fontWeight: 700, cursor: 'pointer' }}>Close</button>
             </div>
           </div>

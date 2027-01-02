@@ -5,6 +5,7 @@
 //   • Going / Maybe / Not Going tabs
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import { getEventAttendees } from '@services/events-firestore-service';
@@ -108,7 +109,7 @@ export default function EventAttendeesPage() {
             <div style={{ fontSize: 12, color: '#64748b' }}>{i < 2 ? 'Mutual friend' : 'Friend of friend'}</div>
           </div>
           <button onClick={e => { e.stopPropagation(); showToast('Message sent!'); }} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '6px 14px', color: '#94a3b8', fontSize: 12, cursor: 'pointer' }}>
-            💬 Message
+            <WireIcon name="chat" size={15} /> Message
           </button>
         </div>
       ))}

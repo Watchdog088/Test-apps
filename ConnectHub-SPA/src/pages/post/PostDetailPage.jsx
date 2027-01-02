@@ -3,6 +3,7 @@
 // Navigated to from: Feed author click, Saved posts, Notifications, Search results
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@hooks/useAuth';
 import useAppStore from '@store/useAppStore';
@@ -139,13 +140,13 @@ export default function PostDetailPage() {
             {liked ? '❤️' : '🤍'} Like
           </button>
           <button style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px', borderRadius: 10, background: 'transparent', border: 'none', color: '#64748b', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-            💬 Comment
+            <WireIcon name="chat" size={15} /> Comment
           </button>
           <button onClick={handleShare} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px', borderRadius: 10, background: 'transparent', border: 'none', color: '#64748b', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-            🔁 Share
+            <WireIcon name="refresh" size={15} /> Share
           </button>
           <button onClick={handleSave} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px', borderRadius: 10, background: saved ? 'rgba(99,102,241,0.12)' : 'transparent', border: 'none', color: saved ? '#818cf8' : '#64748b', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-            🔖 Save
+            <WireIcon name="bookmark" size={15} /> Save
           </button>
         </div>
       </div>

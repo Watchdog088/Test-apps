@@ -3,6 +3,7 @@
 //   Contains: MyEventsPage, EventTicketsPage, EventCheckInPage, EventRecapPage
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import { getMyCreatedEvents, getMyAttendingEvents, exportToCalendar } from '@services/events-firestore-service';
@@ -88,9 +89,9 @@ export function MyEventsPage() {
           </div>
           <div style={{ display:'flex', gap:8, marginTop:12 }}>
             <button onClick={e => { e.stopPropagation(); navigate(`/events/${ev.id}`); }} style={{ ...S.btn, flex:1, padding:'8px', fontSize:12 }}>View</button>
-            {tab === 'created' && <button onClick={e => { e.stopPropagation(); showToast('Edit mode — coming soon'); }} style={{ ...S.btnO, flex:1, padding:'8px', fontSize:12 }}>✏️ Edit</button>}
-            {tab === 'attending' && <button onClick={e => { e.stopPropagation(); exportToCalendar(ev); }} style={{ ...S.btnO, flex:1, padding:'8px', fontSize:12 }}>📅 Cal</button>}
-            {tab === 'past' && <button onClick={e => { e.stopPropagation(); navigate(`/events/${ev.id}/recap`); }} style={{ ...S.btnO, flex:1, padding:'8px', fontSize:12 }}>📷 Recap</button>}
+            {tab === 'created' && <button onClick={e => { e.stopPropagation(); showToast('Edit mode — coming soon'); }} style={{ ...S.btnO, flex:1, padding:'8px', fontSize:12 }}><WireIcon name="edit" size={15} /> Edit</button>}
+            {tab === 'attending' && <button onClick={e => { e.stopPropagation(); exportToCalendar(ev); }} style={{ ...S.btnO, flex:1, padding:'8px', fontSize:12 }}><WireIcon name="calendar" size={15} /> Cal</button>}
+            {tab === 'past' && <button onClick={e => { e.stopPropagation(); navigate(`/events/${ev.id}/recap`); }} style={{ ...S.btnO, flex:1, padding:'8px', fontSize:12 }}><WireIcon name="camera" size={15} /> Recap</button>}
           </div>
         </div>
       ))}
@@ -233,7 +234,7 @@ export function EventCheckInPage() {
             </div>
             <div style={{ display:'flex', gap:10, marginTop:20 }}>
               <button onClick={() => navigate(`/events/${id}`)} style={{ ...S.btn, flex:1 }}>View Event</button>
-              <button onClick={() => navigate(`/events/${id}/attendees`)} style={{ ...S.btnO, flex:1 }}>👥 See Who's Here</button>
+              <button onClick={() => navigate(`/events/${id}/attendees`)} style={{ ...S.btnO, flex:1 }}><WireIcon name="users" size={15} /> See Who's Here</button>
             </div>
           </>
         ) : (
@@ -260,7 +261,7 @@ export function EventCheckInPage() {
 
             <div style={{ display:'flex', gap:10 }}>
               <button onClick={handleSelfCheckIn} style={{ ...S.btn, flex:1 }}>📲 Self Check-In</button>
-              <button onClick={() => showToast('NFC check-in tap your phone to the reader')} style={{ ...S.btnO, flex:1 }}>📡 NFC Tap</button>
+              <button onClick={() => showToast('NFC check-in tap your phone to the reader')} style={{ ...S.btnO, flex:1 }} data-semantic="live"><WireIcon name="live" size={15} /> NFC Tap</button>
             </div>
             <div style={{ fontSize:11, color:'#475569', marginTop:10 }}>Self check-in opens when you arrive · Organizer scan also accepted</div>
           </>
@@ -300,7 +301,7 @@ export function EventRecapPage() {
       <div style={S.hdr}>
         <button style={S.back} onClick={() => navigate(-1)}>←</button>
         <span style={S.title}>📷 Event Recap</span>
-        <button onClick={() => showToast('Album shared!')} style={{ ...S.btnO, marginLeft:'auto', padding:'7px 14px', fontSize:13 }}>📤 Share</button>
+        <button onClick={() => showToast('Album shared!')} style={{ ...S.btnO, marginLeft:'auto', padding:'7px 14px', fontSize:13 }}><WireIcon name="share" size={15} /> Share</button>
       </div>
 
       {/* Hero banner */}

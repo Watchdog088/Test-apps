@@ -7,6 +7,7 @@
 //   • Real Firestore data with local demo fallback
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import { getUpcomingEvents, setRsvp, getMyRsvp } from '@services/events-firestore-service';
@@ -185,15 +186,15 @@ export default function EventsPage() {
               <div style={{ borderTop:'1px solid #0f172a', padding:'10px 14px', display:'flex', gap:'8px', flexWrap:'wrap' }}>
                 {/* Going */}
                 <button onClick={() => handleRsvp(event.id, 'going')} style={{ flex:1, background: rsvpMap[event.id]==='going'?'rgba(16,185,129,0.2)':'transparent', color: rsvpMap[event.id]==='going'?'#10b981':'#94a3b8', border:`1px solid ${rsvpMap[event.id]==='going'?'#10b981':'#334155'}`, borderRadius:'10px', padding:'8px', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
-                  ✓ Going
+                  <WireIcon name="check" size={15} /> Going
                 </button>
                 {/* Maybe */}
                 <button onClick={() => handleRsvp(event.id, 'maybe')} style={{ flex:1, background: rsvpMap[event.id]==='maybe'?'rgba(245,158,11,0.2)':'transparent', color: rsvpMap[event.id]==='maybe'?'#f59e0b':'#94a3b8', border:`1px solid ${rsvpMap[event.id]==='maybe'?'#f59e0b':'#334155'}`, borderRadius:'10px', padding:'8px', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
-                  ⭐ Interested
+                  <WireIcon name="star" size={15} /> Interested
                 </button>
                 {/* Share */}
                 <button onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/events/${event.id}`); showToast('Link copied!'); }} style={{ background:'transparent', color:'#94a3b8', border:'1px solid #334155', borderRadius:'10px', padding:'8px 12px', fontSize:'12px', fontWeight:700, cursor:'pointer' }}>
-                  🔗
+                  <WireIcon name="link" size={15} /> 
                 </button>
               </div>
             )}
@@ -201,8 +202,8 @@ export default function EventsPage() {
             {/* Going-state extra actions */}
             {event.status === 'upcoming' && rsvpMap[event.id] === 'going' && (
               <div style={{ borderTop:'1px solid #0f172a', padding:'10px 14px', display:'flex', gap:'8px', flexWrap:'wrap' }}>
-                <button onClick={() => navigate(`/events/${event.id}/attendees`)} style={{ flex:1, background:'#0f172a', color:'#6366f1', border:'1px solid #1e293b', borderRadius:'10px', padding:'7px', fontSize:'11px', fontWeight:600, cursor:'pointer' }}>👥 Guests</button>
-                <button onClick={() => showToast('Event chat — coming soon')} style={{ flex:1, background:'#0f172a', color:'#6366f1', border:'1px solid #1e293b', borderRadius:'10px', padding:'7px', fontSize:'11px', fontWeight:600, cursor:'pointer' }}>💬 Chat</button>
+                <button onClick={() => navigate(`/events/${event.id}/attendees`)} style={{ flex:1, background:'#0f172a', color:'#6366f1', border:'1px solid #1e293b', borderRadius:'10px', padding:'7px', fontSize:'11px', fontWeight:600, cursor:'pointer' }}><WireIcon name="users" size={15} /> Guests</button>
+                <button onClick={() => showToast('Event chat — coming soon')} style={{ flex:1, background:'#0f172a', color:'#6366f1', border:'1px solid #1e293b', borderRadius:'10px', padding:'7px', fontSize:'11px', fontWeight:600, cursor:'pointer' }}><WireIcon name="chat" size={15} /> Chat</button>
                 <button onClick={() => navigate(`/events/${event.id}/tickets`)} style={{ flex:1, background:'rgba(99,102,241,0.15)', color:'#6366f1', border:'1px solid #6366f1', borderRadius:'10px', padding:'7px', fontSize:'11px', fontWeight:700, cursor:'pointer' }}>🎟️ Tickets</button>
               </div>
             )}
@@ -211,10 +212,10 @@ export default function EventsPage() {
             {event.status === 'past' && (
               <div style={{ borderTop:'1px solid #0f172a', padding:'10px 14px', display:'flex', gap:'8px' }}>
                 <button onClick={() => navigate(`/events/${event.id}/recap`)} style={{ flex:1, background:'#0f172a', color:'#94a3b8', border:'1px solid #334155', borderRadius:'10px', padding:'8px', fontSize:'12px', fontWeight:600, cursor:'pointer' }}>
-                  📷 Photos {event.photos ? `(${event.photos})` : ''}
+                  <WireIcon name="camera" size={15} /> Photos {event.photos ? `(${event.photos})` : ''}
                 </button>
                 <button onClick={() => showToast('Memories loading…')} style={{ flex:1, background:'#0f172a', color:'#94a3b8', border:'1px solid #334155', borderRadius:'10px', padding:'8px', fontSize:'12px', fontWeight:600, cursor:'pointer' }}>
-                  💭 Memories
+                  <WireIcon name="chat" size={15} /> Memories
                 </button>
               </div>
             )}

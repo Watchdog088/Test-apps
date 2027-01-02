@@ -2,6 +2,7 @@
 // NEW — /videocalls/history  (Call History Log)
 
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 
 const S = {
@@ -119,7 +120,7 @@ export default function VideoCallsHistoryPage() {
       {/* Clear history button */}
       {filtered.length > 0 && (
         <div style={{ padding:'16px' }}>
-          <button style={{ ...S.btnO, width:'100%', color:'#ef4444', border:'1px solid rgba(239,68,68,0.3)' }}>🗑️ Clear Call History</button>
+          <button style={{ ...S.btnO, width:'100%', color:'#ef4444', border:'1px solid rgba(239,68,68,0.3)' }} data-semantic="danger"><WireIcon name="trash" size={15} /> Clear Call History</button>
         </div>
       )}
     </div>

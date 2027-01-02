@@ -5,6 +5,7 @@
 // Allows the user to add any story to a highlight from this screen.
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, query, where, orderBy, limit,
@@ -185,15 +186,15 @@ export default function StoryArchivePage() {
                     style={{ background:'rgba(99,102,241,0.15)', border:'none',
                       borderRadius:8, padding:'6px 10px', color:'#6366f1',
                       fontSize:11, fontWeight:700, cursor:'pointer' }}>
-                    ⭐
+                    <WireIcon name="star" size={15} /> 
                   </button>
                   <button onClick={() => deleteStory(s.id)}
                     disabled={deleting === s.id}
                     style={{ background:'rgba(239,68,68,0.12)', border:'none',
                       borderRadius:8, padding:'6px 10px', color:'#ef4444',
                       fontSize:11, fontWeight:700, cursor:'pointer',
-                      opacity: deleting===s.id ? 0.5 : 1 }}>
-                    🗑️
+                      opacity: deleting===s.id ? 0.5 : 1 }} data-semantic="danger">
+                    <WireIcon name="trash" size={15} /> 
                   </button>
                 </div>
               </div>
@@ -209,7 +210,7 @@ export default function StoryArchivePage() {
             style={{ background:'rgba(99,102,241,0.1)', border:'1px solid rgba(99,102,241,0.3)',
               borderRadius:14, padding:'12px 24px', color:'#6366f1', fontSize:14,
               fontWeight:700, cursor:'pointer' }}>
-            ⭐ Manage Highlights to Save Stories Forever
+            <WireIcon name="star" size={15} /> Manage Highlights to Save Stories Forever
           </button>
         </div>
       )}

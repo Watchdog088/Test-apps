@@ -3,6 +3,7 @@
 //                swipe gestures, real camera creation, and Firestore integration
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, query, where, orderBy, limit,
@@ -222,7 +223,7 @@ function StoryViewer({ stories, startIndex, onClose, currentUserId }) {
         </div>
         <button onClick={e => { e.stopPropagation(); onClose(); }}
           style={{ marginLeft:'auto', color:'white', fontSize:24, lineHeight:1,
-            background:'none', border:'none', cursor:'pointer', padding:'8px' }}>✕</button>
+            background:'none', border:'none', cursor:'pointer', padding:'8px' }}><WireIcon name="x" size={15} /></button>
       </div>
 
       {/* Story content */}
@@ -276,7 +277,7 @@ function StoryViewer({ stories, startIndex, onClose, currentUserId }) {
               display:'flex', alignItems:'center', justifyContent:'center' }}>➤</button>
         ) : (
           <button onClick={() => setShowReactions(true)}
-            style={{ fontSize:26, background:'none', border:'none', cursor:'pointer' }}>❤️</button>
+            style={{ fontSize:26, background:'none', border:'none', cursor:'pointer' }}><WireIcon name="heart" size={15} /></button>
         )}
       </div>
 
@@ -398,7 +399,7 @@ export default function StoriesPage() {
           <button onClick={() => navigate('/stories/analytics')}
             style={{ background:'rgba(99,102,241,0.15)', border:'1px solid rgba(99,102,241,0.3)',
               borderRadius:12, padding:'8px 14px', color:'#6366f1', fontSize:12, fontWeight:700, cursor:'pointer' }}>
-            📊 Stats
+            <WireIcon name="chart" size={15} /> Stats
           </button>
           <button onClick={() => navigate('/stories/create')}
             style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none',
@@ -419,7 +420,7 @@ export default function StoriesPage() {
           <button onClick={() => navigate('/stories/create')}
             style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none',
               borderRadius:14, padding:'12px 28px', color:'white', fontSize:15, fontWeight:700, cursor:'pointer' }}>
-            ✨ Add Your First Story
+            <WireIcon name="sparkles" size={15} /> Add Your First Story
           </button>
         </div>
       ) : (

@@ -7,6 +7,7 @@
 // NEW-P12: Private account lock icon shown on header
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import VerifiedBadge from '@components/common/VerifiedBadge';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -53,8 +54,8 @@ function PhotoViewer({ src, onClose }) {
     <div onClick={e => { if (e.target === e.currentTarget) onClose(); }}
       style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.95)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ position: 'absolute', top: 16, right: 16, display: 'flex', gap: 10 }}>
-        <button onClick={resetZoom} style={{ background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 10, padding: '8px 14px', color: '#fff', cursor: 'pointer', fontSize: 14, fontWeight: 700 }}>🔍 Reset</button>
-        <button onClick={onClose} style={{ background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 10, padding: '8px 14px', color: '#fff', cursor: 'pointer', fontSize: 18 }}>✕</button>
+        <button onClick={resetZoom} style={{ background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 10, padding: '8px 14px', color: '#fff', cursor: 'pointer', fontSize: 14, fontWeight: 700 }}><WireIcon name="search" size={15} /> Reset</button>
+        <button onClick={onClose} style={{ background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 10, padding: '8px 14px', color: '#fff', cursor: 'pointer', fontSize: 18 }}><WireIcon name="x" size={15} /></button>
       </div>
       <div style={{ position: 'absolute', bottom: 20, left: '50%', transform: 'translateX(-50%)', color: '#94a3b8', fontSize: 13 }}>Scroll to zoom · Drag to pan</div>
       <div onWheel={handleWheel} onMouseDown={handleMouseDown} onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
@@ -119,7 +120,7 @@ function QRSheet({ handle, uid, onClose, navigate }) {
 
         <div style={{ display: 'flex', gap: 10 }}>
           <button onClick={shareViaMessage} style={{ flex: 1, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, padding: '10px 8px', color: '#f1f5f9', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-            💬 Share via Message
+            <WireIcon name="chat" size={15} /> Share via Message
           </button>
           <a href={`mailto:?subject=Check out my profile&body=Visit: ${profileUrl}`}
             style={{ flex: 1, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, padding: '10px 8px', color: '#f1f5f9', fontSize: 12, fontWeight: 600, cursor: 'pointer', textAlign: 'center', textDecoration: 'none', display: 'block' }}>
@@ -429,8 +430,8 @@ export default function ProfilePage() {
             : <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.45), transparent 55%), radial-gradient(circle at 82% 75%, rgba(236,72,153,0.38), transparent 50%)' }} />}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(10,10,24,0.08) 0%, rgba(10,10,24,0.65) 100%)' }} />
           <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 8, zIndex: 3 }}>
-            <button onClick={() => setQrSheetOpen(true)} style={{ background: 'rgba(10,10,24,0.58)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 99, padding: '7px 14px', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>📤 Share</button>
-            {isOwn && <button onClick={() => navigate('/settings')} style={{ background: 'rgba(10,10,24,0.58)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 99, padding: '7px 12px', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>⚙️</button>}
+            <button onClick={() => setQrSheetOpen(true)} style={{ background: 'rgba(10,10,24,0.58)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 99, padding: '7px 14px', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="share" size={15} /> Share</button>
+            {isOwn && <button onClick={() => navigate('/settings')} style={{ background: 'rgba(10,10,24,0.58)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 99, padding: '7px 12px', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="settings" size={15} /></button>}
           </div>
         </div>
 
@@ -451,17 +452,17 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', gap: 8, paddingBottom: 6, flexWrap: 'wrap' }}>
               {isOwn ? (
                 <>
-                  <button onClick={() => navigate('/profile/edit')} style={{ padding: '9px 18px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 99, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>✏️ Edit Profile</button>
-                  <button onClick={() => navigate('/soapbox')} style={{ padding: '9px 18px', background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 99, color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>📣 New Soapbox</button>
-                  <button onClick={() => navigate('/profile/insights')} style={{ padding: '9px 15px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 99, color: '#cbd5e1', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>📊 Insights</button>
+                  <button onClick={() => navigate('/profile/edit')} style={{ padding: '9px 18px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 99, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="edit" size={15} /> Edit Profile</button>
+                  <button onClick={() => navigate('/soapbox')} style={{ padding: '9px 18px', background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 99, color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}><WireIcon name="megaphone" size={15} /> New Soapbox</button>
+                  <button onClick={() => navigate('/profile/insights')} style={{ padding: '9px 15px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 99, color: '#cbd5e1', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="chart" size={15} /> Insights</button>
                 </>
               ) : (
                 <>
                   <button onClick={handleFollow} disabled={followLoading || followRequestLoading} style={{ padding: '9px 22px', background: isFollowing ? 'rgba(255,255,255,0.08)' : (isPrivate && followRequestSent) ? 'rgba(245,158,11,0.15)' : 'linear-gradient(135deg,#6366f1,#ec4899)', border: (isFollowing || (isPrivate && followRequestSent)) ? '1px solid rgba(255,255,255,0.15)' : 'none', borderRadius: 99, color: isFollowing ? '#cbd5e1' : (isPrivate && followRequestSent) ? '#f59e0b' : '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>
                     {followLoading || followRequestLoading ? '…' : isFollowing ? '✓ Following' : isPrivate && followRequestSent ? '⏳ Requested' : isPrivate ? '🔒 Request' : '➕ Follow'}
                   </button>
-                  <button onClick={() => navigate('/messages', { state: { matchId: paramUid, matchName: displayName } })} style={{ padding: '9px 16px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 99, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>💬 Message</button>
-                  <button onClick={() => navigate(`/videocalls/new?with=${targetUid}`)} style={{ padding: '9px 14px', background: 'rgba(99,102,241,0.16)', border: '1px solid rgba(99,102,241,0.35)', borderRadius: 99, color: '#c7d2fe', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>📹 Call</button>
+                  <button onClick={() => navigate('/messages', { state: { matchId: paramUid, matchName: displayName } })} style={{ padding: '9px 16px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 99, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="chat" size={15} /> Message</button>
+                  <button onClick={() => navigate(`/videocalls/new?with=${targetUid}`)} style={{ padding: '9px 14px', background: 'rgba(99,102,241,0.16)', border: '1px solid rgba(99,102,241,0.35)', borderRadius: 99, color: '#c7d2fe', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="video" size={15} /> Call</button>
                   <ThreeDotMenu targetUid={targetUid} targetName={displayName} onBlock={handleBlock} onReport={handleReport} />
                 </>
               )}
@@ -529,9 +530,9 @@ export default function ProfilePage() {
         {/* Mobile Action buttons (desktop buttons are cleanly docked beside avatar above) */}
         {platform.isMobile && (isOwn ? (
           <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-            <button onClick={() => navigate('/profile/edit')} style={{ flex: 1, padding: '10px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>✏️ Edit</button>
-            <button onClick={() => navigate('/soapbox')} style={{ flex: 1, padding: '10px', background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 12, color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>📣 Soapbox</button>
-            <button onClick={() => navigate('/profile/insights')} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>📊</button>
+            <button onClick={() => navigate('/profile/edit')} style={{ flex: 1, padding: '10px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="edit" size={15} /> Edit</button>
+            <button onClick={() => navigate('/soapbox')} style={{ flex: 1, padding: '10px', background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 12, color: '#fff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}><WireIcon name="megaphone" size={15} /> Soapbox</button>
+            <button onClick={() => navigate('/profile/insights')} style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="chart" size={15} /></button>
           </div>
         ) : (
           <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
@@ -549,9 +550,9 @@ export default function ProfilePage() {
             </button>
             <button onClick={() => navigate('/messages', { state: { matchId: paramUid, matchName: displayName } })}
               style={{ flex: 1, padding: '10px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#f1f5f9', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-              💬 Message
+              <WireIcon name="chat" size={15} /> Message
             </button>
-            <button onClick={() => navigate(`/videocalls/new?with=${targetUid}`)} style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.35)', color: '#c7d2fe', fontSize: 16, cursor: 'pointer' }}>📹</button>
+            <button onClick={() => navigate(`/videocalls/new?with=${targetUid}`)} style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.35)', color: '#c7d2fe', fontSize: 16, cursor: 'pointer' }}><WireIcon name="video" size={15} /></button>
             <ThreeDotMenu targetUid={targetUid} targetName={displayName} onBlock={handleBlock} onReport={handleReport} />
           </div>
         ))}
@@ -567,7 +568,7 @@ export default function ProfilePage() {
           </div>
           {!followRequestSent && (
             <button onClick={handleFollow} style={{ background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', borderRadius: 14, padding: '12px 28px', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
-              🔒 Request to Follow
+              <WireIcon name="lock" size={15} /> Request to Follow
             </button>
           )}
         </div>
@@ -635,7 +636,7 @@ export default function ProfilePage() {
               <div style={{ textAlign: 'center', padding: '48px 24px' }}>
                 <div style={{ fontSize: 48, marginBottom: 12 }}>✂️</div>
                 <div style={{ color: '#64748b', fontWeight: 600 }}>No clips yet</div>
-                {isOwn && <button onClick={() => navigate('/live/setup')} style={{ marginTop: 16, background: 'linear-gradient(135deg,#ef4444,#f59e0b)', border: 'none', borderRadius: 12, padding: '10px 20px', color: 'white', fontWeight: 700, cursor: 'pointer' }}>🔴 Start a Live Stream</button>}
+                {isOwn && <button onClick={() => navigate('/live/setup')} style={{ marginTop: 16, background: 'linear-gradient(135deg,#ef4444,#f59e0b)', border: 'none', borderRadius: 12, padding: '10px 20px', color: 'white', fontWeight: 700, cursor: 'pointer' }} data-semantic="live"><WireIcon name="live" size={15} /> Start a Live Stream</button>}
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 2, padding: '2px' }}>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 
 export default function LiveHeroStage({
   feeds, categories, isDesktop, fmt, streamDuration, isFollowing, onToggleFollow,
@@ -32,15 +33,15 @@ export default function LiveHeroStage({
             <button onClick={onGoLive} style={{
               padding: '12px 22px', borderRadius: '14px', border: 'none', cursor: 'pointer', fontWeight: 800, fontSize: '14px', color: '#fff',
               background: 'linear-gradient(135deg,#ef4444,#ec4899,#6366f1)', boxShadow: '0 10px 26px rgba(239,68,68,0.38)',
-            }}>🔴 Launch Broadcast Studio</button>
+            }} data-semantic="live"><WireIcon name="live" size={15} /> Launch Broadcast Studio</button>
             <button onClick={onSchedule} style={{
               padding: '12px 18px', borderRadius: '14px', cursor: 'pointer', fontWeight: 700, fontSize: '13.5px',
               border: '1px solid rgba(148,163,184,0.25)', background: 'rgba(15,23,42,0.72)', color: '#e2e8f0',
-            }}>📅 Schedule Stream</button>
+            }}><WireIcon name="calendar" size={15} /> Schedule Stream</button>
             <button onClick={onBrowseCategories} style={{
               padding: '12px 16px', borderRadius: '14px', cursor: 'pointer', fontWeight: 700, fontSize: '13.5px',
               border: '1px solid rgba(99,102,241,0.35)', background: 'rgba(99,102,241,0.14)', color: '#c7d2fe',
-            }}>🗂️ Categories</button>
+            }}><WireIcon name="folder" size={15} /> Categories</button>
           </div>
         </div>
       </div>
@@ -120,7 +121,7 @@ export default function LiveHeroStage({
           <button onClick={() => onWatch(featured.id)} style={{
             flex: 1, padding: '11px 16px', borderRadius: '12px', border: 'none', cursor: 'pointer',
             background: 'linear-gradient(135deg,#ef4444,#ec4899)', color: '#fff', fontWeight: 800, fontSize: '13.5px',
-          }}>▶ Watch Stream</button>
+          }}><WireIcon name="play" size={15} /> Watch Stream</button>
           <button onClick={(e) => onToggleFollow(e, featured.userId)} style={{
             padding: '11px 14px', borderRadius: '12px', cursor: 'pointer', fontWeight: 700, fontSize: '13px',
             border: '1px solid rgba(148,163,184,0.25)',

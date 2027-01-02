@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 
 const badgeStyle = (status) => {
   const s = status || 'pending_approval';
@@ -53,9 +54,9 @@ export function DevApprovalQueuePanel({ requests, isCEO, busyId, onApproveDeploy
                   <input placeholder="Optional CEO review note..." value={notes[r.id] || ''} onChange={e => setNotes({ ...notes, [r.id]: e.target.value })}
                     style={{ width: '100%', padding: '8px 10px', borderRadius: 8, background: '#12132a', border: '1px solid #334155', color: '#fff', boxSizing: 'border-box', fontSize: 12 }} />
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button onClick={onOpenPreview} style={{ padding: '8px 13px', borderRadius: 8, background: '#1e293b', border: '1px solid rgba(6,182,212,0.4)', color: '#67e8f9', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>👁️ Preview Staging Live</button>
+                    <button onClick={onOpenPreview} style={{ padding: '8px 13px', borderRadius: 8, background: '#1e293b', border: '1px solid rgba(6,182,212,0.4)', color: '#67e8f9', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="eye" size={15} /> Preview Staging Live</button>
                     <button onClick={() => onApproveDeploy(r.id, notes[r.id] || '')} disabled={busyId === r.id} style={{ padding: '8px 16px', borderRadius: 8, background: 'linear-gradient(135deg,#10b981,#059669)', border: 'none', color: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>{busyId === r.id ? 'Deploying...' : '🚀 Approve & Deploy to Production'}</button>
-                    <button onClick={() => onReject(r.id, notes[r.id] || '')} disabled={busyId === r.id} style={{ padding: '8px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.18)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>❌ Reject</button>
+                    <button onClick={() => onReject(r.id, notes[r.id] || '')} disabled={busyId === r.id} style={{ padding: '8px 14px', borderRadius: 8, background: 'rgba(239,68,68,0.18)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}><WireIcon name="x" size={15} /> Reject</button>
                   </div>
                 </div>
               )}
@@ -108,7 +109,7 @@ export function DevDiagnosticsPanel({ health, onRecheck, prodCfg, stagingCfg }) 
       <div style={{ background: '#12132a', border: '1px solid rgba(6,182,212,0.3)', borderRadius: 16, padding: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h2 style={{ margin: 0, fontSize: 16 }}>🩺 Live Environment Health (Read-Only)</h2>
-          <button onClick={onRecheck} style={{ padding: '6px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#fff', fontSize: 12, cursor: 'pointer' }}>🔄 Ping API</button>
+          <button onClick={onRecheck} style={{ padding: '6px 12px', borderRadius: 8, background: '#1e293b', border: '1px solid #334155', color: '#fff', fontSize: 12, cursor: 'pointer' }}><WireIcon name="refresh" size={15} /> Ping API</button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, fontSize: 13 }}>
           <div style={{ background: '#0a0a18', padding: 12, borderRadius: 10 }}>
@@ -180,7 +181,7 @@ export function DevSandboxEditorPanel({
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={onSaveStaging} disabled={savingStaging} style={{ flex: 1, padding: '10px 14px', borderRadius: 10, border: 'none', background: '#0284c7', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>{savingStaging ? 'Saving...' : '💾 Save to Dev Staging'}</button>
-            <button onClick={onResetStaging} style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #334155', background: '#1e293b', color: '#cbd5e1', fontWeight: 700, cursor: 'pointer' }}>🔄 Reset</button>
+            <button onClick={onResetStaging} style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #334155', background: '#1e293b', color: '#cbd5e1', fontWeight: 700, cursor: 'pointer' }}><WireIcon name="refresh" size={15} /> Reset</button>
           </div>
         </div>
         <form onSubmit={onSubmitForApproval} style={{ background: '#12132a', border: '1px solid rgba(99,102,241,0.35)', borderRadius: 16, padding: 20 }}>

@@ -1,5 +1,6 @@
 // src/pages/help/HelpSubPages.jsx — FAQ + Article viewer
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useParams } from 'react-router-dom';
 
 const FAQS = [
@@ -73,7 +74,7 @@ export function HelpFAQPage() {
         <div style={{ textAlign:'center', marginTop:32 }}>
           <p style={{ color:'#64748b', fontSize:14, marginBottom:12 }}>Still need help?</p>
           <button style={{ background:'rgba(99,102,241,0.15)', border:'1px solid rgba(99,102,241,0.3)', borderRadius:12, padding:'10px 24px', color:'#6366f1', fontWeight:700, cursor:'pointer', fontSize:14 }} onClick={() => navigate('/help')}>
-            📧 Contact Support
+            <WireIcon name="mail" size={15} /> Contact Support
           </button>
         </div>
       </div>

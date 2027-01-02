@@ -1,5 +1,6 @@
 // src/pages/admin/AdminFinancePage.jsx — Finance Team Revenue & Ledger Dashboard (/admin/finance)
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, query, limit } from 'firebase/firestore';
 import { db } from '@fb/config';
@@ -88,7 +89,7 @@ export default function AdminFinancePage() {
               ))}
             </div>
             <button onClick={() => navigate('/admin/payouts')} style={{ width: '100%', padding: 13, borderRadius: 12, background: 'linear-gradient(135deg,#10b981,#6366f1)', border: 'none', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', marginBottom: 18 }}>
-              💳 Open Creator &amp; Seller Payouts Queue →
+              <WireIcon name="wallet" size={15} /> Open Creator &amp; Seller Payouts Queue →
             </button>
             <div style={{ fontWeight: 800, fontSize: 13, color: '#94a3b8', marginBottom: 10 }}>RECENT MARKETPLACE ORDERS</div>
             {ledger.recentOrders.length === 0 ? <div style={{ ...S.card, textAlign: 'center', color: '#64748b' }}>No orders yet</div> : ledger.recentOrders.map((o) => (

@@ -14,6 +14,7 @@
 // ✅ NEW-04: Message Info bottom sheet overlay (seen-by, reactions)
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   collection, doc, addDoc, updateDoc, onSnapshot,
@@ -79,9 +80,9 @@ function GifPicker({ onSelect, onClose }) {
         <form onSubmit={search} style={{ flex:1, display:'flex', gap:8 }}>
           <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search GIFs…"
             style={{ flex:1, background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', borderRadius:10, padding:'8px 12px', color:'#f1f5f9', fontSize:13, outline:'none' }} />
-          <button type="submit" style={{ background:'rgba(99,102,241,0.25)', border:'none', borderRadius:8, padding:'8px 12px', color:'#818cf8', fontSize:12, cursor:'pointer' }}>🔍</button>
+          <button type="submit" style={{ background:'rgba(99,102,241,0.25)', border:'none', borderRadius:8, padding:'8px 12px', color:'#818cf8', fontSize:12, cursor:'pointer' }}><WireIcon name="search" size={15} /></button>
         </form>
-        <button onClick={onClose} style={{ background:'none', border:'none', color:'#64748b', fontSize:18, cursor:'pointer', lineHeight:1 }}>✕</button>
+        <button onClick={onClose} style={{ background:'none', border:'none', color:'#64748b', fontSize:18, cursor:'pointer', lineHeight:1 }}><WireIcon name="x" size={15} /></button>
       </div>
       <div style={{ overflowY:'auto', display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:4, padding:8 }}>
         {loading && <div style={{ gridColumn:'1/-1', textAlign:'center', padding:24, color:'#64748b' }}>Loading…</div>}
@@ -345,7 +346,7 @@ function ChatThread({ conv, onBack, onVideoCall }) {
           </div>
         </div>
         {/* FIX-08: Video call passes specific user */}
-        <button onClick={onVideoCall} style={{ padding:'8px 12px', background:'rgba(99,102,241,0.18)', border:'1px solid rgba(99,102,241,0.35)', borderRadius:10, color:'#818cf8', fontSize:18, minWidth:44, minHeight:44, display:'flex', alignItems:'center', justifyContent:'center' }} title="Video call">📹</button>
+        <button onClick={onVideoCall} style={{ padding:'8px 12px', background:'rgba(99,102,241,0.18)', border:'1px solid rgba(99,102,241,0.35)', borderRadius:10, color:'#818cf8', fontSize:18, minWidth:44, minHeight:44, display:'flex', alignItems:'center', justifyContent:'center' }} title="Video call"><WireIcon name="video" size={15} /></button>
         <button style={{ padding:'8px', color:'#64748b', fontSize:18, minWidth:44, minHeight:44, display:'flex', alignItems:'center', justifyContent:'center', background:'none', border:'none', cursor:'pointer' }}>•••</button>
       </div>
 
@@ -425,7 +426,7 @@ function ChatThread({ conv, onBack, onVideoCall }) {
       <div style={{ padding:'12px 16px', borderTop:'1px solid rgba(255,255,255,0.07)', display:'flex', gap:8, alignItems:'center', background:'rgba(15,12,41,0.97)', backdropFilter:'blur(20px)', flexShrink:0 }}>
         {/* FIX-03: GIF picker button */}
         <button onClick={() => setShowGifs(v=>!v)} style={{ color:'#64748b', fontSize:20, minWidth:36, minHeight:36, display:'flex', alignItems:'center', justifyContent:'center', background: showGifs ? 'rgba(99,102,241,0.2)' : 'none', border:'none', cursor:'pointer', borderRadius:8 }} title="GIF">GIF</button>
-        <button style={{ color:'#64748b', fontSize:20, minWidth:36, minHeight:36, display:'flex', alignItems:'center', justifyContent:'center', background:'none', border:'none', cursor:'pointer' }} title="Photo">📷</button>
+        <button style={{ color:'#64748b', fontSize:20, minWidth:36, minHeight:36, display:'flex', alignItems:'center', justifyContent:'center', background:'none', border:'none', cursor:'pointer' }} title="Photo"><WireIcon name="camera" size={15} /></button>
         <input
           value={msg}
           onChange={handleInputChange}
@@ -559,7 +560,7 @@ export default function MessagesPage() {
           {/* Compose new */}
           <button onClick={() => navigate('/messages/new')}
             style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:10, padding:'7px 12px', color:'white', fontSize:18, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', minWidth:36 }}>
-            ✏️
+            <WireIcon name="edit" size={15} /> 
           </button>
         </div>
       </div>

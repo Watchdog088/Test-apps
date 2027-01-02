@@ -4,6 +4,7 @@
 // Writes to Firestore /betaFeedback/ collection
 
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '@fb/config';
 import useAppStore from '@store/useAppStore';
@@ -93,7 +94,7 @@ export default function BetaFeedbackModal({ onClose }) {
               </div>
               <button onClick={onClose} aria-label="Close feedback"
                 style={{ width: 32, height: 32, borderRadius: '50%', border: 'none', background: 'rgba(255,255,255,0.08)', color: '#94a3b8', fontSize: 16, cursor: 'pointer' }}>
-                ✕
+                <WireIcon name="x" size={15} /> 
               </button>
             </div>
 

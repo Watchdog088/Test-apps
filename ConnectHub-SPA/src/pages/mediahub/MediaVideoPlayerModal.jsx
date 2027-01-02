@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { formatNewsTime } from '../../services/media-news-service';
 
 export default function MediaVideoPlayerModal({
@@ -51,7 +52,7 @@ export default function MediaVideoPlayerModal({
           <button onClick={onClose} aria-label="Close video player" style={{
             width: '32px', height: '32px', borderRadius: '50%', border: '1px solid rgba(148,163,184,0.2)',
             background: 'rgba(30,41,59,0.8)', color: '#f1f5f9', fontSize: '16px', cursor: 'pointer',
-          }}>✕</button>
+          }}><WireIcon name="x" size={15} /></button>
         </div>
 
         <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', background: '#000' }}>
@@ -83,7 +84,7 @@ export default function MediaVideoPlayerModal({
             <button onClick={() => onShareToSoapbox(video)} style={{
               padding: '10px 16px', borderRadius: '12px', border: 'none', cursor: 'pointer',
               background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff', fontWeight: 800, fontSize: '13px',
-            }}>📣 Discuss on Soapbox</button>
+            }}><WireIcon name="megaphone" size={15} /> Discuss on Soapbox</button>
             <button onClick={() => onToggleSave(video)} style={{
               padding: '10px 14px', borderRadius: '12px', cursor: 'pointer', fontWeight: 700, fontSize: '13px',
               border: isSaved ? '1px solid #ec4899' : '1px solid rgba(148,163,184,0.22)',
@@ -93,7 +94,7 @@ export default function MediaVideoPlayerModal({
             <button onClick={() => onCopyLink(video)} style={{
               padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(148,163,184,0.22)',
               background: 'rgba(30,41,59,0.75)', color: '#cbd5e1', fontWeight: 700, fontSize: '13px', cursor: 'pointer',
-            }}>🔗 Copy Link</button>
+            }}><WireIcon name="link" size={15} /> Copy Link</button>
             <a href={video.url} target="_blank" rel="noopener noreferrer" style={{
               padding: '10px 14px', borderRadius: '12px', border: '1px solid rgba(148,163,184,0.22)',
               background: 'rgba(15,23,42,0.75)', color: '#94a3b8', fontWeight: 700, fontSize: '13px', textDecoration: 'none',

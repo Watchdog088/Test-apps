@@ -66,6 +66,7 @@ import MarketplaceCard, { resolveListingPhoto } from './MarketplaceCard';
 import MarketplaceEmptyState from './MarketplaceEmptyState';
 import MarketplaceHeroBanner from './MarketplaceHeroBanner';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import {
   getListings,
   getMyListingsFromFirestore,
@@ -982,7 +983,7 @@ export default function MarketplacePage() {
               <input value={search} onChange={e=>{setSearch(e.target.value); if(tab!=='browse') setTab('browse');}}
                 placeholder="Search electronics, sneakers, gear, sellers, tags…" aria-label="Search marketplace"
                 style={{flex:1,background:'none',border:'none',color:'#f8fafc',fontSize:'13.5px',outline:'none'}}/>
-              {search&&<button onClick={()=>setSearch('')} aria-label="Clear search" style={{background:'none',border:'none',color:'#94a3b8',cursor:'pointer',fontSize:'14px'}}>✕</button>}
+              {search&&<button onClick={()=>setSearch('')} aria-label="Clear search" style={{background:'none',border:'none',color:'#94a3b8',cursor:'pointer',fontSize:'14px'}}><WireIcon name="x" size={15} /></button>}
             </div>
           )}
 
@@ -994,13 +995,13 @@ export default function MarketplacePage() {
               }}>+ Sell</button>
             )}
             <button style={S.iconBtn} onClick={()=>setMapOpen(true)} aria-label="Open map view" title="Map View">
-              🗺️{isDesktop && <span style={{fontSize:'12px',fontWeight:700}}>Map</span>}
+              <WireIcon name="map" size={15} /> {isDesktop && <span style={{fontSize:'12px',fontWeight:700}}>Map</span>}
             </button>
             <button style={S.iconBtn} onClick={()=>setNotiOpen(true)} aria-label="Notifications">
-              🔔{unreadCount>0&&<span style={S.badge}>{unreadCount}</span>}
+              <WireIcon name="bell" size={15} /> {unreadCount>0&&<span style={S.badge}>{unreadCount}</span>}
             </button>
             <button style={S.iconBtn} onClick={()=>setCartOpen(true)} aria-label="Cart">
-              🛒{isDesktop && cartTotal>0 && <span style={{fontSize:'12px',fontWeight:800,color:'#6ee7b7'}}>${cartTotal}</span>}
+              <WireIcon name="cart" size={15} /> {isDesktop && cartTotal>0 && <span style={{fontSize:'12px',fontWeight:800,color:'#6ee7b7'}}>${cartTotal}</span>}
               {cart.length>0&&<span style={S.badge}>{cart.length}</span>}
             </button>
           </div>
@@ -1018,7 +1019,7 @@ export default function MarketplacePage() {
                   style={{background:'none',border:'none',color:'#6366f1',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>
                   Mark all read
                 </button>
-                <button style={S.closeBtn} onClick={()=>setNotiOpen(false)} aria-label="Close">✕</button>
+                <button style={S.closeBtn} onClick={()=>setNotiOpen(false)} aria-label="Close"><WireIcon name="x" size={15} /></button>
               </div>
             </div>
             {notifications.map(n=>(
@@ -1046,7 +1047,7 @@ export default function MarketplacePage() {
                     {n.type==='shipment'&&(
                       <button onClick={()=>{setNotiOpen(false);setTab('orders');}}
                         style={{background:'rgba(99,102,241,0.15)',border:'1px solid #334155',borderRadius:'8px',padding:'5px 12px',color:'#a5b4fc',fontSize:'12px',fontWeight:600,cursor:'pointer',marginTop:'8px'}}>
-                        📦 Track Order
+                        <WireIcon name="box" size={15} /> Track Order
                       </button>
                     )}
                   </div>
@@ -1110,7 +1111,7 @@ export default function MarketplacePage() {
                 <span style={{fontSize:'16px',color:'#64748b'}}>🔍</span>
                 <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search listings, sellers, tags…"
                   aria-label="Search marketplace" style={{flex:1,background:'none',border:'none',color:'#f1f5f9',fontSize:'14px',outline:'none'}}/>
-                {search&&<button onClick={()=>setSearch('')} aria-label="Clear search" style={{background:'none',border:'none',color:'#64748b',cursor:'pointer',fontSize:'16px'}}>✕</button>}
+                {search&&<button onClick={()=>setSearch('')} aria-label="Clear search" style={{background:'none',border:'none',color:'#64748b',cursor:'pointer',fontSize:'16px'}}><WireIcon name="x" size={15} /></button>}
               </div>
             </div>
           )}
@@ -1188,7 +1189,7 @@ export default function MarketplacePage() {
                        border:`1px solid ${activeFilters?'transparent':'rgba(148,163,184,0.2)'}`,
                        borderRadius:'10px',padding:'7px 13px',color:'white',fontSize:'12px',fontWeight:700,
                        cursor:'pointer',display:'flex',alignItems:'center',gap:'6px',whiteSpace:'nowrap'}}>
-                🎛️ Filters{activeFilters>0&&` (${activeFilters})`}
+                <WireIcon name="sliders" size={15} /> Filters{activeFilters>0&&` (${activeFilters})`}
               </button>
             </div>
           </div>
@@ -1196,11 +1197,11 @@ export default function MarketplacePage() {
           {/* Active filter chips (clickable to clear) */}
           {activeFilters>0&&(
             <div style={{display:'flex',gap:'6px',padding:'0 0 12px',flexWrap:'wrap',alignItems:'center'}}>
-              {filterCond!=='All'&&<button onClick={()=>setFilterCond('All')} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}>📦 {filterCond} ✕</button>}
+              {filterCond!=='All'&&<button onClick={()=>setFilterCond('All')} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}><WireIcon name="box" size={15} /> {filterCond} ✕</button>}
               {(priceMin||priceMax)&&<button onClick={()=>{setPriceMin('');setPriceMax('');}} style={{background:'rgba(16,185,129,0.2)',border:'1px solid #10b981',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#6ee7b7',cursor:'pointer',fontWeight:600}}>${priceMin||'0'}–${priceMax||'∞'} ✕</button>}
               {maxDistance&&<button onClick={()=>setMaxDistance('')} style={{background:'rgba(245,158,11,0.2)',border:'1px solid #f59e0b',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#fcd34d',cursor:'pointer',fontWeight:600}}>≤ {maxDistance} mi ✕</button>}
-              {filterVerifiedOnly&&<button onClick={()=>setFilterVerifiedOnly(false)} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}>✓ Verified ✕</button>}
-              {filterHasPhotos&&<button onClick={()=>setFilterHasPhotos(false)} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}>📷 Photos ✕</button>}
+              {filterVerifiedOnly&&<button onClick={()=>setFilterVerifiedOnly(false)} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}><WireIcon name="check" size={15} /> Verified ✕</button>}
+              {filterHasPhotos&&<button onClick={()=>setFilterHasPhotos(false)} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'999px',padding:'4px 10px',fontSize:'11px',color:'#c7d2fe',cursor:'pointer',fontWeight:600}}><WireIcon name="camera" size={15} /> Photos ✕</button>}
               <button onClick={clearAllFilters} style={{background:'none',border:'none',color:'#f472b6',fontSize:'11px',fontWeight:700,cursor:'pointer',marginLeft:'4px'}}>Clear all</button>
             </div>
           )}
@@ -1322,7 +1323,7 @@ export default function MarketplacePage() {
                   <div style={{fontSize:'12px',color:'#64748b',marginTop:'6px'}}>📍 {o.shippingTo} · 🔑 {o.trackingCode}</div>
                   <div style={{display:'flex',gap:'8px',marginTop:'10px'}}>
                     <button onClick={()=>setCancelConfirm(o.id)} style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(239,68,68,0.1)',border:'1px solid #ef4444',color:'#fca5a5',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>Cancel</button>
-                    <button onClick={()=>setWriteReviewItem(o.items[0])} style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(245,158,11,0.1)',border:'1px solid #f59e0b',color:'#fcd34d',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>✍️ Review</button>
+                    <button onClick={()=>setWriteReviewItem(o.items[0])} style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(245,158,11,0.1)',border:'1px solid #f59e0b',color:'#fcd34d',fontSize:'12px',fontWeight:600,cursor:'pointer'}}><WireIcon name="edit" size={15} /> Review</button>
                     <button onClick={()=>setOrderProblemModal(o)} style={{padding:'8px 12px',borderRadius:'10px',background:'rgba(99,102,241,0.1)',border:'1px solid #6366f1',color:'#a5b4fc',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>🆘</button>
                   </div>
                 </div>
@@ -1334,7 +1335,7 @@ export default function MarketplacePage() {
               {orders.length>0&&(
                 <button onClick={()=>setViewingOrders(true)}
                   style={{...S.btn('secondary'),marginBottom:'12px',marginTop:0,display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}>
-                  📋 View My Order History ({orders.length})
+                  <WireIcon name="copy" size={15} /> View My Order History ({orders.length})
                 </button>
               )}
               <div style={{
@@ -1349,15 +1350,15 @@ export default function MarketplacePage() {
                   <button onClick={()=>setWizardOpen(true)} style={{
                     padding:'11px 20px',borderRadius:'12px',border:'none',cursor:'pointer',fontWeight:800,fontSize:'13px',color:'#fff',
                     background:'linear-gradient(135deg,#6366f1,#ec4899)',boxShadow:'0 8px 20px rgba(99,102,241,0.35)',
-                  }}>✨ 4-Step Guided Listing</button>
+                  }}><WireIcon name="sparkles" size={15} /> 4-Step Guided Listing</button>
                   <button onClick={()=>setCreateOpen(true)} style={{
                     padding:'11px 18px',borderRadius:'12px',border:'1px solid rgba(148,163,184,0.25)',cursor:'pointer',fontWeight:700,fontSize:'13px',color:'#f1f5f9',
                     background:'rgba(30,41,59,0.75)',
-                  }}>⚡ Quick Post</button>
+                  }}><WireIcon name="zap" size={15} /> Quick Post</button>
                   <button onClick={()=>navigate('/marketplace/seller-dashboard')} style={{
                     padding:'11px 16px',borderRadius:'12px',border:'1px solid rgba(16,185,129,0.35)',cursor:'pointer',fontWeight:700,fontSize:'13px',color:'#6ee7b7',
                     background:'rgba(16,185,129,0.12)',
-                  }}>📊 Seller Studio</button>
+                  }}><WireIcon name="chart" size={15} /> Seller Studio</button>
                 </div>
               </div>
               {myListings.length>0&&(
@@ -1404,7 +1405,7 @@ export default function MarketplacePage() {
                       else { navigator.clipboard?.writeText(url).then(()=>showToast('🔗 Wishlist link copied!')); }
                     }).catch(()=>showToast('🔗 Wishlist shared!'));
                   }} style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'10px',padding:'6px 12px',color:'#a5b4fc',fontSize:'11px',fontWeight:700,cursor:'pointer'}}>
-                    🔗 Share
+                    <WireIcon name="link" size={15} /> Share
                   </button>
                   <button onClick={()=>{ setWishlist(new Set()); showToast('🗑️ Wishlist cleared'); }}
                     style={{background:'rgba(239,68,68,0.15)',border:'1px solid #ef4444',borderRadius:'10px',padding:'6px 12px',color:'#fca5a5',fontSize:'11px',fontWeight:700,cursor:'pointer'}}>
@@ -1545,11 +1546,11 @@ export default function MarketplacePage() {
                   <div style={{display:'flex',gap:'8px'}}>
                     <button onClick={()=>openMessageFromItem(listing)}
                       style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(99,102,241,0.1)',border:'1px solid #6366f1',color:'#a5b4fc',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>
-                      💬 Message Buyer
+                      <WireIcon name="chat" size={15} /> Message Buyer
                     </button>
                     <button onClick={()=>setWriteReviewItem(listing)}
                       style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(245,158,11,0.1)',border:'1px solid #f59e0b',color:'#fcd34d',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>
-                      ✍️ Leave Review
+                      <WireIcon name="edit" size={15} /> Leave Review
                     </button>
                   </div>
                 </div>
@@ -1608,7 +1609,7 @@ export default function MarketplacePage() {
                 {o.status!=='Delivered'&&(
                   <button onClick={()=>setCancelConfirm(o.id)} style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(239,68,68,0.1)',border:'1px solid #ef4444',color:'#fca5a5',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>Cancel</button>
                 )}
-                <button onClick={()=>setWriteReviewItem(o.items[0])} style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(245,158,11,0.1)',border:'1px solid #f59e0b',color:'#fcd34d',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>✍️ Review</button>
+                <button onClick={()=>setWriteReviewItem(o.items[0])} style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(245,158,11,0.1)',border:'1px solid #f59e0b',color:'#fcd34d',fontSize:'12px',fontWeight:600,cursor:'pointer'}}><WireIcon name="edit" size={15} /> Review</button>
                 <button onClick={()=>setOrderProblemModal(o)} style={{flex:1,padding:'8px',borderRadius:'10px',background:'rgba(99,102,241,0.1)',border:'1px solid #6366f1',color:'#a5b4fc',fontSize:'12px',fontWeight:600,cursor:'pointer'}}>🆘 Problem</button>
               </div>
             </div>
@@ -1625,7 +1626,7 @@ export default function MarketplacePage() {
           <div style={S.modalBox} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>🎛️ Filters</span>
-              <button style={S.closeBtn} onClick={()=>setFilterOpen(false)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setFilterOpen(false)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               {/* Condition */}
@@ -1682,13 +1683,13 @@ export default function MarketplacePage() {
                   style={{padding:'6px 14px',borderRadius:'20px',fontSize:'12px',fontWeight:filterHasPhotos?700:500,
                           background:filterHasPhotos?'#6366f1':'#1e293b',color:filterHasPhotos?'white':'#94a3b8',
                           border:`1px solid ${filterHasPhotos?'#6366f1':'#334155'}`,cursor:'pointer'}}>
-                  📷 Has Photos
+                  <WireIcon name="camera" size={15} /> Has Photos
                 </button>
                 <button onClick={()=>setFilterVerifiedOnly(v=>!v)}
                   style={{padding:'6px 14px',borderRadius:'20px',fontSize:'12px',fontWeight:filterVerifiedOnly?700:500,
                           background:filterVerifiedOnly?'#6366f1':'#1e293b',color:filterVerifiedOnly?'white':'#94a3b8',
                           border:`1px solid ${filterVerifiedOnly?'#6366f1':'#334155'}`,cursor:'pointer'}}>
-                  ✓ Verified Sellers Only
+                  <WireIcon name="check" size={15} /> Verified Sellers Only
                 </button>
               </div>
 
@@ -1758,7 +1759,7 @@ export default function MarketplacePage() {
                     <button onClick={()=>{setItemModal(null);setReviewsExpanded(false);setPhotoIdx(0);}} aria-label="Close"
                       style={{position:'absolute',top:'12px',right:'12px',background:'rgba(0,0,0,0.55)',border:'1px solid rgba(255,255,255,0.16)',
                         borderRadius:'50%',width:'34px',height:'34px',color:'white',cursor:'pointer',fontSize:'16px',
-                        display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
+                        display:'flex',alignItems:'center',justifyContent:'center'}}><WireIcon name="x" size={15} /></button>
                   </div>
                 );
               }
@@ -1771,7 +1772,7 @@ export default function MarketplacePage() {
                   <button onClick={()=>{setItemModal(null);setReviewsExpanded(false);setPhotoIdx(0);}} aria-label="Close"
                     style={{position:'absolute',top:'12px',right:'12px',background:'rgba(0,0,0,0.5)',border:'none',
                       borderRadius:'50%',width:'32px',height:'32px',color:'white',cursor:'pointer',fontSize:'16px',
-                      display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
+                      display:'flex',alignItems:'center',justifyContent:'center'}}><WireIcon name="x" size={15} /></button>
                   {photos.length>1&&(
                     <>
                       <button onClick={()=>setPhotoIdx(i=>Math.max(0,i-1))} disabled={idx===0}
@@ -1846,28 +1847,28 @@ export default function MarketplacePage() {
                   if(navigator.share){navigator.share({title:itemModal.title,url}).catch(()=>{});}
                   else{navigator.clipboard?.writeText(url).then(()=>showToast('🔗 Link copied!'));}
                 }} style={{flex:1,background:'#1e293b',border:'1px solid #334155',borderRadius:'12px',padding:'10px',color:'#94a3b8',fontSize:'13px',fontWeight:600,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px'}}>
-                  🔗 Share
+                  <WireIcon name="link" size={15} /> Share
                 </button>
                 {/* M29: QR Code */}
                 <button onClick={()=>setQrModal(itemModal)} aria-label="Show QR code for this listing"
-                  style={{background:'#1e293b',border:'1px solid #334155',borderRadius:'12px',padding:'10px 12px',color:'#94a3b8',fontSize:'13px',cursor:'pointer'}}>📱</button>
+                  style={{background:'#1e293b',border:'1px solid #334155',borderRadius:'12px',padding:'10px 12px',color:'#94a3b8',fontSize:'13px',cursor:'pointer'}}><WireIcon name="smartphone" size={15} /></button>
                 {/* AR Try-On */}
                 <button onClick={()=>setArModal(itemModal)} aria-label="Try this item in AR"
                   title="Try Before You Buy — AR View"
                   style={{background:'rgba(99,102,241,0.15)',border:'1px solid #6366f1',borderRadius:'12px',padding:'10px 12px',color:'#a5b4fc',fontSize:'13px',cursor:'pointer'}}>🔭</button>
                 {/* M23: Price Alert */}
                 <button onClick={()=>setPriceAlertModal(itemModal)} aria-label="Set price drop alert"
-                  style={{background:'rgba(245,158,11,0.15)',border:'1px solid #f59e0b',borderRadius:'12px',padding:'10px 12px',color:'#fcd34d',fontSize:'13px',cursor:'pointer'}}>🔔</button>
+                  style={{background:'rgba(245,158,11,0.15)',border:'1px solid #f59e0b',borderRadius:'12px',padding:'10px 12px',color:'#fcd34d',fontSize:'13px',cursor:'pointer'}}><WireIcon name="bell" size={15} /></button>
                 {orders.some(o=>o.items.some(i=>i.id===itemModal.id)) ? (
                   <button onClick={()=>setWriteReviewItem(itemModal)}
                     style={{flex:1,background:'#1e293b',border:'1px solid #334155',borderRadius:'12px',padding:'10px',color:'#94a3b8',fontSize:'13px',fontWeight:600,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px'}}>
-                    ✍️ Review
+                    <WireIcon name="edit" size={15} /> Review
                   </button>
                 ) : (
                   <button disabled title="Purchase this item first to leave a review"
                     aria-label="Leave a review (purchase required)"
                     style={{flex:1,background:'#0f172a',border:'1px solid #1e293b',borderRadius:'12px',padding:'10px',color:'#475569',fontSize:'13px',fontWeight:600,cursor:'not-allowed',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px'}}>
-                    ✍️ Leave a Review
+                    <WireIcon name="edit" size={15} /> Leave a Review
                   </button>
                 )}
                 <button onClick={()=>setReportModal(itemModal)}
@@ -1889,17 +1890,17 @@ export default function MarketplacePage() {
                   </div>
                   <button onClick={e=>{e.stopPropagation();navigate('/marketplace/seller/'+encodeURIComponent(itemModal.seller));}}
                     style={{background:'none',border:'none',color:'#6366f1',fontSize:'12px',marginTop:'2px',cursor:'pointer',padding:0,textAlign:'left'}}>
-                    👤 View full seller profile →
+                    <WireIcon name="user" size={15} /> View full seller profile →
                   </button>
                 </div>
                 <button onClick={e=>{e.stopPropagation();openMessageFromItem(itemModal);}}
                   style={{background:'#1e293b',border:'none',borderRadius:'10px',padding:'8px 12px',color:'#6366f1',fontWeight:600,fontSize:'13px',cursor:'pointer'}}>
-                  💬 Message
+                  <WireIcon name="chat" size={15} /> Message
                 </button>
                 <button onClick={e=>{e.stopPropagation();setSafeSpotModal(true);}}
                   title="Safe meeting spots"
                   style={{background:'#1e293b',border:'none',borderRadius:'10px',padding:'8px 10px',color:'#94a3b8',fontSize:'15px',cursor:'pointer'}}>
-                  📍
+                  <WireIcon name="pin" size={15} /> 
                 </button>
               </div>
 
@@ -1910,7 +1911,7 @@ export default function MarketplacePage() {
                   {wishlist.has(itemModal.id)?'❤️':'🤍'}
                 </button>
                 <button onClick={()=>addToCart(itemModal)} style={{...S.btn(),flex:1,marginTop:0}}>
-                  🛒 Add to Cart — ${itemModal.price}
+                  <WireIcon name="cart" size={15} /> Add to Cart — ${itemModal.price}
                 </button>
               </div>
 
@@ -1984,7 +1985,7 @@ export default function MarketplacePage() {
               <button onClick={()=>setSellerModal(null)} aria-label="Close"
                 style={{position:'absolute',top:'12px',right:'12px',background:'rgba(0,0,0,0.5)',border:'none',
                         borderRadius:'50%',width:'30px',height:'30px',color:'white',cursor:'pointer',fontSize:'16px',
-                        display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
+                        display:'flex',alignItems:'center',justifyContent:'center'}}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'12px 20px 20px'}}>
               <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px'}}>
@@ -2022,7 +2023,7 @@ export default function MarketplacePage() {
               )}
               <button onClick={()=>openMessageFromSeller(sellerModal)}
                 style={{...S.btn(),marginTop:'12px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}>
-                💬 Message {sellerModal.name.split(' ')[0]}
+                <WireIcon name="chat" size={15} /> Message {sellerModal.name.split(' ')[0]}
               </button>
             </div>
           </div>
@@ -2035,7 +2036,7 @@ export default function MarketplacePage() {
           <div style={S.modalBox} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>🛒 Cart ({cart.length})</span>
-              <button style={S.closeBtn} onClick={()=>setCartOpen(false)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setCartOpen(false)}><WireIcon name="x" size={15} /></button>
             </div>
             {cart.length===0?(
               <div style={{textAlign:'center',padding:'40px',color:'#64748b'}}>
@@ -2091,7 +2092,7 @@ export default function MarketplacePage() {
                   Step {checkoutStep==='shipping'?'1':'2'} of 2 — {checkoutStep==='shipping'?'Shipping Address':'Payment'}
                 </div>
               </div>
-              <button style={S.closeBtn} onClick={()=>setCheckoutOpen(false)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setCheckoutOpen(false)}><WireIcon name="x" size={15} /></button>
             </div>
             {checkoutStep==='shipping'?(
               <div style={{padding:'20px'}}>
@@ -2161,7 +2162,7 @@ export default function MarketplacePage() {
                   <div style={{background:'rgba(16,185,129,0.1)',border:'1px solid rgba(16,185,129,0.3)',borderRadius:'10px',padding:'10px 14px',marginBottom:'14px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
                     <span style={{color:'#10b981',fontSize:'13px',fontWeight:600}}>🏷️ {promoCode.toUpperCase()} — −${promoDiscount}</span>
                     <button onClick={()=>{setPromoApplied(false);setPromoCode('');setPromoDiscount(0);setPromoMsg('');}}
-                      style={{background:'none',border:'none',color:'#64748b',cursor:'pointer',fontSize:'14px'}}>✕</button>
+                      style={{background:'none',border:'none',color:'#64748b',cursor:'pointer',fontSize:'14px'}}><WireIcon name="x" size={15} /></button>
                   </div>
                 )}
                 <div style={{background:'rgba(16,185,129,0.1)',border:'1px solid rgba(16,185,129,0.3)',borderRadius:'12px',padding:'12px 16px',marginBottom:'14px',display:'flex',alignItems:'center',gap:'10px'}}>
@@ -2233,7 +2234,7 @@ export default function MarketplacePage() {
               </div>
               <div style={{fontSize:'12px',color:'#6366f1',marginBottom:'6px'}}>🗓️ Est. delivery: {receiptOrder.deliveryEst}</div>
               <div style={{fontSize:'11px',color:'#64748b',marginBottom:'20px'}}>🔑 Tracking: {receiptOrder.trackingCode}</div>
-              <button style={S.btn()} onClick={()=>{setReceiptOrder(null);setTab('orders');}}>📦 Track Order</button>
+              <button style={S.btn()} onClick={()=>{setReceiptOrder(null);setTab('orders');}}><WireIcon name="box" size={15} /> Track Order</button>
               <button style={{...S.btn('secondary')}} onClick={()=>setReceiptOrder(null)}>Continue Shopping</button>
             </div>
           </div>
@@ -2246,7 +2247,7 @@ export default function MarketplacePage() {
           <div style={S.modalBox} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>📦 Create Listing</span>
-              <button style={S.closeBtn} onClick={()=>setCreateOpen(false)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setCreateOpen(false)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               <input type="file" ref={fileInputRef} accept="image/*" multiple style={{display:'none'}} onChange={handlePhotoSelect}/>
@@ -2299,7 +2300,7 @@ export default function MarketplacePage() {
                 <div style={{fontSize:'10px',color:'#64748b',textAlign:'right',marginTop:'-8px',marginBottom:'8px'}}>{newDesc.length}/500</div>
               </div>
               <input style={S.input} placeholder="Tags (comma-separated): vintage, vinyl, 70s" value={newTags} onChange={e=>setNewTags(e.target.value)}/>
-              <button style={S.btn()} onClick={publishListing}>🚀 Publish Listing</button>
+              <button style={S.btn()} onClick={publishListing}><WireIcon name="rocket" size={15} /> Publish Listing</button>
               <button style={S.btn('secondary')} onClick={()=>setCreateOpen(false)}>Cancel</button>
             </div>
           </div>
@@ -2312,7 +2313,7 @@ export default function MarketplacePage() {
           <div style={S.modalBox} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>⚙️ Manage Listing</span>
-              <button style={S.closeBtn} onClick={()=>setManageModal(null)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setManageModal(null)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               <div style={{display:'flex',gap:'12px',marginBottom:'20px',padding:'12px',background:'#0f172a',borderRadius:'12px'}}>
@@ -2354,7 +2355,7 @@ export default function MarketplacePage() {
                   <span style={{fontSize:'12px',color:'#fcd34d'}}>⏰ Expires in {30-(manageModal.daysListed||5)} days</span>
                   <button onClick={()=>{ setMyListings(prev=>prev.map(l=>l.id===manageModal.id?{...l,daysListed:0}:l)); showToast('✅ Listing renewed for 30 days'); }}
                     style={{background:'#f59e0b',border:'none',borderRadius:'8px',padding:'4px 10px',color:'white',fontSize:'11px',fontWeight:700,cursor:'pointer'}}>
-                    🔄 Renew
+                    <WireIcon name="refresh" size={15} /> Renew
                   </button>
                 </div>
               )}
@@ -2362,7 +2363,7 @@ export default function MarketplacePage() {
               {!manageModal.sold&&(
                 <button onClick={()=>{ const lid = manageModal.id; setManageModal(null); navigate(`/marketplace/boost/${lid}`); }}
                   style={{width:'100%',padding:'11px',borderRadius:'12px',border:'1px solid #f59e0b',background:'rgba(245,158,11,0.1)',color:'#fcd34d',fontSize:'13px',fontWeight:700,cursor:'pointer',marginBottom:'10px',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}>
-                  🚀 Boost Listing — From $1.99
+                  <WireIcon name="rocket" size={15} /> Boost Listing — From $1.99
                 </button>
               )}
               <button style={S.btn()} onClick={saveListing}>💾 Save Changes</button>
@@ -2370,12 +2371,12 @@ export default function MarketplacePage() {
                 {!manageModal.sold&&(
                   <button onClick={()=>markSold(manageModal.id)}
                     style={{padding:'12px',borderRadius:'12px',border:'none',cursor:'pointer',fontWeight:600,fontSize:'13px',background:'#10b981',color:'white'}}>
-                    ✅ Mark as Sold
+                    <WireIcon name="checkCircle" size={15} /> Mark as Sold
                   </button>
                 )}
                 <button onClick={()=>deleteListing(manageModal.id)}
-                  style={{padding:'12px',borderRadius:'12px',border:'none',cursor:'pointer',fontWeight:600,fontSize:'13px',background:'#ef4444',color:'white',gridColumn:manageModal.sold?'1 / -1':'auto'}}>
-                  🗑️ Delete Listing
+                  style={{padding:'12px',borderRadius:'12px',border:'none',cursor:'pointer',fontWeight:600,fontSize:'13px',background:'#ef4444',color:'white',gridColumn:manageModal.sold?'1 / -1':'auto'}} data-semantic="danger">
+                  <WireIcon name="trash" size={15} /> Delete Listing
                 </button>
               </div>
             </div>
@@ -2399,19 +2400,19 @@ export default function MarketplacePage() {
                 {/* M15: Mark as Sold from chat */}
                 <button onClick={markSoldFromChat}
                   style={{background:'rgba(16,185,129,0.2)',border:'1px solid #10b981',borderRadius:'10px',padding:'5px 8px',color:'#6ee7b7',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>
-                  ✅ Sold
+                  <WireIcon name="checkCircle" size={15} /> Sold
                 </button>
                 {/* M20: Offer History */}
                 <button onClick={()=>{
                   getOfferHistory(chatModal.id).then(h=>{ setOfferHistoryItems(h||[]); setOfferHistoryModal(chatModal); }).catch(()=>{ setOfferHistoryItems([]); setOfferHistoryModal(chatModal); });
                 }} style={{background:'rgba(245,158,11,0.2)',border:'1px solid #f59e0b',borderRadius:'10px',padding:'5px 8px',color:'#fcd34d',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>
-                  📜
+                  <WireIcon name="book" size={15} /> 
                 </button>
                 <button onClick={()=>setOfferOpen(true)}
                   style={{background:'rgba(99,102,241,0.2)',border:'1px solid #6366f1',borderRadius:'10px',padding:'5px 8px',color:'#a5b4fc',fontSize:'11px',fontWeight:600,cursor:'pointer'}}>
-                  💰 Offer
+                  <WireIcon name="dollar" size={15} /> Offer
                 </button>
-                <button style={S.closeBtn} onClick={()=>setChatModal(null)}>✕</button>
+                <button style={S.closeBtn} onClick={()=>setChatModal(null)}><WireIcon name="x" size={15} /></button>
               </div>
             </div>
             <div style={{flex:1,overflowY:'auto',padding:'16px',display:'flex',flexDirection:'column',gap:'10px'}} role="log">
@@ -2474,7 +2475,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'45vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>💰 Make an Offer</span>
-              <button style={S.closeBtn} onClick={()=>setOfferOpen(false)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setOfferOpen(false)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               <div style={{color:'#94a3b8',fontSize:'13px',marginBottom:'4px'}}>Re: {chatModal?.item}</div>
@@ -2500,7 +2501,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'60vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>🚩 Report Listing</span>
-              <button style={S.closeBtn} onClick={()=>setReportModal(null)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setReportModal(null)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               {reportDone?(
@@ -2539,7 +2540,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'65vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>✍️ Write a Review</span>
-              <button style={S.closeBtn} onClick={()=>setWriteReviewItem(null)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setWriteReviewItem(null)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               {reviewDone?(
@@ -2580,7 +2581,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'35vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>Cancel Order?</span>
-              <button style={S.closeBtn} onClick={()=>setCancelConfirm(null)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setCancelConfirm(null)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               <div style={{color:'#94a3b8',fontSize:'13px',marginBottom:'16px'}}>
@@ -2601,7 +2602,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'70vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>🆘 Report a Problem</span>
-              <button style={S.closeBtn} onClick={()=>setOrderProblemModal(null)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setOrderProblemModal(null)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               {orderProblemDone?(
@@ -2646,7 +2647,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'50vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>📱 QR Code</span>
-              <button style={S.closeBtn} onClick={()=>setQrModal(null)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setQrModal(null)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px',textAlign:'center'}}>
               <div style={{color:'#94a3b8',fontSize:'13px',marginBottom:'14px'}}>Scan to view this listing on any device</div>
@@ -2671,7 +2672,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'50vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>🔔 Price Alert</span>
-              <button style={S.closeBtn} onClick={()=>{setPriceAlertModal(null);setPriceAlertTarget('');setPriceAlertDone(false);}}>✕</button>
+              <button style={S.closeBtn} onClick={()=>{setPriceAlertModal(null);setPriceAlertTarget('');setPriceAlertDone(false);}}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               {priceAlertDone?(
@@ -2709,7 +2710,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'60vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>📜 Offer History</span>
-              <button style={S.closeBtn} onClick={()=>setOfferHistoryModal(null)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setOfferHistoryModal(null)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               <div style={{color:'#94a3b8',fontSize:'13px',marginBottom:'14px'}}>Re: {offerHistoryModal.item}</div>
@@ -2763,7 +2764,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'90vh'}} onClick={e=>e.stopPropagation()} role="dialog" aria-label="AR Try-On">
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>🔭 AR Try Before You Buy</span>
-              <button style={S.closeBtn} onClick={()=>setArModal(null)} aria-label="Close AR view">✕</button>
+              <button style={S.closeBtn} onClick={()=>setArModal(null)} aria-label="Close AR view"><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'0 20px 20px'}}>
               <div style={{fontSize:'13px',color:'#94a3b8',marginBottom:'14px'}}>
@@ -2822,7 +2823,7 @@ export default function MarketplacePage() {
                 {import.meta.env.VITE_DEEPAR_KEY ? ' DeepAR SDK active.' : ' Add VITE_DEEPAR_KEY to .env for full 3D AR models.'}
               </div>
               <button style={S.btn()} onClick={()=>{setArModal(null);addToCart(arModal);}}>
-                🛒 Add to Cart — ${arModal.price}
+                <WireIcon name="cart" size={15} /> Add to Cart — ${arModal.price}
               </button>
             </div>
           </div>
@@ -2835,7 +2836,7 @@ export default function MarketplacePage() {
           <div style={{...S.modalBox,maxHeight:'60vh'}} onClick={e=>e.stopPropagation()}>
             <div style={S.modalHdr}>
               <span style={{fontWeight:700,fontSize:'16px'}}>📍 Safe Meeting Spots</span>
-              <button style={S.closeBtn} onClick={()=>setSafeSpotModal(false)}>✕</button>
+              <button style={S.closeBtn} onClick={()=>setSafeSpotModal(false)}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{padding:'20px'}}>
               <div style={{color:'#94a3b8',fontSize:'13px',marginBottom:'14px'}}>Suggested safe public locations for in-person exchanges:</div>

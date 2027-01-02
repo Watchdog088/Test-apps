@@ -14,6 +14,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   collection, onSnapshot, doc, updateDoc, setDoc, addDoc, serverTimestamp,
@@ -241,13 +242,13 @@ export default function KYCAdminPage() {
             {app.status === 'pending' && (
               <div style={{ display:'flex', gap:'8px' }}>
                 <button style={S.btn('approve')} onClick={() => updateStatus(app.id, 'approved')}>
-                  ✅ Approve
+                  <WireIcon name="checkCircle" size={15} /> Approve
                 </button>
                 <button style={S.btn('reject')} onClick={() => setDetail(app)}>
-                  ❌ Reject
+                  <WireIcon name="x" size={15} /> Reject
                 </button>
                 <button style={{ ...S.btn('neutral'), flex:1 }} onClick={() => setDetail({ ...app, viewOnly:true })}>
-                  👁 Review Details
+                  <WireIcon name="eye" size={15} /> Review Details
                 </button>
               </div>
             )}
@@ -289,7 +290,7 @@ export default function KYCAdminPage() {
             onClick={e => e.stopPropagation()}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'16px' }}>
               <div style={{ fontWeight:700, fontSize:'16px', color:'#f1f5f9' }}>📋 KYC Details — {detail.name}</div>
-              <button onClick={() => setDetail(null)} style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }}>✕</button>
+              <button onClick={() => setDetail(null)} style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }}><WireIcon name="x" size={15} /></button>
             </div>
             <div style={{ display:'flex', gap:'10px', flexWrap:'wrap', marginBottom:'14px' }}>
               <div style={{ background:'#0f172a', borderRadius:'10px', padding:'10px 14px', flex:1 }}>
@@ -325,8 +326,8 @@ export default function KYCAdminPage() {
             </div>
             {detail.status === 'pending' && (
               <div style={{ display:'flex', gap:'8px' }}>
-                <button style={{ ...S.btn('approve'), flex:1 }} onClick={() => updateStatus(detail.id, 'approved')}>✅ Approve</button>
-                <button style={{ ...S.btn('reject'), flex:1 }} onClick={() => { setDetail({ ...detail, viewOnly:false }); }}>❌ Reject</button>
+                <button style={{ ...S.btn('approve'), flex:1 }} onClick={() => updateStatus(detail.id, 'approved')}><WireIcon name="checkCircle" size={15} /> Approve</button>
+                <button style={{ ...S.btn('reject'), flex:1 }} onClick={() => { setDetail({ ...detail, viewOnly:false }); }}><WireIcon name="x" size={15} /> Reject</button>
               </div>
             )}
           </div>

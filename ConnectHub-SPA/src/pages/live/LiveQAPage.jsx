@@ -3,6 +3,7 @@
 // Viewers submit questions; streamer can mark answered; real-time onSnapshot
 
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   collection, addDoc, onSnapshot, doc, updateDoc,
@@ -135,7 +136,7 @@ export default function LiveQAPage() {
                 <button onClick={() => markAnswered(q.id)}
                   style={{ background:'rgba(16,185,129,0.15)', border:'1px solid rgba(16,185,129,0.3)', borderRadius:'8px',
                     padding:'4px 10px', color:'#34d399', fontSize:'12px', fontWeight:600, cursor:'pointer', flexShrink:0 }}>
-                  ✅
+                  <WireIcon name="checkCircle" size={15} /> 
                 </button>
               )}
             </div>

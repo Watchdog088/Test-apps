@@ -2,6 +2,7 @@
 // Live Firestore buyer orders dashboard with tracking, mark received, reviews & returns
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import {
@@ -62,7 +63,7 @@ export default function MyOrdersPage() {
       <div style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(10,10,24,0.95)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.07)', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: 22, cursor: 'pointer', padding: '4px 8px' }}>←</button>
         <span style={{ fontWeight: 700, fontSize: 17, color: '#f1f5f9' }}>📦 My Orders</span>
-        <button onClick={() => navigate('/marketplace/returns')} style={{ marginLeft: 'auto', padding: '6px 12px', borderRadius: 12, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>↩️ Returns</button>
+        <button onClick={() => navigate('/marketplace/returns')} style={{ marginLeft: 'auto', padding: '6px 12px', borderRadius: 12, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}><WireIcon name="refresh" size={15} /> Returns</button>
       </div>
 
       {/* Stats */}
@@ -130,13 +131,13 @@ export default function MyOrdersPage() {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button onClick={() => navigate(`/marketplace/orders/${order.id}`)} style={{ flex: 1, padding: '8px', borderRadius: 12, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>View Details</button>
                 {(order.status === 'Shipped' || order.status === 'In Transit') && (
-                  <button onClick={() => markDelivered(order.id)} style={{ flex: 1, padding: '8px', borderRadius: 12, background: 'rgba(16,185,129,0.2)', border: 'none', color: '#34d399', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>✅ Confirm Received</button>
+                  <button onClick={() => markDelivered(order.id)} style={{ flex: 1, padding: '8px', borderRadius: 12, background: 'rgba(16,185,129,0.2)', border: 'none', color: '#34d399', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}><WireIcon name="checkCircle" size={15} /> Confirm Received</button>
                 )}
                 {order.status === 'Delivered' && !order.reviewed && (
-                  <button onClick={() => navigate(`/marketplace/review/${order.id}`)} style={{ flex: 1, padding: '8px', borderRadius: 12, background: 'rgba(99,102,241,0.2)', border: 'none', color: '#818cf8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>⭐ Write Review</button>
+                  <button onClick={() => navigate(`/marketplace/review/${order.id}`)} style={{ flex: 1, padding: '8px', borderRadius: 12, background: 'rgba(99,102,241,0.2)', border: 'none', color: '#818cf8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}><WireIcon name="star" size={15} /> Write Review</button>
                 )}
                 {order.status !== 'Cancelled' && order.status !== 'Refunded' && (
-                  <button onClick={() => navigate(`/marketplace/returns/${order.id}`)} style={{ flex: 1, padding: '8px', borderRadius: 12, background: 'rgba(239,68,68,0.15)', border: 'none', color: '#ef4444', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>↩️ Return / Issue</button>
+                  <button onClick={() => navigate(`/marketplace/returns/${order.id}`)} style={{ flex: 1, padding: '8px', borderRadius: 12, background: 'rgba(239,68,68,0.15)', border: 'none', color: '#ef4444', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}><WireIcon name="refresh" size={15} /> Return / Issue</button>
                 )}
               </div>
             </div>
@@ -146,7 +147,7 @@ export default function MyOrdersPage() {
           <div style={{ textAlign: 'center', padding: '60px 20px' }}>
             <div style={{ fontSize: 48, marginBottom: 12 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 700, color: '#94a3b8', marginBottom: 8 }}>{orders.length === 0 ? 'No orders yet' : 'No orders in this category'}</div>
-            <button onClick={() => navigate('/marketplace')} style={{ marginTop: 8, padding: '10px 20px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>🛍️ Browse Marketplace</button>
+            <button onClick={() => navigate('/marketplace')} style={{ marginTop: 8, padding: '10px 20px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}><WireIcon name="bag" size={15} /> Browse Marketplace</button>
           </div>
         )}
       </div>

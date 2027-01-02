@@ -1,5 +1,6 @@
 // src/pages/admin/AdminTeamPage.jsx — Super Admin Staff Onboarding & Role Management (/admin/team)
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, onSnapshot, doc, updateDoc, query, orderBy, limit, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@fb/config';
@@ -147,7 +148,7 @@ export default function AdminTeamPage() {
               <div style={{ ...S.card, border: '1px solid rgba(16,185,129,0.4)', background: 'rgba(16,185,129,0.08)' }}>
                 <div style={{ fontWeight: 800, color: '#6ee7b7', marginBottom: 6 }}>{lastInvite.autoActivated ? '✅ Account Activated Immediately!' : '✅ Staff Invite Ready!'}</div>
                 <div style={{ fontSize: 12, color: '#cbd5e1', marginBottom: 10 }}>{lastInvite.emailSent ? 'An onboarding email was sent via AWS SES.' : 'Share the onboarding link below with your new hire:'}</div>
-                <button onClick={() => copyLink(lastInvite.inviteUrl)} style={{ ...S.btn, width: '100%', background: '#10b981' }}>📋 Copy 1-Click Onboarding Link</button>
+                <button onClick={() => copyLink(lastInvite.inviteUrl)} style={{ ...S.btn, width: '100%', background: '#10b981' }}><WireIcon name="copy" size={15} /> Copy 1-Click Onboarding Link</button>
               </div>
             )}
           </>
@@ -190,7 +191,7 @@ export default function AdminTeamPage() {
             <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 8 }}>{inv.email} · Role: <strong>{inv.roleLabel || inv.staffRole}</strong></div>
             {inv.status === 'pending' && (
               <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => copyLink(inv.inviteUrl)} style={{ flex: 1, padding: '7px 12px', borderRadius: 10, background: 'rgba(99,102,241,0.2)', border: 'none', color: '#a5b4fc', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>📋 Copy Link</button>
+                <button onClick={() => copyLink(inv.inviteUrl)} style={{ flex: 1, padding: '7px 12px', borderRadius: 10, background: 'rgba(99,102,241,0.2)', border: 'none', color: '#a5b4fc', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="copy" size={15} /> Copy Link</button>
                 <button onClick={() => revokeInvite(inv.id)} style={{ padding: '7px 12px', borderRadius: 10, background: 'rgba(239,68,68,0.15)', border: 'none', color: '#f87171', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Revoke</button>
               </div>
             )}

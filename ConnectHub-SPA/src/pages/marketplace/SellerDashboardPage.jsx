@@ -2,6 +2,7 @@
 // Live Firestore Seller Dashboard: listings, incoming orders, shipping tracking, earnings & KYC
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@fb/config';
@@ -225,8 +226,8 @@ export default function SellerDashboardPage() {
               {(o.status === 'Confirmed' || o.status === 'Processing' || o.status === 'Packed') && (
                 <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                   <input placeholder="Tracking # (optional)" value={trackingInputs[o.id] || ''} onChange={e => setTrackingInputs(p => ({ ...p, [o.id]: e.target.value }))} style={{ flex: 1, background: '#0f172a', border: '1px solid #334155', borderRadius: 8, padding: '6px 10px', color: '#f1f5f9', fontSize: 12 }} />
-                  <button onClick={() => handleMarkShipped(o)} style={{ fontSize: 12, background: 'rgba(99,102,241,0.25)', color: '#a5b4fc', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontWeight: 700 }}>🚚 Ship</button>
-                  <button onClick={() => handlePrintLabel(o)} style={{ fontSize: 12, background: 'rgba(16,185,129,0.22)', color: '#34d399', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontWeight: 700 }}>🏷️ Label</button>
+                  <button onClick={() => handleMarkShipped(o)} style={{ fontSize: 12, background: 'rgba(99,102,241,0.25)', color: '#a5b4fc', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontWeight: 700 }}><WireIcon name="truck" size={15} /> Ship</button>
+                  <button onClick={() => handlePrintLabel(o)} style={{ fontSize: 12, background: 'rgba(16,185,129,0.22)', color: '#34d399', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontWeight: 700 }}><WireIcon name="tag" size={15} /> Label</button>
                 </div>
               )}
             </div>
@@ -239,7 +240,7 @@ export default function SellerDashboardPage() {
               <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Available to Withdraw (90% seller share)</div>
               <div style={{ fontSize: 40, fontWeight: 900, color: '#f1f5f9' }}>${availableUsd.toFixed(2)}</div>
               <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>Lifetime Earnings: ${totalEarningsUsd.toFixed(2)}</div>
-              <button onClick={() => navigate('/wallet')} style={{ marginTop: 14, padding: '12px 28px', borderRadius: 22, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>💳 Withdraw via Stripe Connect</button>
+              <button onClick={() => navigate('/wallet')} style={{ marginTop: 14, padding: '12px 28px', borderRadius: 22, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}><WireIcon name="wallet" size={15} /> Withdraw via Stripe Connect</button>
             </div>
             <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 14, padding: 14, fontSize: 13, color: '#94a3b8', lineHeight: 1.6 }}>
               Seller payouts are credited automatically (90% of item subtotal, 10% platform fee) when a buyer's Stripe payment settles. Manage bank payouts in <span onClick={() => navigate('/wallet')} style={{ color: '#818cf8', cursor: 'pointer', fontWeight: 700 }}>Wallet → Stripe Connect</span>.

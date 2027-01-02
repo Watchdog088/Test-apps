@@ -647,116 +647,53 @@ main button[style*="border-radius:50%"]:hover:not(:disabled) {
 }
 
 /* ================================================================
-   STAFF-ONLY LIVE BUTTON-ICON PREVIEW MODES (Options 1–5)
-   Activated via <html data-icon-preview="..."> from IconStylePreviewer.
+   LYNKAPP UNIFIED WIREFRAME ICON SYSTEM — Option 1 + Option 5 Blend
+   (1.5px Pure See-Through Silver/White Wireframe + Adaptive Semantic Glow)
    ================================================================ */
-
-/* Option 1 — Pure See-Through Wireframe (1.5px crisp silver/white) */
-html[data-icon-preview="wireframe"] button svg,
-html[data-icon-preview="wireframe"] .unix-icon-glyph svg,
-html[data-icon-preview="wireframe"] .lynk-sample-ico {
+button svg,
+.unix-icon-glyph svg,
+.lynk-wire-icon {
   fill: none !important;
   stroke: rgba(241, 245, 249, 0.90) !important;
   color: rgba(241, 245, 249, 0.90) !important;
   stroke-width: 1.5 !important;
-  filter: none !important;
-  transition: stroke 0.18s ease, color 0.18s ease, filter 0.18s ease;
+  transition: stroke 0.18s ease, fill 0.18s ease, color 0.18s ease, filter 0.18s ease;
 }
-html[data-icon-preview="wireframe"] button:hover svg,
-html[data-icon-preview="wireframe"] button:hover .unix-icon-glyph svg {
+button:hover svg,
+button:hover .unix-icon-glyph svg,
+button:hover .lynk-wire-icon {
   stroke: #ffffff !important;
   color: #ffffff !important;
 }
-
-/* Option 2 — Frosted Glass Duotone (1.5px wireframe + 12% translucent fill) */
-html[data-icon-preview="duotone"] button svg,
-html[data-icon-preview="duotone"] .unix-icon-glyph svg,
-html[data-icon-preview="duotone"] .lynk-sample-ico {
-  fill: rgba(255, 255, 255, 0.12) !important;
-  stroke: rgba(248, 250, 252, 0.94) !important;
-  color: rgba(248, 250, 252, 0.94) !important;
-  stroke-width: 1.5 !important;
-  transition: fill 0.18s ease, stroke 0.18s ease;
-}
-html[data-icon-preview="duotone"] button:hover svg,
-html[data-icon-preview="duotone"] button:hover .unix-icon-glyph svg {
-  fill: rgba(255, 255, 255, 0.22) !important;
-  stroke: #ffffff !important;
-}
-
-/* Option 3 — Neon-Lit Wireframe (silver at rest -> indigo/pink neon glow on hover) */
-html[data-icon-preview="neon"] button svg,
-html[data-icon-preview="neon"] .unix-icon-glyph svg,
-html[data-icon-preview="neon"] .lynk-sample-ico {
-  fill: none !important;
-  stroke: rgba(226, 232, 240, 0.88) !important;
-  color: rgba(226, 232, 240, 0.88) !important;
-  stroke-width: 1.55 !important;
-  transition: stroke 0.2s ease, filter 0.2s ease;
-}
-html[data-icon-preview="neon"] button:hover svg,
-html[data-icon-preview="neon"] button:hover .unix-icon-glyph svg,
-html[data-icon-preview="neon"] button.active svg,
-html[data-icon-preview="neon"] button[aria-current="page"] svg {
+/* Option 5 — Adaptive Smart Semantic Glow ONLY on active, live, or destructive states */
+button[data-semantic="active"] svg,
+button.active svg,
+button[aria-current="page"] svg,
+button[aria-pressed="true"] svg,
+.btn-post-action.liked svg {
+  fill: rgba(236, 72, 153, 0.20) !important;
   stroke: #f472b6 !important;
   color: #f472b6 !important;
-  filter: drop-shadow(0 0 6px rgba(236, 72, 153, 0.85)) drop-shadow(0 0 12px rgba(99, 102, 241, 0.65)) !important;
+  filter: drop-shadow(0 0 6px rgba(236, 72, 153, 0.70)) !important;
 }
-
-/* Option 4 — Chrome / Platinum Hairline Wireframe (1.25px ultra-thin luxury) */
-html[data-icon-preview="platinum"] button svg,
-html[data-icon-preview="platinum"] .unix-icon-glyph svg,
-html[data-icon-preview="platinum"] .lynk-sample-ico {
-  fill: none !important;
-  stroke: #cbd5e1 !important;
-  color: #cbd5e1 !important;
-  stroke-width: 1.25 !important;
-  filter: drop-shadow(0 -0.5px 0 rgba(255, 255, 255, 0.45)) !important;
-  transition: stroke 0.18s ease, filter 0.18s ease;
-}
-html[data-icon-preview="platinum"] button:hover svg,
-html[data-icon-preview="platinum"] button:hover .unix-icon-glyph svg {
-  stroke: #ffffff !important;
-  color: #ffffff !important;
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.55)) !important;
-}
-
-/* Option 5 — Adaptive Smart Wireframe (monochrome neutral + semantic glow when active/critical) */
-html[data-icon-preview="adaptive"] button svg,
-html[data-icon-preview="adaptive"] .unix-icon-glyph svg,
-html[data-icon-preview="adaptive"] .lynk-sample-ico {
-  fill: none !important;
-  stroke: rgba(241, 245, 249, 0.88) !important;
-  color: rgba(241, 245, 249, 0.88) !important;
-  stroke-width: 1.5 !important;
-  transition: stroke 0.18s ease, fill 0.18s ease, filter 0.18s ease;
-}
-html[data-icon-preview="adaptive"] button:hover svg {
-  stroke: #ffffff !important;
-}
-html[data-icon-preview="adaptive"] button[data-semantic="active"] svg,
-html[data-icon-preview="adaptive"] button.active svg,
-html[data-icon-preview="adaptive"] button[aria-current="page"] svg {
-  fill: rgba(236, 72, 153, 0.22) !important;
-  stroke: #f472b6 !important;
-  filter: drop-shadow(0 0 6px rgba(236, 72, 153, 0.72)) !important;
-}
-html[data-icon-preview="adaptive"] button[data-semantic="live"] svg {
+button[data-semantic="live"] svg,
+button[aria-label*="Go Live"] svg,
+button[aria-label*="Live Stream"] svg {
   stroke: #fb7185 !important;
-  filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.75)) !important;
+  color: #fb7185 !important;
+  filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.72)) !important;
 }
-html[data-icon-preview="adaptive"] button[data-semantic="danger"] svg,
-html[data-icon-preview="adaptive"] .btn-wf-danger svg {
+button[data-semantic="danger"] svg,
+.btn-wf-danger svg {
   stroke: #fca5a5 !important;
+  color: #fca5a5 !important;
   filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.65)) !important;
 }
-
-/* Optional live preview: desaturate colored Unicode emojis inside action buttons */
-html[data-icon-mono-emoji="1"] main button:not([data-preview-ui]) {
-  filter: saturate(0.08) brightness(1.08);
-}
-html[data-icon-mono-emoji="1"] main button:not([data-preview-ui]):hover {
-  filter: saturate(0.25) brightness(1.16);
+button[data-semantic="gold"] svg {
+  fill: rgba(234, 179, 8, 0.14) !important;
+  stroke: #fde047 !important;
+  color: #fde047 !important;
+  filter: drop-shadow(0 0 5px rgba(234, 179, 8, 0.55)) !important;
 }
 
 

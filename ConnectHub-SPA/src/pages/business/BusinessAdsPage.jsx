@@ -1,6 +1,7 @@
 // src/pages/business/BusinessAdsPage.jsx
 // Self-Serve Sponsored Ad Manager (/business/ads) — Stripe Elements checkout + live Firestore impression/click/CTR tracking
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, doc, addDoc, updateDoc, query, where, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -142,7 +143,7 @@ export default function BusinessAdsPage() {
               <div style={{ fontSize: 48, marginBottom: 10 }}>📣</div>
               <div style={{ fontWeight: 800, fontSize: 17, marginBottom: 6 }}>Reach Users on Web, iOS &amp; Android</div>
               <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 20 }}>Launch sponsored banners in Feed &amp; Trending starting at $10.</div>
-              <button onClick={() => setTab('create')} style={{ padding: '12px 24px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>🚀 Create First Campaign</button>
+              <button onClick={() => setTab('create')} style={{ padding: '12px 24px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: '#fff', fontWeight: 800, cursor: 'pointer' }}><WireIcon name="rocket" size={15} /> Create First Campaign</button>
             </div>
           ) : campaigns.map(c => {
             const ctr = c.impressions ? ((Number(c.clicks || 0) / Number(c.impressions)) * 100).toFixed(2) : '0.00';

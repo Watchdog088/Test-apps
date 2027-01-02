@@ -6,6 +6,7 @@ import { db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
 import { isStaffMember } from '../../config/staffRoles';
 import { VISIBILITY_META } from '../soapbox/SoapboxCard';
+import WireIcon from '@components/common/WireIcon';
 
 const cardStyle = {
   background: 'rgba(255,255,255,0.035)',
@@ -133,8 +134,8 @@ export default function ProfileDesktopSidebar({
               { icon: '💰', label: 'Wallet', path: '/wallet' },
               ...(isStaff ? [{ icon: '🛡️', label: 'Admin Hub', path: '/admin' }, { icon: '🧑‍🤝‍🧑', label: 'HR Portal', path: '/admin/hr' }] : []),
             ].map((q) => (
-              <button key={q.path} onClick={() => navigate(q.path)} style={{ padding: '10px 8px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#e2e8f0', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}>
-                <span>{q.icon}</span><span>{q.label}</span>
+              <button key={q.path} onClick={() => navigate(q.path)} data-semantic={q.path === '/live/setup' ? 'live' : q.path === '/admin' ? 'gold' : undefined} style={{ padding: '10px 8px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#e2e8f0', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}>
+                <WireIcon emoji={q.icon} size={14} /><span>{q.label}</span>
               </button>
             ))}
           </div>

@@ -4,6 +4,7 @@
 // Fixed: Added onError image fallbacks to prevent blank areas on broken external images (Jun 2026)
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase/config';
@@ -136,7 +137,7 @@ export function SavedCollectionsPage() {
   return (
     <div style={{ background: '#0a0a18', minHeight: '100vh', paddingBottom: 80 }}>
       <PageHeader title="Saved" emoji="🔖"
-        actions={<button onClick={() => showToast('Collections coming soon!', 'info')} style={{ marginLeft: 'auto', fontSize: 22, background: 'none', border: 'none', cursor: 'pointer' }}>📁</button>}
+        actions={<button onClick={() => showToast('Collections coming soon!', 'info')} style={{ marginLeft: 'auto', fontSize: 22, background: 'none', border: 'none', cursor: 'pointer' }}><WireIcon name="folder" size={15} /></button>}
       />
       <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.07)', overflowX: 'auto' }}>
         {TABS.map(tab => (
@@ -209,7 +210,7 @@ export function VideoPlayerPage() {
           onError={e => { e.target.onerror = null; e.target.style.opacity = '0'; e.target.parentNode.style.background = '#1e293b'; }}
         />
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <button onClick={() => showToast('▶ Playing video...', 'info')} style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,255,255,0.9)', border: 'none', fontSize: 24, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>▶</button>
+          <button onClick={() => showToast('▶ Playing video...', 'info')} style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,255,255,0.9)', border: 'none', fontSize: 24, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><WireIcon name="play" size={15} /></button>
         </div>
         <div style={{ position: 'absolute', bottom: 10, right: 12, background: 'rgba(0,0,0,0.7)', borderRadius: 6, padding: '2px 8px', fontSize: 12, color: 'white', fontWeight: 700 }}>{VIDEO.duration}</div>
         {/* Progress bar */}
@@ -229,9 +230,9 @@ export function VideoPlayerPage() {
             {liked ? '❤️' : '🤍'} {(VIDEO.likes + (liked ? 1 : 0)).toLocaleString()}
           </button>
           <button onClick={() => { setSaved(s => !s); showToast(saved ? 'Removed' : '🔖 Saved!', 'success'); }} style={{ flex: 1, padding: '10px', borderRadius: 12, background: saved ? 'rgba(99,102,241,0.15)' : 'rgba(255,255,255,0.07)', border: 'none', color: saved ? '#818cf8' : '#64748b', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
-            🔖 Save
+            <WireIcon name="bookmark" size={15} /> Save
           </button>
-          <button onClick={() => showToast('🔗 Link copied!', 'success')} style={{ flex: 1, padding: '10px', borderRadius: 12, background: 'rgba(255,255,255,0.07)', border: 'none', color: '#64748b', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>📤 Share</button>
+          <button onClick={() => showToast('🔗 Link copied!', 'success')} style={{ flex: 1, padding: '10px', borderRadius: 12, background: 'rgba(255,255,255,0.07)', border: 'none', color: '#64748b', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}><WireIcon name="share" size={15} /> Share</button>
         </div>
 
         {/* Author */}

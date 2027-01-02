@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import { db } from '../../firebase/config';
 import {
@@ -107,9 +108,9 @@ export default function ConversationPage() {
           <div style={styles.userStatus}>Active now</div>
         </div>
         <div style={styles.headerActions}>
-          <button style={styles.iconBtn} onClick={() => navigate(`/videocalls/new?with=${otherUser?.uid || ''}`)} title="Video call">📹</button>
-          <button style={styles.iconBtn} onClick={() => navigate(`/videocalls/new?with=${otherUser?.uid || ''}&audio=1`)} title="Voice call">📞</button>
-          <button style={styles.iconBtn} onClick={() => navigate('/videocalls')} title="Connect Hub">🤝</button>
+          <button style={styles.iconBtn} onClick={() => navigate(`/videocalls/new?with=${otherUser?.uid || ''}`)} title="Video call"><WireIcon name="video" size={15} /></button>
+          <button style={styles.iconBtn} onClick={() => navigate(`/videocalls/new?with=${otherUser?.uid || ''}&audio=1`)} title="Voice call"><WireIcon name="phone" size={15} /></button>
+          <button style={styles.iconBtn} onClick={() => navigate('/videocalls')} title="Connect Hub"><WireIcon name="users" size={15} /></button>
         </div>
       </div>
 
@@ -152,7 +153,7 @@ export default function ConversationPage() {
       {/* Input */}
       <div style={styles.inputRow}>
         <button style={styles.inputIcon}>📎</button>
-        <button style={styles.inputIcon}>📷</button>
+        <button style={styles.inputIcon}><WireIcon name="camera" size={15} /></button>
         <textarea
           style={styles.input}
           value={newMsg}

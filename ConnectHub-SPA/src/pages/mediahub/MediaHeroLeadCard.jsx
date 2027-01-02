@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 
 const clamp2 = { overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' };
 
@@ -52,7 +53,7 @@ export default function MediaHeroLeadCard({ item, isSaved, onOpen, onToggleSave,
           <button onClick={(e) => { e.stopPropagation(); onShareToSoapbox(item); }} style={{
             padding: '8px 14px', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.2)',
             background: 'rgba(15,23,42,0.7)', backdropFilter: 'blur(8px)', color: '#f8fafc', fontSize: '12px', fontWeight: 700, cursor: 'pointer',
-          }}>📣 Discuss on Soapbox</button>
+          }}><WireIcon name="megaphone" size={15} /> Discuss on Soapbox</button>
           <button onClick={(e) => { e.stopPropagation(); onToggleSave(item); }} style={{
             padding: '8px 12px', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', fontWeight: 700,
             border: isSaved ? '1px solid #ec4899' : '1px solid rgba(255,255,255,0.2)',

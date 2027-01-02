@@ -2,6 +2,7 @@
 // User search dashboard to find users and start a new chat thread
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
 import { db } from '@fb/config';
@@ -128,7 +129,7 @@ export default function NewMessagePage() {
       {selected.length > 0 && (
         <div style={{ position: 'fixed', bottom: 88, left: '50%', transform: 'translateX(-50%)', zIndex: 200 }}>
           <button onClick={startChat} style={{ padding: '14px 36px', borderRadius: 28, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 800, fontSize: 16, cursor: 'pointer', boxShadow: '0 8px 32px rgba(99,102,241,0.4)' }}>
-            💬 Open Chat
+            <WireIcon name="chat" size={15} /> Open Chat
           </button>
         </div>
       )}

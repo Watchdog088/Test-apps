@@ -1,5 +1,6 @@
 // src/pages/soapbox/SoapboxPage.jsx — Classic-Twitter "Soapbox" micro-blogging with 🔗 Lynk reposts & Public/Followers/Private visibility
 import React, { useState, useEffect, useMemo } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
   collection, addDoc, getDoc, getDocs, onSnapshot, query, where, limit,
@@ -250,7 +251,7 @@ export default function SoapboxPage({ publicView = false }) {
               {quotedBox && (
                 <div style={{ padding: '8px 10px', borderRadius: 10, background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.3)', marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
                   <span>✍️ Quote Lynking <strong>@{quotedBox.authorHandle}</strong>: &ldquo;{quotedBox.text.slice(0, 60)}…&rdquo;</span>
-                  <button type="button" onClick={() => setQuotedBox(null)} style={{ color: '#94a3b8' }}>✕</button>
+                  <button type="button" onClick={() => setQuotedBox(null)} style={{ color: '#94a3b8' }}><WireIcon name="x" size={15} /></button>
                 </div>
               )}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>

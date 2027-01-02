@@ -2,6 +2,7 @@
 // Live Firestore product detail page with gallery, seller profile, reviews, cart & checkout
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, updateDoc, increment } from 'firebase/firestore';
 import { db } from '@fb/config';
@@ -238,7 +239,7 @@ export default function ProductDetailPage() {
           <span style={{ fontSize: 16, fontWeight: 700, color: '#f1f5f9', minWidth: 20, textAlign: 'center' }}>{qty}</span>
           <button onClick={() => setQty(q => q + 1)} style={{ background: 'none', border: 'none', color: '#f1f5f9', fontSize: 18, cursor: 'pointer' }}>+</button>
         </div>
-        <button disabled={product.sold} onClick={addToCart} style={{ flex: 1, padding: '12px', borderRadius: 14, background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.4)', color: '#818cf8', fontWeight: 700, fontSize: 14, cursor: product.sold ? 'not-allowed' : 'pointer', opacity: product.sold ? 0.5 : 1 }}>🛒 Cart</button>
+        <button disabled={product.sold} onClick={addToCart} style={{ flex: 1, padding: '12px', borderRadius: 14, background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.4)', color: '#818cf8', fontWeight: 700, fontSize: 14, cursor: product.sold ? 'not-allowed' : 'pointer', opacity: product.sold ? 0.5 : 1 }}><WireIcon name="cart" size={15} /> Cart</button>
         <button disabled={product.sold} onClick={buyNow} style={{ flex: 2, padding: '12px', borderRadius: 14, background: 'linear-gradient(135deg,#6366f1,#ec4899)', border: 'none', color: 'white', fontWeight: 800, fontSize: 14, cursor: product.sold ? 'not-allowed' : 'pointer', opacity: product.sold ? 0.5 : 1 }}>{product.sold ? 'Sold Out' : '⚡ Buy Now'}</button>
       </div>
     </div>

@@ -4,6 +4,7 @@
 // Audio files + cover art are uploaded to Firebase Storage.
 
 import React, { useState, useRef, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -507,7 +508,7 @@ function ShowDashboard({ show, userId, onBack }) {
                         style={{ width:'100%', background:'#0f172a', border:'1px solid #334155', borderRadius:7, padding:'7px 10px', color:'#f1f5f9', fontSize:12, resize:'none', boxSizing:'border-box', marginBottom:6 }} />
                       <div style={{ display:'flex', gap:6 }}>
                         <button onClick={saveEpEdits} style={{ flex:1, padding:'6px', borderRadius:7, background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', color:'white', fontWeight:700, fontSize:12, cursor:'pointer' }}>💾 Save</button>
-                        <button onClick={() => setEditingEp(null)} style={{ padding:'6px 10px', borderRadius:7, background:'#0f172a', border:'1px solid #334155', color:'#94a3b8', fontSize:12, cursor:'pointer' }}>✕</button>
+                        <button onClick={() => setEditingEp(null)} style={{ padding:'6px 10px', borderRadius:7, background:'#0f172a', border:'1px solid #334155', color:'#94a3b8', fontSize:12, cursor:'pointer' }}><WireIcon name="x" size={15} /></button>
                       </div>
                     </div>
                   ) : (
@@ -532,8 +533,8 @@ function ShowDashboard({ show, userId, onBack }) {
                     {ep.published ? '✓ Live' : '○ Draft'}
                   </button>
                   <button onClick={() => deleteEpisode(ep.id)}
-                    style={{ background:'rgba(239,68,68,0.15)', border:'none', borderRadius:8, padding:'5px 10px', color:'#ef4444', fontSize:11, fontWeight:700, cursor:'pointer' }}>
-                    🗑 Delete
+                    style={{ background:'rgba(239,68,68,0.15)', border:'none', borderRadius:8, padding:'5px 10px', color:'#ef4444', fontSize:11, fontWeight:700, cursor:'pointer' }} data-semantic="danger">
+                    <WireIcon name="trash" size={15} /> Delete
                   </button>
                 </div>
               </div>
@@ -631,7 +632,7 @@ export default function PodcastStudioPage() {
             </div>
             <button onClick={() => setView('create')}
               style={{ marginTop:24, background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:14, padding:'13px 32px', color:'white', fontWeight:800, fontSize:15, cursor:'pointer' }}>
-              🚀 Create My First Show
+              <WireIcon name="rocket" size={15} /> Create My First Show
             </button>
           </div>
         ) : (

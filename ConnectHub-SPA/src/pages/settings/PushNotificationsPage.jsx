@@ -3,6 +3,7 @@
 // Shows device permission state + allows enabling/managing push notifications
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 
 const S = {
@@ -174,7 +175,7 @@ export default function PushNotificationsPage() {
           onClick={() => navigate('/settings/notifications')}
           style={{ ...S.btn, ...S.btnSecondary }}
         >
-          ⚙️ In-App Notification Settings
+          <WireIcon name="settings" size={15} /> In-App Notification Settings
         </button>
       </div>
     </div>

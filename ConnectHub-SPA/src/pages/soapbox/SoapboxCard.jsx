@@ -1,5 +1,6 @@
 // src/pages/soapbox/SoapboxCard.jsx — Classic chronological micro-post row with 🔗 Lynk repost & inline replies
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import {
   collection, addDoc, onSnapshot, orderBy, query, limit,
   doc, updateDoc, increment, serverTimestamp,
@@ -106,11 +107,11 @@ export default function SoapboxCard({
           )}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: 440, marginTop: 10, position: 'relative' }}>
             <button onClick={() => setShowReplies((v) => !v)} style={{ display: 'flex', alignItems: 'center', gap: 5, color: showReplies ? '#818cf8' : '#64748b', fontSize: 13, fontWeight: 600, padding: '4px 6px' }}>
-              💬 {item.replyCount || 0}
+              <WireIcon name="chat" size={15} /> {item.replyCount || 0}
             </button>
             <div style={{ position: 'relative' }}>
               <button onClick={() => setShowLynkMenu((v) => !v)} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 700, padding: '4px 8px', borderRadius: 8, color: lynked ? '#34d399' : '#64748b', background: lynked ? 'rgba(16,185,129,0.12)' : 'transparent' }}>
-                🔗 Lynk{item.lynks ? ` · ${item.lynks}` : ''}
+                <WireIcon name="link" size={15} /> Lynk{item.lynks ? ` · ${item.lynks}` : ''}
               </button>
               {showLynkMenu && (
                 <div style={{ position: 'absolute', bottom: '110%', left: 0, zIndex: 30, minWidth: 156, background: '#12132a', border: '1px solid rgba(99,102,241,0.35)', borderRadius: 12, padding: 6, boxShadow: '0 8px 24px rgba(0,0,0,0.55)' }}>
@@ -118,7 +119,7 @@ export default function SoapboxCard({
                     {lynked ? '↩️ Undo Lynk' : '🔗 Lynk'}
                   </button>
                   <button onClick={() => { setShowLynkMenu(false); onQuoteLynk?.(item); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px', borderRadius: 8, color: '#e2e8f0', fontSize: 12, fontWeight: 700 }}>
-                    ✍️ Quote Lynk
+                    <WireIcon name="edit" size={15} /> Quote Lynk
                   </button>
                 </div>
               )}
@@ -126,7 +127,7 @@ export default function SoapboxCard({
             <button onClick={() => onLike?.(item)} style={{ display: 'flex', alignItems: 'center', gap: 5, color: liked ? '#f43f5e' : '#64748b', fontSize: 13, fontWeight: 600, padding: '4px 6px' }}>
               {liked ? '❤️' : '🤍'} {item.likes || 0}
             </button>
-            <button onClick={() => onShare?.(item)} title="Copy link" style={{ color: '#64748b', fontSize: 13, padding: '4px 6px' }}>↗️</button>
+            <button onClick={() => onShare?.(item)} title="Copy link" style={{ color: '#64748b', fontSize: 13, padding: '4px 6px' }}><WireIcon name="share" size={15} /></button>
             {isOwner && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <select aria-label="Change visibility" value={item.visibility || 'public'} onChange={(e) => onChangeVisibility?.(item, e.target.value)}
@@ -135,7 +136,7 @@ export default function SoapboxCard({
                   <option value="followers">👥 Followers</option>
                   <option value="private">🔒 Private</option>
                 </select>
-                <button onClick={() => onDelete?.(item)} title="Delete" style={{ color: '#64748b', fontSize: 13, padding: 4 }}>🗑️</button>
+                <button onClick={() => onDelete?.(item)} title="Delete" style={{ color: '#64748b', fontSize: 13, padding: 4 }} data-semantic="danger"><WireIcon name="trash" size={15} /></button>
               </div>
             )}
           </div>

@@ -3,6 +3,7 @@
 // Saves request to Firestore verificationRequests/{uid}
 
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
@@ -233,7 +234,7 @@ export default function ProfileVerifyRequestPage() {
                   <div style={{ fontWeight: 600, fontSize: 14, color: '#10b981' }}>✓ {idFile.name}</div>
                   <div style={{ fontSize: 12, color: '#64748b' }}>{(idFile.size / 1024 / 1024).toFixed(1)} MB</div>
                 </div>
-                <button onClick={() => { setIdFile(null); setIdPreview(''); }} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: 20 }}>✕</button>
+                <button onClick={() => { setIdFile(null); setIdPreview(''); }} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: 20 }}><WireIcon name="x" size={15} /></button>
               </div>
             )}
           </div>

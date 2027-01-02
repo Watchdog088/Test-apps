@@ -1,5 +1,6 @@
 // PAGE 20 — PREMIUM PROFILE SCREEN (34 buttons per layout reference)
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
@@ -110,7 +111,7 @@ export default function PremiumPage() {
     <div style={{ background:'#0f172a', minHeight:'100vh', paddingBottom:'100px' }}>
       <div style={{ padding:'16px', borderBottom:'1px solid #1e293b', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <span style={{ fontSize:'20px', fontWeight:700, color:'#f1f5f9' }}>✨ Premium</span>
-        <button onClick={handleShare} style={{ background:'none', border:'none', fontSize:'20px', cursor:'pointer' }}>📤</button>
+        <button onClick={handleShare} style={{ background:'none', border:'none', fontSize:'20px', cursor:'pointer' }}><WireIcon name="share" size={15} /></button>
       </div>
 
       {/* Hero Upgrade Banner */}
@@ -127,7 +128,7 @@ export default function PremiumPage() {
             </button>
           )}
           <button onClick={handleShare} style={{ background:'rgba(255,255,255,0.2)', color:'white', border:'1px solid rgba(255,255,255,0.4)', borderRadius:'20px', padding:'12px 20px', fontWeight:600, fontSize:'14px', cursor:'pointer' }}>
-            📤 Share
+            <WireIcon name="share" size={15} /> Share
           </button>
         </div>
       </div>
@@ -157,7 +158,7 @@ export default function PremiumPage() {
               <div style={{ display:'flex', gap:'8px', flexWrap:'wrap' }}>
                 <button onClick={() => navigate('/help/ticket')} style={{ background:'#0f172a', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'20px', padding:'8px 14px', fontSize:'12px', cursor:'pointer' }}>🎫 Submit Support Ticket</button>
                 <button onClick={() => navigate('/help')} style={{ background:'#0f172a', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'20px', padding:'8px 14px', fontSize:'12px', cursor:'pointer' }}>📚 Help Center</button>
-                <button onClick={() => navigate('/feedback')} style={{ background:'#0f172a', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'20px', padding:'8px 14px', fontSize:'12px', cursor:'pointer' }}>💡 Feedback</button>
+                <button onClick={() => navigate('/feedback')} style={{ background:'#0f172a', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'20px', padding:'8px 14px', fontSize:'12px', cursor:'pointer' }}><WireIcon name="bulb" size={15} /> Feedback</button>
               </div>
             </div>
           </>
@@ -219,8 +220,8 @@ export default function PremiumPage() {
 
         {/* Quick Tools */}
         <div style={{ marginTop:'16px', display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px' }}>
-          <button onClick={() => navigate('/creator/analytics')} style={{ background:'#1e293b', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'14px', padding:'12px', fontSize:'13px', fontWeight:600, cursor:'pointer' }}>📊 Creator Analytics</button>
-          <button onClick={() => navigate('/wallet')} style={{ background:'#1e293b', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'14px', padding:'12px', fontSize:'13px', fontWeight:600, cursor:'pointer' }}>💰 Wallet & Coins</button>
+          <button onClick={() => navigate('/creator/analytics')} style={{ background:'#1e293b', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'14px', padding:'12px', fontSize:'13px', fontWeight:600, cursor:'pointer' }}><WireIcon name="chart" size={15} /> Creator Analytics</button>
+          <button onClick={() => navigate('/wallet')} style={{ background:'#1e293b', color:'#e2e8f0', border:'1px solid #334155', borderRadius:'14px', padding:'12px', fontSize:'13px', fontWeight:600, cursor:'pointer' }}><WireIcon name="dollar" size={15} /> Wallet & Coins</button>
         </div>
       </div>
     </div>

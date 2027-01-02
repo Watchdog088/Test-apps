@@ -1,4 +1,5 @@
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 
 const GLASS = {
   background: 'rgba(15, 23, 42, 0.72)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
@@ -48,14 +49,16 @@ export default function MarketplaceSidebar(props) {
         <button onClick={onOpenWizard} style={{
           width: '100%', padding: '12px 16px', borderRadius: '14px', border: 'none', cursor: 'pointer',
           fontWeight: 800, fontSize: '14px', color: '#fff', marginBottom: '12px',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
           background: 'linear-gradient(135deg,#6366f1 0%,#ec4899 100%)', boxShadow: '0 8px 24px rgba(99,102,241,0.35)',
-        }}>✨ Create New Listing</button>
+        }}><WireIcon name="sparkles" size={16} /> Create New Listing</button>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {NAV_ITEMS.map((item) => {
             const active = tab === item.id;
             const b = badgeFor(item.id);
             return (
               <button key={item.id} onClick={() => { setTab(item.id); if (item.id === 'orders') setViewingOrders(true); }}
+                data-semantic={active ? 'active' : undefined}
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%',
                   padding: '10px 12px', borderRadius: '12px', cursor: 'pointer', textAlign: 'left',
@@ -64,7 +67,7 @@ export default function MarketplaceSidebar(props) {
                   color: active ? '#f8fafc' : '#94a3b8', fontWeight: active ? 700 : 600, fontSize: '13px',
                 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span>{item.icon}</span><span>{item.label}</span>
+                  <WireIcon emoji={item.icon} size={15} /><span>{item.label}</span>
                 </span>
                 {b && <span style={{ background: b[1], color: b[2], fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px' }}>{b[0]}</span>}
               </button>
@@ -82,7 +85,8 @@ export default function MarketplaceSidebar(props) {
           width: '100%', padding: '10px 12px', borderRadius: '12px', cursor: 'pointer', marginBottom: '10px',
           border: '1px solid rgba(99,102,241,0.35)', background: 'linear-gradient(135deg,rgba(99,102,241,0.16),rgba(16,185,129,0.12))',
           color: '#e2e8f0', fontWeight: 700, fontSize: '13px',
-        }}>🗺️ Explore Nearby Map</button>
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+        }}><WireIcon name="map" size={15} /> Explore Nearby Map</button>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
           {['', '5', '10', '25', '50'].map((d) => (
             <button key={d || 'any'} onClick={() => setMaxDistance(d)} style={chip(maxDistance === d)}>
@@ -172,7 +176,7 @@ export default function MarketplaceSidebar(props) {
         <button onClick={onOpenSellerDashboard} style={{
           width: '100%', padding: '8px 10px', borderRadius: '10px', border: '1px solid rgba(148,163,184,0.22)',
           background: 'rgba(15,23,42,0.7)', color: '#e2e8f0', fontSize: '12px', fontWeight: 700, cursor: 'pointer',
-        }}>📊 Seller Studio →</button>
+        }}><WireIcon name="chart" size={15} /> Seller Studio →</button>
       </div>
     </aside>
   );

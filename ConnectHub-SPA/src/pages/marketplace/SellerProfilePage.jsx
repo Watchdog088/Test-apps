@@ -1,6 +1,7 @@
 // SellerProfilePage.jsx — Live Firestore Seller Profile Page
 // Route: /marketplace/seller/:name (supports either seller UID or displayName)
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, getDocs, collection, query, where, limit } from 'firebase/firestore';
 import { db } from '@fb/config';
@@ -198,7 +199,7 @@ export default function SellerProfilePage() {
 
         {/* Action buttons */}
         <div style={{ display:'flex', gap:'10px', marginTop:'16px' }}>
-          <button style={{ ...S.btn('#6366f1'), flex:1 }} onClick={() => setMessageOpen(true)}>💬 Message</button>
+          <button style={{ ...S.btn('#6366f1'), flex:1 }} onClick={() => setMessageOpen(true)}><WireIcon name="chat" size={15} /> Message</button>
           <button style={{ background:'rgba(239,68,68,0.1)', border:'1px solid #ef4444', borderRadius:'12px', padding:'10px 16px', color:'#fca5a5', fontWeight:700, fontSize:'13px', cursor:'pointer' }} onClick={() => setReportOpen(true)}>🚩 Report</button>
         </div>
       </div>
@@ -243,7 +244,7 @@ export default function SellerProfilePage() {
           <div style={S.box} onClick={e => e.stopPropagation()}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'16px' }}>
               <span style={{ fontWeight:700, fontSize:'16px' }}>💬 Message {sellerName}</span>
-              <button style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }} onClick={() => { setMessageOpen(false); setMsgText(''); setMsgSent(false); }}>✕</button>
+              <button style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }} onClick={() => { setMessageOpen(false); setMsgText(''); setMsgSent(false); }}><WireIcon name="x" size={15} /></button>
             </div>
             {msgSent ? (
               <div style={{ textAlign:'center', padding:'24px' }}>
@@ -275,7 +276,7 @@ export default function SellerProfilePage() {
           <div style={S.box} onClick={e => e.stopPropagation()}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'16px' }}>
               <span style={{ fontWeight:700, fontSize:'16px' }}>🚩 Report Seller</span>
-              <button style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }} onClick={() => { setReportOpen(false); setReportSent(false); setReportReason(''); }}>✕</button>
+              <button style={{ background:'none', border:'none', color:'#94a3b8', fontSize:'20px', cursor:'pointer' }} onClick={() => { setReportOpen(false); setReportSent(false); setReportReason(''); }}><WireIcon name="x" size={15} /></button>
             </div>
             {reportSent ? (
               <div style={{ textAlign:'center', padding:'24px' }}>

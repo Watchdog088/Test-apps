@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { getAuth, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -241,8 +242,8 @@ export default function SettingsPage() {
           <button
             onClick={() => setShowLogoutConfirm(true)}
             style={{ width:'100%', background:'rgba(239,68,68,0.1)', color:'#ef4444', border:'1px solid rgba(239,68,68,0.3)', borderRadius:'16px', padding:'14px', fontSize:'15px', fontWeight:700, cursor:'pointer' }}
-          >
-            🚪 Sign Out
+           data-semantic="danger">
+            <WireIcon name="logout" size={15} /> Sign Out
           </button>
         ) : (
           <div style={{ background:'rgba(239,68,68,0.12)', border:'1px solid rgba(239,68,68,0.4)', borderRadius:'16px', padding:'16px', textAlign:'center' }}>

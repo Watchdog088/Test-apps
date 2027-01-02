@@ -3,6 +3,7 @@
 // May 2026 — Extended settings: religion, education, politics, lifestyle
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@fb/config';
@@ -233,7 +234,7 @@ export default function DatingPreferencesDeepPage() {
           style={{ flex:1, padding:'14px', borderRadius:16, cursor:'pointer',
             background:'rgba(255,255,255,0.06)', border:'1px solid rgba(255,255,255,0.1)',
             color:'#94a3b8', fontWeight:700, fontSize:14, minHeight:44 }}>
-          🔄 Reset
+          <WireIcon name="refresh" size={15} /> Reset
         </button>
         <button onClick={handleSave} disabled={saving}
           style={{ flex:2, padding:'14px', borderRadius:16, border:'none',

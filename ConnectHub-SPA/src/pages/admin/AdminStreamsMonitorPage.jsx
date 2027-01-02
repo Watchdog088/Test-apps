@@ -2,6 +2,7 @@
 // NEW file — guarded by AdminRoute in App.jsx at /admin/streams
 
 import React, { useState, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { collection, query, where, orderBy, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 
@@ -112,8 +113,8 @@ export default function AdminStreamsMonitorPage() {
                 ID: {stream.id} | Mux: {stream.muxStreamId || 'N/A'}
               </div>
               {(stream.status === 'live' || stream.status === 'active') && (
-                <button style={s.forceBtn} onClick={() => forceEnd(stream)}>
-                  ⛔ Force End Stream
+                <button style={s.forceBtn} onClick={() => forceEnd(stream)} data-semantic="danger">
+                  <WireIcon name="ban" size={15} /> Force End Stream
                 </button>
               )}
             </div>

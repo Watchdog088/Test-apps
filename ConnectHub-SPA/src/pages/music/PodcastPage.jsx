@@ -8,6 +8,7 @@
 //  3. (inline)  — Episode list + audio player when a podcast is selected
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import {
   searchPodcasts, browsePodcastsByGenre, getPodcastEpisodes, getTrendingPodcasts,
@@ -226,7 +227,7 @@ function AudioPlayer({ episode, podcast, onClose }) {
           </div>
         </div>
         <button onClick={onClose} style={{ color: C.muted, fontSize: 18, lineHeight: 1, padding: '0 4px', marginLeft: 8 }}
-          aria-label="Close player">✕</button>
+          aria-label="Close player"><WireIcon name="x" size={15} /></button>
       </div>
 
       {/* Progress bar */}
@@ -244,7 +245,7 @@ function AudioPlayer({ episode, podcast, onClose }) {
       {/* Controls */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
         <button onClick={() => skip(-15)} style={{ color: C.sub, fontSize: 13, fontWeight: 700 }} aria-label="Back 15s">
-          ↺15
+          <WireIcon name="refresh" size={15} /> 15
         </button>
         <button onClick={togglePlay} style={{
           width: 48, height: 48, borderRadius: '50%',
@@ -479,7 +480,7 @@ export default function PodcastPage() {
               }}
             />
             {query && (
-              <button onClick={() => setQuery('')} style={{ color: C.muted, fontSize: 16 }}>✕</button>
+              <button onClick={() => setQuery('')} style={{ color: C.muted, fontSize: 16 }}><WireIcon name="x" size={15} /></button>
             )}
           </div>
 
@@ -591,7 +592,7 @@ export default function PodcastPage() {
                     </div>
                     <button onClick={e => { e.stopPropagation(); handleToggleSub(p); }}
                       style={{ color: C.accent2, fontSize: 18, lineHeight: 1, padding: '4px 6px' }}
-                      aria-label="Unfollow">✕</button>
+                      aria-label="Unfollow"><WireIcon name="x" size={15} /></button>
                   </div>
                 ))}
               </div>

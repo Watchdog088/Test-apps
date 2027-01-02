@@ -1,6 +1,7 @@
 // src/pages/stories/StoryViewerPage.jsx — Full-screen story viewer
 // ITEM-10 FIX (Jun 2026): Added touch swipe gestures (left/right) for mobile navigation
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useParams, useNavigate } from 'react-router-dom';
 
 const DEMO = [
@@ -109,7 +110,7 @@ export default function StoryViewerPage() {
         <div style={S.av}>{story.avatar}</div>
         <div style={S.name}>{story.user}</div>
         <span style={S.ts}>{story.ts}</span>
-        <button style={S.close} onClick={() => navigate(-1)}>✕</button>
+        <button style={S.close} onClick={() => navigate(-1)}><WireIcon name="x" size={15} /></button>
       </div>
       <div style={S.body}>
         <div style={S.content}>{story.text}</div>

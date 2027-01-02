@@ -8,6 +8,7 @@
 
 // VERIFY-FIX (May 27 2026): Redirect unverified email users to /verify-email
 import React, { useState, useEffect, useRef } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import TopNav          from './TopNav';
 import SideNav         from './BottomNav';
@@ -22,7 +23,6 @@ import BetaWelcomeTooltip   from '@components/common/BetaWelcomeTooltip';
 import CookieConsentBanner  from '@components/common/CookieConsentBanner';
 import OfflineOverlay        from '@components/common/OfflineOverlay';
 import PageErrorBoundary from '@components/common/PageErrorBoundary';
-import IconStylePreviewer from '@components/common/IconStylePreviewer';
 import MoreHubContent    from './MoreHubContent';
 import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
@@ -231,7 +231,7 @@ function MoreDrawer({ open, onClose }) {
             width: '34px', height: '34px', borderRadius: '50%',
             border: '1px solid rgba(148,163,184,0.2)', background: 'rgba(30,41,59,0.75)',
             color: '#cbd5e1', fontSize: '15px', cursor: 'pointer',
-          }}>✕</button>
+          }}><WireIcon name="x" size={15} /></button>
         </div>
 
         <div style={{ padding: '16px 20px 4px' }}>
@@ -324,7 +324,7 @@ function LiveNowBanner({ stream, onClose, onClick }) {
       </div>
       <button onClick={e => { e.stopPropagation(); onClose(); }} aria-label="Dismiss live notification"
         style={{ background:'rgba(255,255,255,0.1)', border:'none', borderRadius:'8px',
-          color:'#94a3b8', fontSize:'13px', padding:'4px 8px', cursor:'pointer', flexShrink:0 }}>✕</button>
+          color:'#94a3b8', fontSize:'13px', padding:'4px 8px', cursor:'pointer', flexShrink:0 }}><WireIcon name="x" size={15} /></button>
     </div>
   );
 }
@@ -630,9 +630,6 @@ export default function AppShell({ children }) {
       {/* ── Beta Welcome Tooltip — shown once to every new beta tester ── */}
       <BetaWelcomeTooltip />
 
-      {/* ── Staff-only live Button Icon Style Previewer (Options 1–5) ── */}
-      <IconStylePreviewer />
-
       {/* ── BETA FIX (Jun 2026): Cookie Consent Banner — GDPR/CCPA required ── */}
       <CookieConsentBanner />
 
@@ -671,7 +668,7 @@ export default function AppShell({ children }) {
           </button>
           <button onClick={() => { setShowPwaBanner(false); localStorage.setItem('lynk_pwa_dismissed','1'); }}
             style={{ color:'#475569', fontSize:18, flexShrink:0, lineHeight:1, padding:'4px 6px' }}
-            aria-label="Dismiss install banner">✕</button>
+            aria-label="Dismiss install banner"><WireIcon name="x" size={15} /></button>
         </div>
       )}
     </div>

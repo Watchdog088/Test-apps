@@ -1,5 +1,6 @@
 // src/pages/dating/DatingMatchCelebrationPage.jsx — 🎉 It's a Match! celebration screen
 import React, { useEffect, useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 
 const S = {
@@ -69,7 +70,7 @@ export default function DatingMatchCelebrationPage() {
       </div>
       <div style={S.actions}>
         <button style={S.btnPrimary} onClick={goToChat}>
-          💬 Send a Message
+          <WireIcon name="chat" size={15} /> Send a Message
         </button>
         <button style={S.btnSecondary} onClick={() => navigate('/dating')}>
           Keep Swiping

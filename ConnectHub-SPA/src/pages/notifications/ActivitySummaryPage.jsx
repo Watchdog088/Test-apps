@@ -3,6 +3,7 @@
 // Route: /notifications/activity-summary
 
 import React, { useState } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 
 const s = {
@@ -165,13 +166,13 @@ export default function ActivitySummaryPage() {
             style={{ ...s.ctaBtn, background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: 'white' }}
             onClick={() => navigate('/post/create')}
           >
-            ✏️ Create Post
+            <WireIcon name="edit" size={15} /> Create Post
           </button>
           <button
             style={{ ...s.ctaBtn, background: '#1e293b', color: '#94a3b8', border: '1px solid #334155' }}
             onClick={() => navigate('/notifications')}
           >
-            🔔 All Notifications
+            <WireIcon name="bell" size={15} /> All Notifications
           </button>
         </div>
       </div>

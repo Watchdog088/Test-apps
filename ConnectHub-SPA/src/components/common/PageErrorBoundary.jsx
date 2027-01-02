@@ -4,6 +4,7 @@
 //               to avoid auth redirect loop back into the broken route.
 
 import React from 'react';
+import WireIcon from '@components/common/WireIcon';
 
 function isStaleChunkError(error) {
   const msg = String(error?.message || error || '');
@@ -146,7 +147,7 @@ export default class PageErrorBoundary extends React.Component {
               minHeight: 44,
             }}
           >
-            ↺ Try Again
+            <WireIcon name="refresh" size={15} /> Try Again
           </button>
           <button
             onClick={this.handleGoHome}
@@ -162,7 +163,7 @@ export default class PageErrorBoundary extends React.Component {
               minHeight: 44,
             }}
           >
-            🏠 Go Home
+            <WireIcon name="home" size={15} /> Go Home
           </button>
         </div>
       </div>

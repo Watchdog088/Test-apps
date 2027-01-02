@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { collection, addDoc, getDocs, query, where, limit, serverTimestamp } from 'firebase/firestore';
 import { db } from '@fb/config';
 import useAppStore from '@store/useAppStore';
+import WireIcon from '@components/common/WireIcon';
 
 const card = { background: 'rgba(255,255,255,0.035)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 18, padding: 16 };
 
@@ -59,7 +60,7 @@ export default function FeedDesktopSidebar() {
         <textarea rows={2} maxLength={280} value={soapText} onChange={(e) => setSoapText(e.target.value)} placeholder="Share a quick thought publicly…"
           style={{ width: '100%', padding: '8px 10px', borderRadius: 10, background: 'rgba(0,0,0,0.32)', border: '1px solid rgba(255,255,255,0.09)', color: '#f1f5f9', fontSize: 13, resize: 'none', outline: 'none' }} />
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-          <button type="submit" disabled={posting || !soapText.trim()} style={{ padding: '5px 14px', borderRadius: 99, background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff', fontSize: 12, fontWeight: 800, opacity: posting || !soapText.trim() ? 0.45 : 1 }}>{posting ? '…' : '📣 Post'}</button>
+          <button type="submit" disabled={posting || !soapText.trim()} style={{ padding: '5px 14px', borderRadius: 99, background: 'linear-gradient(135deg,#6366f1,#ec4899)', color: '#fff', fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 5, opacity: posting || !soapText.trim() ? 0.45 : 1 }}>{posting ? '…' : <><WireIcon name="megaphone" size={13} /> Post</>}</button>
         </div>
         {recentSoapboxes.length > 0 && (
           <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -74,8 +75,8 @@ export default function FeedDesktopSidebar() {
       <div style={card}>
         <div style={{ fontWeight: 800, fontSize: 14, color: '#f1f5f9', marginBottom: 10 }}>⚡ Jump To</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          {[['💬','Connect Hub','/messages'],['🔴','Live Now','/live'],['❤️','Dating','/dating'],['🛍️','Marketplace','/marketplace'],['👥','Groups','/groups'],['📅','Events','/events']].map(([ic, lb, pt]) => (
-            <button key={pt} onClick={() => navigate(pt)} style={{ padding: '9px 8px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#e2e8f0', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}>{ic} {lb}</button>
+          {[['chat','Connect Hub','/messages'],['live','Live Now','/live'],['heart','Dating','/dating'],['bag','Marketplace','/marketplace'],['users','Groups','/groups'],['calendar','Events','/events']].map(([ic, lb, pt]) => (
+            <button key={pt} onClick={() => navigate(pt)} data-semantic={ic === 'live' ? 'live' : undefined} style={{ padding: '9px 8px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: '#e2e8f0', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, cursor: 'pointer' }}><WireIcon name={ic} size={14} /> {lb}</button>
           ))}
         </div>
       </div>

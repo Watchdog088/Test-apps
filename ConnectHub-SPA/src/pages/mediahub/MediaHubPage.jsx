@@ -1,5 +1,6 @@
 // MediaHubPage.jsx — LynkApp Media Center (World News, Celebrity, Sports, Articles & Live Videos)
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate } from 'react-router-dom';
 import useAppStore from '@store/useAppStore';
 import {
@@ -211,7 +212,7 @@ export default function MediaHubPage() {
               style={{ flex: 1, background: 'none', border: 'none', color: '#f8fafc', fontSize: '13.5px', outline: 'none' }} />
             {searchInput && (
               <button type="button" onClick={() => { setSearchInput(''); setSearchQuery(''); }}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '14px' }}>✕</button>
+                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '14px' }}><WireIcon name="x" size={15} /></button>
             )}
             <button type="submit" style={{
               padding: '5px 12px', borderRadius: '999px', border: 'none', cursor: 'pointer',
@@ -240,12 +241,12 @@ export default function MediaHubPage() {
             <button onClick={handleRefresh} title="Refresh news & videos" style={{
               height: '38px', padding: '0 12px', borderRadius: '11px', cursor: 'pointer', fontWeight: 700, fontSize: '12px',
               background: 'rgba(30,41,59,0.75)', border: '1px solid rgba(148,163,184,0.18)', color: '#e2e8f0',
-            }}>🔄 Refresh</button>
+            }}><WireIcon name="refresh" size={15} /> Refresh</button>
             <button onClick={() => setFormat(format === 'saved' ? 'all' : 'saved')} style={{
               height: '38px', padding: '0 12px', borderRadius: '11px', cursor: 'pointer', fontWeight: 700, fontSize: '12px',
               background: format === 'saved' ? 'rgba(236,72,153,0.24)' : 'rgba(30,41,59,0.75)',
               border: format === 'saved' ? '1px solid #ec4899' : '1px solid rgba(148,163,184,0.18)', color: '#f8fafc',
-            }}>🔖 Saved{savedItems.length > 0 ? ` (${savedItems.length})` : ''}</button>
+            }}><WireIcon name="bookmark" size={15} /> Saved{savedItems.length > 0 ? ` (${savedItems.length})` : ''}</button>
           </div>
         </div>
       </div>

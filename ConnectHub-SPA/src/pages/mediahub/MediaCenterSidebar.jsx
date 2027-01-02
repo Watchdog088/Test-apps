@@ -1,5 +1,6 @@
 import React from 'react';
 import { NEWS_DESKS } from '../../services/media-news-service';
+import WireIcon from '@components/common/WireIcon';
 
 const GLASS = {
   background: 'rgba(15, 23, 42, 0.72)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
@@ -35,11 +36,12 @@ export default function MediaCenterSidebar({
                 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span style={{
-                    width: '28px', height: '28px', borderRadius: '9px', fontSize: '14px', flexShrink: 0,
-                    background: active ? d.color : 'rgba(30,41,59,0.85)',
+                    width: '28px', height: '28px', borderRadius: '9px', flexShrink: 0,
+                    background: active ? 'rgba(236,72,153,0.18)' : 'rgba(30,41,59,0.85)',
+                    border: active ? '1px solid rgba(236,72,153,0.45)' : '1px solid rgba(148,163,184,0.14)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>{d.icon}</span>
-                  <span>{d.id === 'local' && regionInfo?.countryName ? `${regionInfo.flag || '📍'} ${regionInfo.countryName}` : d.label}</span>
+                  }}><WireIcon emoji={d.icon} size={15} /></span>
+                  <span>{d.id === 'local' && regionInfo?.countryName ? regionInfo.countryName : d.label}</span>
                 </span>
                 {cnt > 0 && (
                   <span style={{ fontSize: '11px', fontWeight: 700, color: active ? '#f8fafc' : '#64748b' }}>{cnt}</span>
@@ -64,14 +66,14 @@ export default function MediaCenterSidebar({
           ].map(([id, icon, label]) => {
             const on = format === id;
             return (
-              <button key={id} onClick={() => setFormat(id)} style={{
+              <button key={id} onClick={() => setFormat(id)} data-semantic={on ? 'active' : undefined} style={{
                 display: 'flex', alignItems: 'center', gap: '10px', width: '100%', padding: '9px 11px',
                 borderRadius: '11px', cursor: 'pointer', textAlign: 'left', fontSize: '13px',
                 border: on ? '1px solid rgba(99,102,241,0.5)' : '1px solid transparent',
                 background: on ? 'rgba(99,102,241,0.2)' : 'transparent',
                 color: on ? '#fff' : '#94a3b8', fontWeight: on ? 700 : 600,
               }}>
-                <span>{icon}</span><span>{label}</span>
+                <WireIcon emoji={icon} size={15} /><span>{label}</span>
               </button>
             );
           })}

@@ -15,6 +15,7 @@
 
 // GAP #3 + #4 (Jun 2026): StoriesStrip injected at top of feed; Create Post FAB added
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { useNavigate, useLocation } from 'react-router-dom';
 import StoriesStrip from '@components/common/StoriesStrip';
 import {
@@ -337,7 +338,7 @@ function WelcomeCard({ user, navigate }) {
         You're new here! Share your first post and introduce yourself to the community.
       </div>
       <button onClick={()=>navigate('/post/create')} style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:12, padding:'11px 24px', color:'white', fontSize:14, fontWeight:700, cursor:'pointer' }}>
-        ✏️ Create your first post
+        <WireIcon name="edit" size={15} /> Create your first post
       </button>
     </div>
   );
@@ -459,15 +460,15 @@ function PostCard({ post, user, onComment, onOptions, onReport, showToast, navig
           {reaction||'🤍'} {formatCount(likes)}
         </button>
         <button onClick={()=>onComment(post)} className="btn-post-action">
-          💬 {formatCount(post.comments)}
+          <WireIcon name="chat" size={15} /> {formatCount(post.comments)}
         </button>
         <button onClick={handleShare} className="btn-post-action">
-          🔁 {formatCount(post.shares)}
+          <WireIcon name="refresh" size={15} /> {formatCount(post.shares)}
         </button>
         <button onClick={handleBookmark}
           className={`btn-post-action btn-post-bookmark${saved?' saved':''}`}
           style={{ marginLeft:'auto' }}>
-          🔖
+          <WireIcon name="bookmark" size={15} /> 
         </button>
       </div>
     </div>
@@ -524,7 +525,7 @@ function CommentSheet({ post, onClose, user }) {
       <div style={{ width:'100%', maxHeight:'70vh', background:'#1a1a2e', borderRadius:'24px 24px 0 0', display:'flex', flexDirection:'column', paddingBottom:'env(safe-area-inset-bottom)' }} onClick={e=>e.stopPropagation()}>
         <div style={{ padding:'12px 20px', borderBottom:'1px solid rgba(255,255,255,0.08)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
           <span style={{ fontWeight:700, color:'#f1f5f9' }}>💬 Comments ({comments.length})</span>
-          <button onClick={onClose} style={{ color:'#64748b', fontSize:22, background:'none', border:'none', cursor:'pointer' }}>✕</button>
+          <button onClick={onClose} style={{ color:'#64748b', fontSize:22, background:'none', border:'none', cursor:'pointer' }}><WireIcon name="x" size={15} /></button>
         </div>
         <div style={{ flex:1, overflowY:'auto', padding:'12px 20px', display:'flex', flexDirection:'column', gap:12 }}>
           {loading ? <div style={{ textAlign:'center', color:'#64748b', padding:20 }}>Loading…</div>
@@ -946,7 +947,7 @@ export default function FeedPage() {
             setNewBuffer([]);
           }}
             style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none', borderRadius:24, padding:'8px 20px', color:'white', fontSize:13, fontWeight:700, cursor:'pointer', boxShadow:'0 4px 24px rgba(99,102,241,0.4)' }}>
-            ✨ {newBuffer.length} new post{newBuffer.length!==1?'s':''} — tap to load
+            <WireIcon name="sparkles" size={15} /> {newBuffer.length} new post{newBuffer.length!==1?'s':''} — tap to load
           </button>
         </div>
       )}
@@ -1000,7 +1001,7 @@ export default function FeedPage() {
         <button onClick={()=>navigate('/soapbox')}
           className="btn-filter-chip"
           style={{ borderColor:'rgba(99,102,241,0.45)', color:'#a5b4fc', fontWeight:700 }}>
-          📣 Soapbox
+          <WireIcon name="megaphone" size={15} /> Soapbox
         </button>
       </div>
 

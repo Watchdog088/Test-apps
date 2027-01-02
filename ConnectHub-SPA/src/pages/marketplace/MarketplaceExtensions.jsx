@@ -14,6 +14,7 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react';
+import WireIcon from '@components/common/WireIcon';
 import { createPaymentIntent, confirmCardPayment } from '../../services/marketplace-backend-service.js';
 import { canAccessAdminSection, getStaffRole, STAFF_ROLES } from '../../config/staffRoles';
 
@@ -51,7 +52,7 @@ function ModalTitle({ icon, text, onClose }) {
     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'18px' }}>
       <div style={{ fontWeight:800, fontSize:'17px', color:DARK.text }}>{icon} {text}</div>
       <button onClick={onClose}
-        style={{ background:'none', border:'none', color:DARK.muted, fontSize:'22px', cursor:'pointer', lineHeight:1 }}>✕</button>
+        style={{ background:'none', border:'none', color:DARK.muted, fontSize:'22px', cursor:'pointer', lineHeight:1 }}><WireIcon name="x" size={15} /></button>
     </div>
   );
 }
@@ -1384,7 +1385,7 @@ export function AdminGuard({ children, section = 'overview' }) {
         style={{ background:'linear-gradient(135deg,#6366f1,#ec4899)', border:'none',
           borderRadius:'14px', padding:'12px 28px', color:'white', fontSize:'15px',
           fontWeight:700, cursor:'pointer', letterSpacing:'0.3px' }}>
-        🏠 Go to Feed
+        <WireIcon name="home" size={15} /> Go to Feed
       </button>
     </div>
   );
