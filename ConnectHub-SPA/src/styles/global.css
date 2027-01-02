@@ -146,45 +146,94 @@ ul, ol { list-style: none; }
 .btn-soft { border-radius: 12px;  }
 .btn-sq   { border-radius: 6px;   }
 
-/* 1 · PRIMARY — solid brand indigo */
-.btn-wf-primary { background: #6366f1; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-.btn-wf-primary:hover { background: #4f46e5; box-shadow: 0 4px 16px rgba(99,102,241,.35); transform: translateY(-1px); }
-.btn-wf-primary:active { transform: translateY(0); }
+/* 1 · PRIMARY — Frosted Bevel + Neon Edge indigo */
+.btn-wf-primary {
+  background: linear-gradient(180deg, #7477f5 0%, #6366f1 100%);
+  color: #fff;
+  border: 1px solid rgba(165, 180, 252, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 16px rgba(99, 102, 241, 0.32);
+}
+.btn-wf-primary:hover {
+  border-color: rgba(236, 72, 153, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 6px 22px rgba(99, 102, 241, 0.44), 0 0 16px rgba(236, 72, 153, 0.24);
+  transform: translateY(-1px);
+}
+.btn-wf-primary:active { transform: scale(0.97); }
 
-/* 2 · ACCENT — indigo→pink gradient (premium CTAs) */
-.btn-wf-accent { background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; box-shadow: 0 4px 18px rgba(99,102,241,.40); }
-.btn-wf-accent:hover { opacity: .92; box-shadow: 0 6px 24px rgba(99,102,241,.50); transform: translateY(-1px); }
-.btn-wf-accent:active { transform: translateY(0); opacity: 1; }
+/* 2 · ACCENT — indigo→pink frosted bevel CTA */
+.btn-wf-accent {
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 52%, #ec4899 100%);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 6px 22px rgba(99, 102, 241, 0.40);
+}
+.btn-wf-accent:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 28px rgba(236, 72, 153, 0.42);
+  transform: translateY(-1px);
+}
+.btn-wf-accent:active { transform: scale(0.97); }
 
-/* 3 · OUTLINE — transparent + indigo border */
-.btn-wf-outline { background: transparent; color: #6366f1; border: 1.5px solid #6366f1; }
-.btn-wf-outline:hover { background: rgba(99,102,241,.08); transform: translateY(-1px); }
-.btn-wf-outline:active { transform: translateY(0); }
+/* 3 · OUTLINE — Arc Neon-Edge dark obsidian glass */
+.btn-wf-outline {
+  background: linear-gradient(rgba(15,23,42,0.85), rgba(15,23,42,0.85)) padding-box,
+              linear-gradient(135deg, #818cf8, #ec4899) border-box;
+  color: #f8fafc;
+  border: 1.5px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 14px rgba(99,102,241,0.22);
+}
+.btn-wf-outline:hover {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 0 22px rgba(236,72,153,0.34);
+  transform: translateY(-1px);
+}
+.btn-wf-outline:active { transform: scale(0.97); }
 
-/* 4 · GHOST — no fill, subtle hover tint */
-.btn-wf-ghost { background: transparent; color: #6366f1; }
-.btn-wf-ghost:hover { background: rgba(99,102,241,.10); transform: translateY(-1px); }
-.btn-wf-ghost:active { transform: translateY(0); }
+/* 4 · GHOST — subtle frosted hover */
+.btn-wf-ghost { background: transparent; color: #a5b4fc; border: 1px solid transparent; }
+.btn-wf-ghost:hover { background: rgba(99,102,241,.12); border-color: rgba(129,140,248,.28); transform: translateY(-1px); }
+.btn-wf-ghost:active { transform: scale(0.97); }
 
-/* 5 · LANDING GHOST — frosted-glass white (for dark/gradient backgrounds) */
-.btn-wf-landing-ghost { background: rgba(255,255,255,.12); color: #fff; border: 1.5px solid rgba(255,255,255,.30); backdrop-filter: blur(8px); }
-.btn-wf-landing-ghost:hover { background: rgba(255,255,255,.22); border-color: rgba(255,255,255,.55); transform: translateY(-1px); }
-.btn-wf-landing-ghost:active { transform: translateY(0); }
+/* 5 · LANDING GHOST — frosted-glass bevel (for dark/gradient backgrounds) */
+.btn-wf-landing-ghost {
+  background: rgba(15,23,42,.52); color: #fff;
+  border: 1px solid rgba(255,255,255,.24);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+}
+.btn-wf-landing-ghost:hover { background: rgba(30,41,59,.72); border-color: rgba(236,72,153,.55); transform: translateY(-1px); }
+.btn-wf-landing-ghost:active { transform: scale(0.97); }
 
-/* 6 · SURFACE — white card button (inside cards on dark app background) */
-.btn-wf-surface { background: rgba(255,255,255,.10); color: #e2e8f0; border: 1.5px solid rgba(255,255,255,.15); }
-.btn-wf-surface:hover { border-color: #6366f1; color: #a5b4fc; transform: translateY(-1px); }
-.btn-wf-surface:active { transform: translateY(0); }
+/* 6 · SURFACE — frosted glass card button with neon hover edge */
+.btn-wf-surface {
+  background: rgba(15,23,42,.72); color: #e2e8f0;
+  border: 1px solid rgba(129,140,248,.26);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 4px 12px rgba(0,0,0,.22);
+}
+.btn-wf-surface:hover {
+  border-color: rgba(236,72,153,.55); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 18px rgba(99,102,241,.24);
+  transform: translateY(-1px);
+}
+.btn-wf-surface:active { transform: scale(0.97); }
 
-/* 7 · DANGER — red for destructive actions */
-.btn-wf-danger { background: #ef4444; color: #fff; box-shadow: 0 2px 8px rgba(239,68,68,.28); }
-.btn-wf-danger:hover { background: #dc2626; box-shadow: 0 4px 16px rgba(239,68,68,.40); transform: translateY(-1px); }
-.btn-wf-danger:active { transform: translateY(0); }
+/* 7 · DANGER — frosted crimson bevel */
+.btn-wf-danger {
+  background: linear-gradient(180deg, #f87171 0%, #ef4444 45%, #dc2626 100%);
+  color: #fff; border: 1px solid rgba(255,255,255,.20);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 4px 14px rgba(239,68,68,.30);
+}
+.btn-wf-danger:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.36), 0 6px 20px rgba(239,68,68,.44); transform: translateY(-1px); }
+.btn-wf-danger:active { transform: scale(0.97); }
 
-/* 8 · SUCCESS — green for confirm / follow / purchase */
-.btn-wf-success { background: #10b981; color: #fff; box-shadow: 0 2px 8px rgba(16,185,129,.28); }
-.btn-wf-success:hover { background: #059669; box-shadow: 0 4px 16px rgba(16,185,129,.40); transform: translateY(-1px); }
-.btn-wf-success:active { transform: translateY(0); }
+/* 8 · SUCCESS — frosted emerald bevel */
+.btn-wf-success {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 50%, #059669 100%);
+  color: #fff; border: 1px solid rgba(255,255,255,.20);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 4px 14px rgba(16,185,129,.30);
+}
+.btn-wf-success:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.36), 0 6px 20px rgba(16,185,129,.44); transform: translateY(-1px); }
+.btn-wf-success:active { transform: scale(0.97); }
 
 /* ── Disabled state (all variants) ── */
 .btn:disabled, .btn[aria-disabled="true"] {
@@ -559,41 +608,42 @@ h3 { font-size: 1.1rem; font-weight: 600; }
 }
 
 /* ================================================================
-   LIVE BUTTON STYLE PREVIEWER THEMES (Staff/CEO Interactive Switcher)
-   Applies cleanly to action buttons inside main without touching nav/previewer.
+   LYNKAPP UNIFIED BUTTON SYSTEM — Option 1 + Option 4 Blend
+   (Apple/Linear Frosted Bevel + Arc/Raycast Neon-Edge Glass)
+   Applied uniformly across action buttons while preserving tabs,
+   post reaction icons, nav chrome, and circular icon buttons.
    ================================================================ */
-html[data-btn-style="apple"] main button:not([role="tab"]):not([aria-label*="Close"]):not([aria-label*="Clear"]) {
-  border-radius: 12px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 14px rgba(0, 0, 0, 0.24) !important;
-  transition: transform 0.14s cubic-bezier(.4,0,.2,1), box-shadow 0.18s ease, filter 0.18s ease !important;
+main button:not([role="tab"]):not(.btn-post-action):not([aria-label*="Close"]):not([aria-label*="Clear"]):not([aria-label*="Back"]):not([aria-label*="Scroll"]):not([aria-label*="Previous"]):not([aria-label*="Next"]):not([aria-label*="Remove"]):not([aria-label*="wishlist"]):not([aria-label*="Save story"]) {
+  transition: transform 0.14s cubic-bezier(.4, 0, .2, 1), box-shadow 0.2s ease, border-color 0.2s ease, filter 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-html[data-btn-style="apple"] main button:not([role="tab"]):active { transform: scale(0.97) !important; }
-
-html[data-btn-style="pill"] main button:not([role="tab"]):not([aria-label*="Close"]):not([aria-label*="Clear"]) {
-  border-radius: 999px !important;
-  letter-spacing: 0.01em !important;
-  transition: transform 0.14s ease, filter 0.16s ease !important;
+main button:not([role="tab"]):not(.btn-post-action):not([style*="background: none"]):not([style*="background:none"]):not([style*="background: transparent"]):not([style*="background:transparent"]):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]):not([aria-label*="Close"]):not([aria-label*="Clear"]):not([aria-label*="Scroll"]) {
+  border-radius: 13px !important;
+  border: 1px solid rgba(129, 140, 248, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 4px 14px rgba(0, 0, 0, 0.26), 0 0 12px rgba(99, 102, 241, 0.14) !important;
 }
-html[data-btn-style="pill"] main button:not([role="tab"]):hover { filter: brightness(1.08); }
-html[data-btn-style="pill"] main button:not([role="tab"]):active { transform: scale(0.96) !important; }
-
-html[data-btn-style="discord"] main button:not([role="tab"]):not([aria-label*="Close"]):not([aria-label*="Clear"]) {
-  border-radius: 10px !important;
-  font-weight: 700 !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28) !important;
-  transition: transform 0.12s ease, filter 0.15s ease !important;
+main button:not([role="tab"]):not(.btn-post-action):not([style*="background: none"]):not([style*="background:none"]):not([style*="background: transparent"]):not([style*="background:transparent"]):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]):not([aria-label*="Close"]):not([aria-label*="Clear"]):not([aria-label*="Scroll"]):hover:not(:disabled) {
+  border-color: rgba(236, 72, 153, 0.65) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px rgba(99, 102, 241, 0.28), 0 0 16px rgba(236, 72, 153, 0.24) !important;
+  transform: translateY(-1px);
 }
-html[data-btn-style="discord"] main button:not([role="tab"]):active { transform: translateY(1px) !important; }
-
-html[data-btn-style="neon"] main button:not([role="tab"]):not([aria-label*="Close"]):not([aria-label*="Clear"]) {
-  border-radius: 14px !important;
-  border: 1px solid rgba(129, 140, 248, 0.45) !important;
-  box-shadow: 0 0 14px rgba(99, 102, 241, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-  transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+main button:not([role="tab"]):not(.btn-post-action):active:not(:disabled) {
+  transform: scale(0.97) !important;
 }
-html[data-btn-style="neon"] main button:not([role="tab"]):hover {
-  border-color: rgba(236, 72, 153, 0.72) !important;
-  box-shadow: 0 0 20px rgba(236, 72, 153, 0.34), inset 0 0 10px rgba(99, 102, 241, 0.2) !important;
+/* Keep circular icon buttons crisp with subtle frosted bevel + neon hover */
+main button[style*="border-radius: 50%"]:hover:not(:disabled),
+main button[style*="border-radius:50%"]:hover:not(:disabled) {
+  border-color: rgba(236, 72, 153, 0.65) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 14px rgba(236, 72, 153, 0.30) !important;
+}
+/* Keep filter chips frosted pill-bevel with neon hover */
+.btn-filter-chip {
+  border-radius: 9999px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.btn-filter-chip:hover {
+  border-color: rgba(236, 72, 153, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 0 14px rgba(99, 102, 241, 0.22);
 }
 
 
