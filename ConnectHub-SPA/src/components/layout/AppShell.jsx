@@ -22,6 +22,7 @@ import BetaWelcomeTooltip   from '@components/common/BetaWelcomeTooltip';
 import CookieConsentBanner  from '@components/common/CookieConsentBanner';
 import OfflineOverlay        from '@components/common/OfflineOverlay';
 import PageErrorBoundary from '@components/common/PageErrorBoundary';
+import IconStylePreviewer from '@components/common/IconStylePreviewer';
 import MoreHubContent    from './MoreHubContent';
 import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
@@ -628,6 +629,9 @@ export default function AppShell({ children }) {
 
       {/* ── Beta Welcome Tooltip — shown once to every new beta tester ── */}
       <BetaWelcomeTooltip />
+
+      {/* ── Staff-only live Button Icon Style Previewer (Options 1–5) ── */}
+      <IconStylePreviewer />
 
       {/* ── BETA FIX (Jun 2026): Cookie Consent Banner — GDPR/CCPA required ── */}
       <CookieConsentBanner />
