@@ -1,1 +1,0 @@
-import{C as i}from"./index-2JRRZy6G.js";function s(){var t,o,a,r;try{return!!((o=(t=i)==null?void 0:t.isNativePlatform)!=null&&o.call(t)&&((r=(a=i)==null?void 0:a.getPlatform)==null?void 0:r.call(a))==="ios")}catch{return!1}}export{s as i};

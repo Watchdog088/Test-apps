@@ -22,6 +22,7 @@ import BetaWelcomeTooltip   from '@components/common/BetaWelcomeTooltip';
 import CookieConsentBanner  from '@components/common/CookieConsentBanner';
 import OfflineOverlay        from '@components/common/OfflineOverlay';
 import PageErrorBoundary from '@components/common/PageErrorBoundary';
+import ButtonStylePreviewer from '@components/common/ButtonStylePreviewer';
 import MoreHubContent    from './MoreHubContent';
 import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { db, auth } from '@/firebase/config';
@@ -625,6 +626,9 @@ export default function AppShell({ children }) {
 
       {/* ── UX-15 FIX: Toast Renderer ── */}
       <ToastRenderer />
+
+      {/* ── Staff-Only Live Button Style Preview Bar ── */}
+      {!hideChrome && <ButtonStylePreviewer />}
 
       {/* ── Beta Welcome Tooltip — shown once to every new beta tester ── */}
       <BetaWelcomeTooltip />
